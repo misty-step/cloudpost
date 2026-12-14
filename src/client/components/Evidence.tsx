@@ -9,7 +9,7 @@ import "../styles/details.css";
 export function Source({ url, children }: { url: string; children: ReactNode }) {
   if (!isSafeHttpUrl(url)) return <span>{children}</span>;
   return <a href={url} target="_blank" rel="noopener noreferrer">
-    {children} <ArrowUpRight aria-hidden size={13} />
+    {children}{"\u00a0"}<ArrowUpRight aria-hidden size={13} />
   </a>;
 }
 

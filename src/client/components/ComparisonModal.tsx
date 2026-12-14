@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import type { FacilityDetailApiResponse, FacilityIndexItem } from "@shared/types";
+import { isProposalFacilityItem } from "@shared/fleet";
 import { fetchFacilityDetail } from "../lib/api";
 import { COOLING_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS, WATERSHED_STRESS_LABELS } from "../lib/format";
 import { amount, asOf, metricAmount, operator, ReadingTime, Refresh, siteStage, useReading } from "./Evidence";
@@ -7,9 +8,10 @@ import { amount, asOf, metricAmount, operator, ReadingTime, Refresh, siteStage, 
 interface Props {
   facilities: FacilityIndexItem[];
   onSelect: (id: string) => void;
+  onRemove: (id: string) => void;
 }
 
-export function ComparisonModal({ facilities, onSelect }: Props) {
+export function ComparisonModal({ facilities, onSelect, onRemove }: Props) {
   const ids = facilities.map(f => f.id).join(",");
   const load = useCallback((refresh: boolean, signal: AbortSignal) => Promise.all(
     ids.split(",").map(id => fetchFacilityDetail(id, refresh, signal).catch(() => null))
@@ -19,7 +21,10 @@ export function ComparisonModal({ facilities, onSelect }: Props) {
   const rows: [string, (site: FacilityIndexItem, data?: FacilityDetailApiResponse) => ReactNode][] = [
     ["Stage", siteStage],
     ["Operating", f => amount(f.operationalMw, "MW", f.operationalMwEpistemic)],
-    ["At full build-out", f => amount(f.totalPlannedMw, "MW", f.totalPlannedMwEpistemic)],
+    ["Full build-out", f => <span className={isProposalFacilityItem(f) ? "cp-warning" : undefined}>
+      {amount(f.totalPlannedMw, "MW", f.totalPlannedMwEpistemic)}
+      {isProposalFacilityItem(f) && <small className="cp-warning">Proposed</small>}
+    </span>],
     ["Daily water", f => amount(f.peakOrAvgWaterMgd, "M gal/day", f.waterEpistemic)],
     ["Annual water", (_, d) => d ? metricAmount(d.facility.waterAndCooling.annualWaterMgy) : missing],
     ["Cooling", f => COOLING_LABELS[f.coolingArchitecture]],
@@ -50,6 +55,7 @@ export function ComparisonModal({ facilities, onSelect }: Props) {
         {facilities.map(f => <th key={f.id} scope="col">
           <button type="button" onClick={() => onSelect(f.id)}>{f.name}</button>
           <small>{f.city}, {f.state}</small>
+          <button className="cp-remove" aria-label={`Remove ${f.name}`} onClick={() => onRemove(f.id)}>Remove</button>
         </th>)}
       </tr></thead>
       <tbody>

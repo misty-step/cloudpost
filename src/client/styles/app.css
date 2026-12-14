@@ -76,7 +76,7 @@ kbd { font: 12px var(--mb-mono); padding: 1px 5px; border: var(--mb-hairline); b
 .tray, .record-bar { flex: none; padding: 10px 18px; gap: 8px; font-size: 14px; font-weight: 500 }
 .record-bar { border-bottom: var(--mb-hairline) }
 .record-bar button { min-height: 42px; gap: 6px }
-.copy { margin-left: auto; justify-content: center; min-width: 42px }
+.copy { margin-left: auto; display: grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 13px }
 .tray { border-top: var(--mb-hairline); padding-left: 6px; background: var(--mb-canvas) }
 .tray .pill { margin-left: auto }
 dialog { border: var(--mb-hairline); border-radius: var(--mb-drawer-radius); color: inherit; padding: 0; background: var(--mb-surface); width: min(500px, 94vw); max-height: 90dvh; overscroll-behavior: contain }
@@ -103,7 +103,7 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
 }
 @container (width < 620px) {
   .lenses { left: 10px; top: 10px }
-  .lenses button { padding-inline: 12px; font-size: 13px }
+  .lenses button { min-height: 44px; padding-inline: 12px; font-size: 13px }
   .layers { top: 10px; right: 10px }
   .legend { left: 10px; bottom: 10px; padding: 5px 11px; min-height: 42px; font-size: 12px; gap: 10px }
 }
@@ -129,11 +129,11 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
   .workspace[data-expanded=true] .cartography { visibility: hidden }
   .cartography { grid-area: 1 / 1 }
   .directory { grid-area: 2 / 1; border-top: var(--mb-hairline); border-right: 0 }
-  .expand { display: grid; place-items: center; width: 100%; height: 24px; flex: none }
+  .expand { display: grid; place-items: center; width: 100%; height: 44px; flex: none }
   .expand span { height: 4px; background: var(--mb-muted); opacity: .5; width: 38px; border-radius: 12px }
   .results-bar { margin: 10px 16px 0 }
   h1 { font-size: 31px }
-  .coverage { margin: 0 16px 6px; min-height: 28px }
+  .coverage { margin: 0 16px; min-height: 44px }
   .search-tools { margin: 0 14px }
   .search input { font-size: 16px }
   .site-row { padding-inline: 16px 1px }
@@ -141,7 +141,12 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
   .site-link strong { font-size: 15px }
   .filters { padding: 16px 15px 0; gap: 12px }
   .record-bar { padding: 0 14px 6px; font-size: 13px }
-  .record-bar .pill { min-height: 38px }
+  .record-bar .pill, .pin { min-height: 44px }
+  .pin { width: 44px }
+  .panel-bar h2 { font-size: clamp(26px, 8vw, 34px) }
+  .panel-bar { padding: 8px 10px 8px 16px }
+  .tray { font-size: 13px; gap: 4px; padding: 6px }
+  .tray .pill { padding-inline: 11px }
 }
 @media (max-width: 360px) {
   .mast { padding-inline: 7px }

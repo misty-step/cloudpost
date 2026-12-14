@@ -138,6 +138,7 @@ export function readInitialUrlState(): ParsedUrlState {
     rawSort === "planned_mw" ||
     rawSort === "operational_mw" ||
     rawSort === "water_mgd" ||
+    rawSort === "grid" ||
     rawSort === "updated" ||
     rawSort === "name"
       ? rawSort

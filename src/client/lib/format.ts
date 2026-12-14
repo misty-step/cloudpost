@@ -44,7 +44,7 @@ export function formatMw(value: number | null | undefined): string {
 
 export function formatDischargeCfs(cfs: number | null): string {
   if (cfs === null || !Number.isFinite(cfs)) return "Unavailable";
-  return `${formatNumber(cfs, cfs < 20 ? 1 : 0)} ft³/s`;
+  return `${formatNumber(cfs, Math.abs(cfs) < 20 ? 1 : 0)} ft³/s${cfs < 0 ? " (reverse flow)" : ""}`;
 }
 
 export function formatTempPair(

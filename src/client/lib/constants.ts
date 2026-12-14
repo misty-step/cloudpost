@@ -111,6 +111,7 @@ export const SORT_OPTIONS: { id: SortKey; label: string }[] = [
   { id: "planned_mw", label: "Build-out" },
   { id: "operational_mw", label: "Operating" },
   { id: "water_mgd", label: "Water" },
+  { id: "grid", label: "Grid" },
   { id: "updated", label: "Updated" },
   { id: "name", label: "Name" },
 ];

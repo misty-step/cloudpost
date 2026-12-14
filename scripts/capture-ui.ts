@@ -35,6 +35,21 @@ try {
   await page.locator(".site-link").first().waitFor();
   await page.waitForTimeout(1400);
   await shot("home");
+  const overview = new URL(page.url()).searchParams;
+  await page.locator(".site-link").first().click();
+  await page.waitForTimeout(1200);
+  await button("All results").click();
+  await page.waitForTimeout(900);
+  const restored = new URL(page.url()).searchParams;
+  for (const key of ["lat", "lng", "z"]) assert.ok(Math.abs(Number(overview.get(key)) - Number(restored.get(key))) < 0.02, "Moved on return: "+key);
+  if (width < 620) {
+    await button("Map credits").click();
+    await button("Show Hawaii").click();
+    await page.waitForTimeout(650);
+    assert.ok(Number(new URL(page.url()).searchParams.get("lng")) < -150);
+    await button("Reset map").click();
+    await page.waitForTimeout(650);
+  }
   await button("Data coverage and totals").click();
   await shot("coverage");
   await page.keyboard.press("Escape");
@@ -42,6 +57,8 @@ try {
     await button(lens).click();
     await page.waitForTimeout(450);
     assert.equal(await button(lens).getAttribute("aria-pressed"), "true");
+    if (lens === "Water") assert.match(await page.locator(".site-link").first().innerText(), /gal/);
+    if (lens === "Grid") assert.match(await page.locator(".site-link").first().innerText(), /Pending/);
     await shot(lens.toLowerCase());
   }
   await button("Filters").click();
@@ -54,10 +71,14 @@ try {
   await page.locator(".pin").nth(1).click();
   await button("Compare sites").click();
   await page.getByRole("table").waitFor();
+  await page.locator("table .cp-warning").first().waitFor();
+  await page.locator("dialog .copy").waitFor();
+  await page.waitForTimeout(950);
   await shot("compare");
   await page.reload();
   await page.getByRole("table").waitFor();
-  await button("Close").click();
+  await page.locator("dialog .cp-remove").first().click();
+  assert.equal(await page.locator("dialog").count(), 0);
   await button("Clear comparison").click();
   const search = page.getByRole("searchbox");
   await search.fill("nonsense123unmatched");

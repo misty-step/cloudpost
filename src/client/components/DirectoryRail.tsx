@@ -4,7 +4,7 @@ import { isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } 
 import { STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
-import { filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
+import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
 import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, LIFECYCLE_LABELS } from "../lib/format";
 import type { FilterState, SortKey } from "../lib/types";
 import { siteStage } from "./Evidence";
@@ -66,7 +66,7 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
             <span><strong>{site.name}</strong><small>{site.city}, {site.state} · {siteStage(site)}</small></span>
             <ResultFigure site={site} sort={filters.sort} />
           </button>
-          <button className="pin" title={pinned ? "Remove from comparison" : "Add to comparison"}
+          <button className="pin" title={pinned ? "Remove from comparison" : pins.length === 3 ? "Comparison full" : "Add to comparison"}
             aria-label={`${pinned ? "Remove" : "Compare"} ${site.name}`} aria-pressed={pinned}
             disabled={!pinned && pins.length === 3} onClick={() => onPin(site.id)}>
             {pinned ? <Check size={16}/> : <Plus size={16}/>}
@@ -79,10 +79,13 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
 }
 
 function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
+  if (sort === "grid") return <span className="figure">{site.isoRegion}
+    <small>{awaitingConnection(site) ? "Pending" : site.interconnectionStatus === "energized" ? "Connected" : "Unknown"}</small>
+  </span>;
   if (sort === "updated") return <span className="figure">{formatDate(site.lastUpdated)}</span>;
   if (sort === "water_mgd") {
     const { peakOrAvgWaterMgd: day, annualWaterMgy: year } = site;
-    return <span className="figure">{day !== null ? day + " M gal/day" : year !== null ? year + " M gal/yr" : "—"}
+    return <span className="figure">{day !== null ? day.toLocaleString("en-US") + " M gal/day" : year !== null ? year.toLocaleString("en-US") + " M gal/yr" : "—"}
       <small>{site.waterProjection ? "Projection" : EPISTEMIC_LABELS[site.waterEpistemic]}</small></span>;
   }
   const operational = sort === "operational_mw" || site.totalPlannedMw === null;

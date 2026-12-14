@@ -9,6 +9,7 @@
   background-image: radial-gradient(color-mix(in srgb, var(--mb-ink) 9%, transparent) 0.6px, transparent 0.95px);
   background-size: 6px 6px;
 }
+.atlas-places { display: contents }
 .atlas-credits {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -88,6 +89,21 @@
 }
 .site-tip .maplibregl-popup-tip { display: none }
 @container (width < 620px) {
-  .atlas-nav button:nth-child(-n + 2) { display: none }
+  .atlas-places { display: none }
+  .atlas-places:has(.atlas-credits) {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: 0;
+    width: max-content;
+    max-width: calc(100cqw - 20px);
+    padding: 4px 10px 4px 4px;
+    background: var(--mb-surface);
+    border: var(--mb-hairline);
+    border-radius: 12px;
+    z-index: 2;
+  }
+  .atlas-credits { position: static; padding: 0 0 0 6px; border: 0; font-size: 12px }
   .atlas-nav { bottom: 10px; right: 10px }
 }

@@ -5,7 +5,7 @@ import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexIte
 import { isSafeHttpUrl } from "@shared/validate";
 import { fetchNationalFootprints } from "../lib/api";
 import { ESRI_WORLD_IMAGERY_TILES, US_CONTIGUOUS_BOUNDS, USGS_IMAGERY_TILES } from "../lib/constants";
-import { isUndisclosedWater, isWithinActivityWindow } from "../lib/filters";
+import { awaitingConnection, isUndisclosedWater, isWithinActivityWindow } from "../lib/filters";
 import type { AnalyticalLens, BasemapMode, MapViewState, ResolvedTheme } from "../lib/types";
 import "../styles/map.css";
 
@@ -34,7 +34,7 @@ function highlighted(site: FacilityIndexItem, lens: AnalyticalLens) {
     case "water":
       return !isUndisclosedWater(site);
     case "grid":
-      return site.interconnectionStatus !== "unknown" && site.interconnectionStatus !== "energized";
+      return awaitingConnection(site);
     case "activity":
       return isWithinActivityWindow(site.lastUpdated, "30d");
   }
@@ -237,7 +237,7 @@ export function MapCanvas(props: MapProps) {
     if (!nearby.length && !credits) return;
     function dismiss(e: Event) {
       if (!(e.target instanceof Element && e.target.closest(".atlas-nearby"))) setNearby([]);
-      if (!(e.target instanceof Element && e.target.closest(".atlas-credits, .atlas-info"))) setCredits(false);
+      if (!(e.target instanceof Element && e.target.closest(".atlas-places, .atlas-info"))) setCredits(false);
     }
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -345,6 +345,9 @@ export function MapCanvas(props: MapProps) {
     const first = firstView.current;
     firstView.current = false;
     const view = first && props.initialView;
+    // On phones the index has a taller map than a record. MapLibre captures
+    // the pixel center at the start of a flight, before ResizeObserver runs.
+    if (!first && !selected) map.resize();
     if (selected) {
       if (!first) previous.current ??= { center: map.getCenter(), zoom: map.getZoom() };
       if (selected.footprintCoverage === "verified_polygons") {
@@ -368,6 +371,11 @@ export function MapCanvas(props: MapProps) {
     if (view) map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, pitch: view.pitch });
   }, [facilities, selected, filtered]);
 
+  function jumpToState(state: string) {
+    setCredits(false);
+    overview(mapRef.current!, facilities.filter(site => site.state === state));
+  }
+
   if (unavailable) return <div className="atlas-map atlas-unavailable">Map unavailable. Browse sites in the index.</div>;
   return (
     <div className="atlas-map">
@@ -383,23 +391,25 @@ export function MapCanvas(props: MapProps) {
         </div>
       )}
       <div className="atlas-nav">
-        <button title="Show Alaska" aria-label="Show Alaska" onClick={() => overview(mapRef.current!, facilities.filter(s => s.state === "AK"))}
-          hidden={!facilities.some(s => s.state === "AK")}>AK</button>
-        <button title="Show Hawaii" aria-label="Show Hawaii" onClick={() => overview(mapRef.current!, facilities.filter(s => s.state === "HI"))}
-          hidden={!facilities.some(s => s.state === "HI")}>HI</button>
+        <div className="atlas-places">
+          <button title="Show Alaska" aria-label="Show Alaska" onClick={() => jumpToState("AK")}
+            hidden={!facilities.some(s => s.state === "AK")}>AK</button>
+          <button title="Show Hawaii" aria-label="Show Hawaii" onClick={() => jumpToState("HI")}
+            hidden={!facilities.some(s => s.state === "HI")}>HI</button>
+          {credits && <div className="atlas-credits">
+            US Census Bureau · Natural Earth<br/>
+            {basemap === "satellite"
+              ? "Esri, Maxar, Earthstar Geographics"
+              : <Credit name="USGS The National Map" url={basemap === "usgs"
+                ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer"
+                : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer"}/>}
+          </div>}
+        </div>
         <button title="Reset map" aria-label="Reset map" onClick={() => overview(mapRef.current!, filtered ? facilities : undefined)}><Maximize size={16} /></button>
         <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Plus size={18} /></button>
         <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Minus size={18} /></button>
         <button className="atlas-info" title="Map credits" aria-label="Map credits" aria-expanded={credits}
           onClick={() => setCredits(open => !open)}><Info size={17} /></button>
-        {credits && <div className="atlas-credits">
-          US Census Bureau · Natural Earth<br/>
-          {basemap === "satellite"
-            ? "Esri, Maxar, Earthstar Geographics"
-            : <Credit name="USGS The National Map" url={basemap === "usgs"
-              ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer"
-              : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer"}/>}
-        </div>}
       </div>
     </div>
   );

@@ -13,10 +13,10 @@ export type AnalyticalLens = "capacity" | "water" | "grid" | "activity";
 export type SortKey =
   | "planned_mw"
   | "operational_mw"
+  | "grid"
   | "water_mgd"
   | "updated"
   | "name";
-export type ZoomTier = "macro" | "regional" | "parcel";
 
 export interface FilterState {
   q: string;
@@ -35,8 +35,6 @@ export interface FilterState {
   minMw: number | null;
   sort: SortKey;
 }
-
-export type MapBoundsTuple = [number, number, number, number]; // [west, south, east, north]
 
 export interface MapViewState {
   lng: number;

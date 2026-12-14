@@ -8,8 +8,9 @@ import { LivePulseModal } from "./components/LivePulseModal";
 import { MapCanvas } from "./components/MapCanvas";
 import { fetchFacilitiesIndex } from "./lib/api";
 import { BASEMAP_OPTIONS, DEFAULT_FILTERS, LENS_OPTIONS } from "./lib/constants";
-import { buildFacilityExportUrl, filterFacilities, hasActiveFilters } from "./lib/filters";
-import type { AnalyticalLens, BasemapMode, ResolvedTheme, ThemeMode } from "./lib/types";
+import { filterFacilityIndex } from "@shared/query";
+import { buildFacilityExportUrl, filterFacilities, filterParams, hasActiveFilters, sortSites } from "./lib/filters";
+import type { AnalyticalLens, BasemapMode, ResolvedTheme, SortKey, ThemeMode } from "./lib/types";
 import { readInitialUrlState, writeUrlState } from "./lib/urlState";
 
 const titles = {
@@ -20,8 +21,27 @@ type Panel = keyof typeof titles;
 const highlight: Record<AnalyticalLens, string> = {
   capacity: "Power figures", water: "Water figures", grid: "Pending connection", activity: "Updated in 30 days",
 };
+const lensSort: Record<AnalyticalLens, SortKey> = {
+  capacity: "planned_mw", water: "water_mgd", grid: "grid", activity: "updated",
+};
 const modes = { system: "light", light: "dark", dark: "system" } as const;
 const initial = readInitialUrlState();
+
+function CopyLink({ site = false }: { site?: boolean }) {
+  const [status, setStatus] = useState<"Copied" | "Copy failed" | null>(null);
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(null), 1800);
+    return () => clearTimeout(timer);
+  }, [status]);
+  return <button className="copy" aria-label="Copy link" title="Copy link" onClick={async () => {
+    const url = new URL(location.href);
+    // Fit the site to the recipient’s screen even if the camera is still moving.
+    if (site) for (const key of ["lat", "lng", "z", "pitch"]) url.searchParams.delete(key);
+    try { await navigator.clipboard.writeText(url.href); setStatus("Copied"); }
+    catch { setStatus("Copy failed"); }
+  }}>{status ?? <Link size={16}/>}</button>;
+}
 
 function Dialog({ panel, children, close }: { panel: Panel; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,6 +55,7 @@ function Dialog({ panel, children, close }: { panel: Panel; children: ReactNode;
     <div className="panel">
       <div className="panel-bar">
         <h2 id="panel-title">{titles[panel]}</h2>
+        {panel === "compare" && <CopyLink/>}
         <button className="icon" aria-label="Close" onClick={close}><X size={20}/></button>
       </div>
       {children}
@@ -86,10 +107,11 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
     return linked && !filterFacilities([linked], initial.filters).length ? DEFAULT_FILTERS : initial.filters;
   });
   const [selectedId, setSelectedId] = useState(initial.facilityId);
-  const [copied, setCopied] = useState<"Copied" | "Copy failed" | null>(null);
   const [pins, setPins] = useState(() => [...new Set(initial.compareIds)].filter(id => data.facilities.some(s => s.id === id)));
   const [panel, setPanel] = useState<Panel | null>(initial.comparing && pins.length > 1 ? "compare" : null);
-  const results = useMemo(() => filterFacilities(data.facilities, filters), [filters, data]);
+  const query = filterParams(filters).toString();
+  const matches = useMemo(() => filterFacilityIndex(data.facilities, new URLSearchParams(query)).items, [query, data]);
+  const results = useMemo(() => sortSites(matches, filters.sort), [matches, filters.sort]);
   const selected = data.facilities.find(s => s.id === selectedId) ?? null;
   const compare = pins.map(id => data.facilities.find(s => s.id === id)!);
   const pinned = selected && pins.includes(selected.id);
@@ -111,13 +133,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
   useEffect(() => {
     if (selected) back.current?.focus({ preventScroll: true });
     else previousFocus.current?.focus({ preventScroll: true });
-    setCopied(null);
   }, [selected]);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(null), 1800);
-    return () => clearTimeout(timer);
-  }, [copied]);
   useEffect(() => {
     writeUrlState({ facilityId: selected?.id ?? null, view, lens, basemap, filters, compareIds: pins, comparing: panel === "compare" });
   }, [selected, view, lens, basemap, filters, pins, panel]);
@@ -153,10 +169,10 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
     </header>
     <main className="workspace" data-expanded={expanded} data-reading={!!selected}>
       <section className="cartography" aria-label="Map of US data centers">
-        <MapCanvas facilities={results} filtered={hasActiveFilters(filters)} selected={selected} theme={theme} lens={lens} basemap={basemap}
+        <MapCanvas facilities={matches} filtered={hasActiveFilters(filters)} selected={selected} theme={theme} lens={lens} basemap={basemap}
           isoRegions={data.isoRegions} initialView={initial.hasExplicitCoords ? initial.view : undefined} onSelect={select} onMove={setView}/>
         <div className="lenses" role="group" aria-label="Map highlights">
-          {LENS_OPTIONS.map(({id,label}) => <button key={id} aria-pressed={lens === id} onClick={() => setLens(id)}>{label}</button>)}
+          {LENS_OPTIONS.map(({id,label}) => <button key={id} aria-pressed={lens === id} onClick={() => { setLens(id); setFilters({ ...filters, sort: lensSort[id] }); }}>{label}</button>)}
         </div>
         <label className="layers icon" title="Change base map">
           <Layers size={18}/>
@@ -175,16 +191,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
         {selected && <>
           <div className="record-bar">
             <button ref={back} onClick={() => setSelectedId(null)}><ArrowLeft size={17}/>All results</button>
-            <button className="copy" aria-label="Copy link" title="Copy link" onClick={async () => {
-              try {
-                // Frame this site on the recipient’s screen even when the camera is still moving.
-                const url = new URL(location.href);
-                for (const key of ["lat", "lng", "z", "pitch"]) url.searchParams.delete(key);
-                await navigator.clipboard.writeText(url.href);
-                setCopied("Copied");
-              }
-              catch { setCopied("Copy failed"); }
-            }}>{copied ?? <Link size={16}/>}</button>
+            <CopyLink key={selected.id} site/>
             <button className="pill" aria-pressed={!!pinned} disabled={!pinned && pins.length === 3} onClick={() => togglePin(selected.id)}>
               {pinned ? <Check size={15}/> : <Plus size={15}/>}Compare
             </button>
@@ -193,7 +200,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
         </>}
         {pins.length > 0 && <div className="tray">
           <button title="Clear comparison" aria-label="Clear comparison" className="icon" onClick={() => setPins([])}><X size={18}/></button>
-          <span>{pins.length} selected</span>
+          <span>{pins.length} of 3 selected</span>
           <button className="pill primary" disabled={pins.length < 2} onClick={() => setPanel("compare")}>
             {pins.length === 1 ? "Select one more" : "Compare sites"}
           </button>
@@ -203,7 +210,10 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
     {panel && <Dialog panel={panel} close={() => setPanel(null)}>
       {panel === "filters" && <Filters initial={filters} sites={data.facilities} onApply={next => { setFilters(next); setPanel(null); }}/>}
       {panel === "coverage" && <Coverage sites={results} date={data.summary.censusGeneratedAt}/>}
-      {panel === "compare" && <ComparisonModal facilities={compare} onSelect={select}/>}
+      {panel === "compare" && <ComparisonModal facilities={compare} onSelect={select} onRemove={id => {
+        togglePin(id);
+        if (pins.length === 2) setPanel(null);
+      }}/>}
       {panel === "updates" && <LivePulseModal facilities={data.facilities} onSelect={select}/>}
       {panel === "exports" && <div className="exports">
         <p>{results.length.toLocaleString("en-US")} sites matching your search</p>

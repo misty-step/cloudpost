@@ -1,16 +1,26 @@
 import { computeFleetSummary } from "@shared/fleet";
 import type { FacilityIndexItem, CatalogTier } from "@shared/types";
 import { filterFacilityIndex } from "@shared/query";
-import type { FilterState } from "./types";
+import type { FilterState, SortKey } from "./types";
 export { isWithinActivityWindow, isUndisclosedWater } from "@shared/query";
 
 const TIER_RANK: Record<CatalogTier, number> = { flagship: 3, registry: 2, provisional: 1 };
 
 export function filterFacilities(sites: FacilityIndexItem[], filters: FilterState) {
   const { items: filtered } = filterFacilityIndex(sites, filterParams(filters));
-  const sorted = filtered;
-  sorted.sort((a, b) => {
-    switch (filters.sort) {
+  return sortSites(filtered, filters.sort);
+}
+
+export function awaitingConnection(site: FacilityIndexItem) {
+  return site.interconnectionStatus !== "unknown" && site.interconnectionStatus !== "energized";
+}
+
+export function sortSites(sites: FacilityIndexItem[], sort: SortKey) {
+  return [...sites].sort((a, b) => {
+    switch (sort) {
+      case "grid":
+        return Number(awaitingConnection(b)) - Number(awaitingConnection(a)) ||
+          a.isoRegion.localeCompare(b.isoRegion) || a.name.localeCompare(b.name);
       case "planned_mw": {
         const av = a.totalPlannedMw ?? a.operationalMw ?? -1;
         const bv = b.totalPlannedMw ?? b.operationalMw ?? -1;
@@ -47,12 +57,9 @@ export function filterFacilities(sites: FacilityIndexItem[], filters: FilterStat
         return a.name.localeCompare(b.name);
       }
       case "name":
-      default:
         return a.name.localeCompare(b.name);
     }
   });
-
-  return sorted;
 }
 
 export function computeViewportMetrics(sites: FacilityIndexItem[]) {

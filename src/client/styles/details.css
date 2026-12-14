@@ -117,6 +117,7 @@
 .cp-compare tr + tr, .cp-compare tbody { border-top: var(--mb-hairline); }
 .cp-compare thead th { font-weight: 600; }
 .cp-compare th button { min-height: 44px; }
+.cp-compare th .cp-remove { font: 400 13px var(--mb-sans); color: var(--mb-muted); }
 .cp-compare thead small { margin-top: 6px; }
 
 .cp-switch {
