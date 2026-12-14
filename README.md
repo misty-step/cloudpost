@@ -30,7 +30,10 @@ reusing data.
 - A [nightly evidence review](docs/research.md) searches for projects and
   checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
   Each night it searches for new public water datasets and compares every site
-  missing a water figure with the available bulk records.
+  missing a water figure with the available bulk records. It writes and
+  tests extraction instructions for unfamiliar tables and meter spreadsheets.
+  [Individual water research](https://github.com/misty-step/cloudpost/actions/workflows/site-sweep.yml)
+  starts a separate search for every gap on demand.
   It publishes new figures and citations after verifying site identity, units,
   scope and reporting period. The [latest receipt](https://cloudpost.mistystep.io/api/research)
   lists findings, coverage changes and ambiguous cases. Use `bun run cli summary --published`

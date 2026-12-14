@@ -182,19 +182,34 @@ def crosscheck(data, n, observed):
             fields[re.sub(r"\d", "", c.get("r"))] = value
         rows.append(fields)
     # The alternate reader uses independent header signatures and unit logic.
-    head = next(i for i, row in enumerate(rows) if "meter number" in map(label,row.values()))
-    keys = {label(v):k for k,v in rows[head].items()}
-    volume = [k for k in keys if k.startswith("water delivered ")]
-    require(len(volume) == 1 and volume[0].split("delivered ")[1] in
-            ("1 000 gallons", "thousand gallons", "kgal", "us gallons", "gallons"), "Unknown delivery units")
-    factor = Decimal(1000 if re.search("kgal|thousand|1 000",volume[0]) else 1)
+    signatures = {
+        "meter": {"meter id", "meter no", "meter number"},
+        "address": {a + " " + b for a in ("service", "premise", "delivery") for b in ("address", "location")},
+        "date": {"read date", "reading date", "meter read date", "meter reading date"},
+        "event": {"read type", "reading type", "meter reading type", "event type"},
+    }
+    units = {"1 000 gallons": 1000, "thousand gallons": 1000, "kgal": 1000, "us gallons": 1, "gallons": 1}
+    volumes = {noun + " " + unit: factor for noun in
+               ("water delivered", "delivered water", "delivery volume", "metered delivery")
+               for unit, factor in units.items()}
+    headers = []
+    for i, row in enumerate(rows[:30]):
+        columns = {key: label(v) for key, v in row.items()}
+        roles = {role: [k for k, name in columns.items() if name in allowed] for role, allowed in signatures.items()}
+        quantity = [(k, volumes[name]) for k, name in columns.items() if name in volumes]
+        if len(quantity) == 1 and all(len(v) == 1 for v in roles.values()):
+            headers.append((i, {k: v[0] for k, v in roles.items()}, *quantity[0]))
+    require(len(headers) == 1, "Cannot independently confirm one delivery table and unit")
+    head, keys, volume, factor = headers[0]
     require(len(rows)-head-1 == len(observed), "Reading count changed")
     for raw, actual in zip(rows[head+1:], observed, strict=True):
-        number = raw.get(keys[volume[0]])
-        expected = {"meter": raw[keys["meter number"]].strip().upper(),
-                    "address": " ".join(raw[keys["service location"]].upper().split()),
-                    "date": from_excel(float(raw[keys["reading date"]])).date(),
-                    "event": raw[keys["reading type"]].strip().upper(),
+        number = raw.get(volume)
+        raw_date = raw[keys["date"]]
+        reading = date.fromisoformat(raw_date) if "-" in raw_date else from_excel(float(raw_date)).date()
+        expected = {"meter": raw[keys["meter"]].strip().upper(),
+                    "address": " ".join(raw[keys["address"]].upper().split()),
+                    "date": reading,
+                    "event": raw[keys["event"]].strip().upper(),
                     "gallons": None if number is None else Decimal(number)*factor}
         require(expected == actual, "Independent reading disagrees")
 

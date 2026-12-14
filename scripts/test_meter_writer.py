@@ -41,6 +41,32 @@ class ProgramTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.generate(example(heading="Water volume"),LINK,[p])
 
+    def test_unknown_table_learns_columns_and_rechecks_changed_units(self):
+        book = openpyxl.Workbook()
+        sheet = book.active
+        sheet.title = "Delivery logs"
+        sheet.append(["Release", "Monthly"])
+        sheet.append(["Meter ID", "Meter read date", "Premise address", "Event type", "Delivery volume (kgal)"])
+        for month in range(1, 13):
+            sheet.append(["A01", f"2024-{month:02}-18", "4 Hill St", "Regular Meter Reading", 1.5])
+        stream = io.BytesIO()
+        book.save(stream)
+        data = stream.getvalue()
+        program, _, rows, n, _ = m.generate(data, LINK, [])
+        m.crosscheck(data, n, rows)
+        self.assertEqual(m.delivery(rows, "4 HILL ST", 2024)[0], 18000)
+        sheet["E2"] = "Delivery volume (gallons)"
+        stream = io.BytesIO()
+        book.save(stream)
+        changed = stream.getvalue()
+        with self.assertRaises(ValueError):
+            m.crosscheck(changed, n, rows)
+        updated, tests, converted, _, _ = m.generate(changed, LINK, [program])
+        self.assertNotEqual(program, updated)
+        self.assertEqual(tests["mode"], "generated")
+        m.crosscheck(changed, n, converted)
+        self.assertEqual(m.delivery(converted, "4 HILL ST", 2024)[0], 18)
+
     def test_cadence_and_adjustments(self):
         _,_,rows,_,_=m.generate(example(),LINK,[])
         for incomplete in [rows[1:], rows+[rows[1]], rows+[rows[0]|{"event":"LEAK CHECK"}],

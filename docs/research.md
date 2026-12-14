@@ -39,9 +39,29 @@ provides only a point or the source combines multiple sites.
   statements and the preceding billing date. Billing and meter periods may
   differ. Recycled water benefits alone cannot establish deliveries.
 
-Unknown layouts and unmatched records stay out of the published figures.
-A new portal type or incompatible report format needs an adapter. Downloaded
-code is never executed. The GitHub artifact contains the following audit files.
+### Writing and testing adapters
+
+The agent builds a small program for each recognizable source. It has
+instructions to select columns, parse dates, check property fields and
+convert explicit units. It cannot run downloaded code, install packages or
+give a source permission to publish a number.
+
+- `scripts/adapter_writer.py` learns layouts on Socrata and San José CKAN,
+  separates examples from held-out properties, checks independent arithmetic
+  and dates, and creates malformed records to test rejection. A nearby
+  withdrawal or a matching street alone stays a lead.
+- `scripts/meter_writer.py` scans public government workbooks for a unique
+  delivery table, writes the column, date and unit instructions and tests
+  them on the records. A second download goes through an independent Excel
+  XML reader. The Dalles also requires complete monthly service readings,
+  an address point and a permit. Deliveries at an address can overlap a
+  campus disclosure and must never be added to it.
+- The next run re-derives each program from the source and repeats its tests
+  before reuse. A schema change produces a new program. Unknown units,
+  ambiguous fields, inaccessible files and unsupported formats stay out of
+  publication. A new source family can still need engineering work.
+
+The GitHub artifact includes these files.
 
 | File | Contents |
 | --- | --- |
@@ -49,6 +69,8 @@ code is never executed. The GitHub artifact contains the following audit files.
 | `bulk-search.json` | Search leads and page retrieval outcomes |
 | `bulk-plan.json` | Original missing IDs, earlier findings to recheck and candidate links |
 | `bulk-sources.json` | Sources, mappings, row counts, unsupported datasets and errors |
+| `adapters.json` | Generated instructions, example and holdout checks, counterexamples and rejected sources |
+| `individual.csv` and `individual.json` | Site queries and links, retrieved documents, leads, failures, disputes and outcomes |
 | `bulk-results.json` | Candidate figures, excluded matches, disputes and checks |
 
 Counts of catalog listings can include the same release in several searches.
@@ -59,6 +81,31 @@ dependencies pinned in the workflow and run
 `METRICS_PYTHON=/path/to/venv/bin/python bun run backfill`. Inspect
 `out/backfill/`. The local result labels eligible figures as verified.
 
+## Research every missing site
+
+Run `gh workflow run site-sweep.yml --ref main` to start an individual sweep.
+GitHub Actions pins one inventory and distributes its missing IDs across
+16 runners. Each builds queries from names, operator, location and registry
+identifiers, requests up to four documents and tries different wording
+when retrieval fails. Each runner saves its own case files for three days.
+
+Completion starts the publication workflow. It verifies the originating
+repository, branch and workflow, checks retrieved documents against the
+search logs and keeps original cases even if a site was covered meanwhile.
+Within the retention period use
+`gh workflow run research.yml --ref main -f sweep=RUN_ID` to reassess the
+partitions and retry up to 180 sites without readable documents. Up to 80
+outstanding IDs return each night in addition to the normal rotation.
+
+A second search provider can supplement a sweep via the optional `web`
+dispatch input. Encode a JSON pair `[sweepId, rows]` with gzip and base64.
+Each row is `[siteId, publicHttpsUrl, query]`. Omit the query only when
+it matches the first query for that site. Only include actual search results.
+The input is limited to 65,000 characters. The reader validates membership
+and retrieves the linked documents via Exa. A result link counts as a search
+only. No imported text, measurements or assertions of a successful read
+are accepted. A failed fetch stays eligible for retry.
+
 ## Individual searches and verification
 
 - Each night the job downloads the previous receipt as JSON. It uses published
@@ -67,10 +114,16 @@ dependencies pinned in the workflow and run
   The normal rotation checks active projects weekly, other records every 90
   days and three states or districts nightly.
 - The job uses [Exa](https://exa.ai/mcp) to locate original documents. Search
-  snippets and partial statements are leads only. For automatic publication
-  from prose, two government domains must agree on an explicit annual amount,
-  units, year and meaning for the same operator and unique registered address.
-  Both links accompany the finding. Other searches stay in rotation.
+  snippets and partial statements are leads only. The general site reader
+  requires a government record and a second independent government or
+  operator record agreeing on the site, scope, quantity and period. The
+  annual street-address check uses two government domains. Both links
+  accompany each finding. Other searches stay in rotation.
+- Site-specific collectors recheck original project filings, government
+  reports, developer disclosures and public utility reporting. They check
+  service addresses, permit locations, reporting periods, revised plans
+  and the scope of a full development. A proposed peak reservation or
+  forecast stays marked as a projection.
 - Public datasets run every night independently of the search rotation.
   `scripts/discover_bills.py` reads the full [billing compilation](https://www.datacenterwaterleaks.com/pages/usage.html)
   for Prince William Water. It verifies twelve consecutive monthly bills,
