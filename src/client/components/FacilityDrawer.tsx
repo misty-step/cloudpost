@@ -1,1302 +1,173 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback } from "react";
+import type { FacilityDetailApiResponse, FacilityIndexItem, FacilityRecord, MetricValue } from "@shared/types";
+import { isProposalFacilityItem } from "@shared/fleet";
+import { fetchFacilityDetail } from "../lib/api";
 import {
-  AlertTriangle,
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Database,
-  Droplets,
-  FileText,
-  GitCompareArrows,
-  Maximize2,
-  RefreshCw,
-  Satellite,
-  Scale,
-  Thermometer,
-  Users,
-  X,
-  Zap,
-} from "lucide-react";
-import type {
-  FacilityDetailApiResponse,
-  FacilityIndexItem,
-  LiveBasinHydrology,
-  LiveFacilityTelemetry,
-  LiveIsoGridSnapshot,
-  LiveStationWeather,
-  MetricValue,
-} from "@shared/types";
-import { fetchLiveFacilityTelemetry } from "../lib/api";
-import {
-  computeCleanSharePct,
-  COOLING_LABELS,
-  EPISTEMIC_LABELS,
-  formatDischargeCfs,
-  formatGw,
-  formatMetricValue,
-  formatMw,
-  formatNumber,
-  formatTempPair,
-  formatTimestamp,
-  formatWaterSummary,
-  INTERCONNECTION_LABELS,
-  SOURCE_KIND_LABELS,
-  TENANT_ROLE_LABELS,
-  THERMAL_REGIME_LABELS,
-  WATERSHED_STRESS_LABELS,
+  COOLING_LABELS, EPISTEMIC_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS,
+  TENANT_ROLE_LABELS, WATERSHED_STRESS_LABELS,
 } from "../lib/format";
-import {
-  EpistemicPill,
-  FootprintCoveragePill,
-  SafeExternalLink,
-  SourceRefButton,
-  StatusPill,
-  TierBadge,
-} from "./EpistemicBadge";
+import { amount, asOf, GridFacts, metricAmount, operator, ReadingTime, Refresh, siteStage, Source, useReading } from "./Evidence";
 
-type DossierTab = "overview" | "power_water" | "record";
-
-interface FacilityDrawerProps {
-  indexItem: FacilityIndexItem;
-  detail: FacilityDetailApiResponse | null;
-  detailLoading: boolean;
-  detailError: string | null;
-  summaryWeather?: LiveStationWeather;
-  summaryHydrology?: LiveBasinHydrology;
-  summaryGridSnapshot?: LiveIsoGridSnapshot | null;
-  isPinnedCompare: boolean;
-  compareDisabled: boolean;
-  mobileDetent: "peek" | "expanded";
-  parcelFocusMode: boolean;
-  onToggleMobileDetent: () => void;
-  onToggleCompare: (facilityId: string) => void;
-  onInspectParcel: (facility: FacilityIndexItem) => void;
-  onExitParcelFocus: () => void;
-  onExpandFromParcelFocus: () => void;
-  onClose: () => void;
+function Citation({ record, id }: { record: FacilityRecord; id: string }) {
+  const source = record.sources.find(s => s.id === id);
+  return source && <Source url={source.url}>{source.publisher}</Source>;
 }
 
-function KpiStatCell({
-  label,
-  metric,
-  fallbackText,
-  fallbackProv,
-  isUndisclosedFallback,
-  onJumpToSource,
-}: {
-  label: string;
-  metric?: MetricValue;
-  fallbackText: string;
-  fallbackProv: string;
-  isUndisclosedFallback?: boolean;
-  onJumpToSource: (id: string) => void;
-}) {
-  const isUndisclosed = metric
-    ? metric.epistemic === "undisclosed" || metric.value === null
-    : Boolean(isUndisclosedFallback);
+function Metric({ label, value, record }: { label: string; value: MetricValue; record: FacilityRecord }) {
+  return <details className="cp-metric">
+    <summary>{label}{metricAmount(value)}</summary>
+    <p>{value.basis}</p>
+    <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}</small>
+  </details>;
+}
 
-  const shortVal = metric
-    ? isUndisclosed
-      ? "Undisclosed"
-      : metric.unit === "PUE" || metric.unit === "ratio"
-        ? formatNumber(metric.value, 2)
-        : formatMetricValue(metric)
-    : fallbackText;
+function Conditions({ telemetry: { weather, hydrology }, gridSnapshot }: FacilityDetailApiResponse) {
+  return <details>
+    <summary>Nearby conditions</summary>
+    <p>These readings describe the region. Site use can differ.</p>
+    <h4>Weather</h4>
+    <Source url={weather.sourceUrl}>NWS · {weather.stationId}</Source>
+    <ReadingTime reading={weather} />
+    <dl>
+      <dt>Air temperature</dt><dd>{formatTempPair(weather.tempF, weather.tempC)}</dd>
+      <dt>Relative humidity</dt><dd>{amount(weather.relativeHumidityPct, "%")}</dd>
+      <dt>Wet-bulb estimate</dt><dd>{formatTempPair(weather.wetBulbF, weather.wetBulbC)}</dd>
+    </dl>
+    <h4>River</h4>
+    <Source url={hydrology.sourceUrl}>{hydrology.siteName || "USGS " + hydrology.siteId}</Source>
+    <ReadingTime reading={hydrology} />
+    <dl><dt>Flow</dt><dd>{formatDischargeCfs(hydrology.dischargeCfs)}</dd></dl>
+    <h4>Regional power grid</h4>
+    {gridSnapshot ? <GridFacts grid={gridSnapshot} /> : "Unavailable"}
+  </details>;
+}
 
-  const provLabel = metric
-    ? EPISTEMIC_LABELS[metric.epistemic]
-    : fallbackProv;
+function RecordSections({ record: f }: { record: FacilityRecord }) {
+  const { stakeholders, power, waterAndCooling: water, parcel, regulatory, perspectives, registryMetadata: meta } = f;
+  const registry = f.catalogTier === "registry";
+  return <>
+    {!registry && <details>
+      <summary>Power and cooling</summary>
+      <dl>
+        <dt>Utility</dt><dd>{power.utilityProvider}</dd>
+        <dt>Grid connection</dt><dd>{INTERCONNECTION_LABELS[power.interconnectionStatus]}</dd>
+        <dt>Substation</dt><dd>{power.substationVoltage}</dd>
+        <dt>Cooling</dt><dd>{COOLING_LABELS[water.coolingArchitecture]}</dd>
+        <dt>Supply</dt><dd>{water.waterSource}</dd>
+        <dt>Watershed</dt><dd>{water.watershedName}</dd>
+        <dt>Water stress</dt><dd>{WATERSHED_STRESS_LABELS[water.watershedStress]}</dd>
+        {power.backupGeneratorsPermitted !== null && <><dt>Generators permitted</dt><dd>{power.backupGeneratorsPermitted}</dd></>}
+      </dl>
+      <p>{power.backupFuelNote}</p>
+      <p>{power.cleanPowerAndTariffSummary}</p>
+      <Metric label="Efficiency benchmark (PUE)" value={water.pue} record={f} />
+    </details>}
 
-  return (
-    <div
-      className={`drawer-kpi-cell${isUndisclosed ? " drawer-kpi-cell--undisclosed" : ""}`}
-      title={metric ? `${metric.basis}${metric.asOf ? ` (${metric.asOf})` : ""}` : label}
-    >
-      <div className="drawer-kpi-label">{label}</div>
-      <div
-        className={`drawer-kpi-value mono${
-          isUndisclosed ? " drawer-kpi-value--undisclosed" : ""
-        }`}
-      >
-        {shortVal}
-      </div>
-      <div className="drawer-kpi-meta">
-        {isUndisclosed ? (
-          <EpistemicPill status="undisclosed" />
-        ) : metric?.epistemic === "reported" ? (
-          <EpistemicPill status="reported" />
-        ) : (
-          <span className="drawer-kpi-prov">{provLabel}</span>
-        )}
-        {metric?.sourceId && (
-          <SourceRefButton
-            sourceId={metric.sourceId}
-            onJumpToSource={onJumpToSource}
-          />
-        )}
-      </div>
+    <details>
+      <summary>Site and operators</summary>
+      {!registry && <p>{f.summary}</p>}
+      <p>{parcel.parcelNote}</p>
+      <dl>
+        <dt>Location</dt><dd>{f.coordinates[1].toFixed(5)}, {f.coordinates[0].toFixed(5)}</dd>
+        <dt>Map</dt><dd>{f.footprintCoverage === "verified_polygons" ? "Traced outline" : "Location only"}</dd>
+        {!registry && <>
+          <dt>Developer</dt><dd>{stakeholders.developer}</dd>
+          <dt>Operator</dt><dd>{stakeholders.operator}</dd>
+          <dt>Zoning</dt><dd>{parcel.zoningDesignation}</dd>
+          {parcel.dataHallCount !== null && <><dt>Data halls</dt><dd>{parcel.dataHallCount}</dd></>}
+        </>}
+        {stakeholders.anchorTenants.map(t => <div key={t.name}>
+          <dt>{TENANT_ROLE_LABELS[t.role]}</dt>
+          <dd>{t.name}<small>{EPISTEMIC_LABELS[t.epistemic]} · <Citation record={f} id={t.sourceId} /></small></dd>
+        </div>)}
+        {meta?.peeringDbFacId && <><dt>PeeringDB</dt><dd>{meta.peeringDbFacId}</dd></>}
+        {meta?.netCount != null && <><dt>Networks</dt><dd>{meta.netCount}</dd></>}
+        {meta?.ixCount != null && <><dt>Exchanges</dt><dd>{meta.ixCount}</dd></>}
+        {meta?.carrierCount != null && <><dt>Carriers</dt><dd>{meta.carrierCount}</dd></>}
+        {meta?.clli && <><dt>Location code</dt><dd>{meta.clli}</dd></>}
+        {meta?.epaRegistryId && <><dt>EPA registry</dt><dd>{meta.epaRegistryId}</dd></>}
+        {meta?.airIds && <><dt>Air permits</dt><dd>{meta.airIds}</dd></>}
+        {meta?.npdesIds && <><dt>Discharge permits</dt><dd>{meta.npdesIds}</dd></>}
+      </dl>
+      {!registry && <Metric label="Land" value={parcel.acreage} record={f} />}
+      <Metric label={registry ? "Footprint" : "Floor area"} value={parcel.grossSqFt} record={f} />
+    </details>
+
+    {(!registry || regulatory.permits.length > 0) && <details>
+      <summary>Permits and decisions</summary>
+      {!registry && <><strong>{regulatory.permittingStage}</strong><p>{regulatory.communityAndLegalSummary}</p></>}
+      {regulatory.permits.map(permit => <p key={permit.docketOrPermitId + permit.title}>
+        <Source url={permit.url}>{permit.title}</Source>
+        <small>{permit.agency} · {permit.docketOrPermitId}</small>
+        <small>{permit.status} · {asOf(permit.date)}</small>
+      </p>)}
+    </details>}
+
+    {(perspectives.proponent.length > 0 || perspectives.critic.length > 0) && <details>
+      <summary>Arguments for and against</summary>
+      {(["proponent", "critic"] as const).map(side => <section key={side}>
+        <h4>{side === "proponent" ? "In favor" : "Concerns"}</h4>
+        {perspectives[side].map(p => <p key={p.claim}>
+          <strong>{p.claim}</strong><br />{p.evidence} <Citation record={f} id={p.sourceId} />
+        </p>)}
+      </section>)}
+    </details>}
+    <details>
+      <summary>Sources <span>{f.sources.length}</span></summary>
+      {f.sources.map(s => <p key={s.id}>
+        <Source url={s.url}>{s.title}</Source>
+        <small>{s.publisher} · {asOf(s.date)}</small>
+      </p>)}
+    </details>
+  </>;
+}
+
+export function FacilityDrawer({ facility }: { facility: FacilityIndexItem }) {
+  return <Site key={facility.id} site={facility} />;
+}
+
+function Site({ site }: { site: FacilityIndexItem }) {
+  const load = useCallback((refresh: boolean, signal: AbortSignal) =>
+    fetchFacilityDetail(site.id, refresh, signal), [site.id]);
+  const reading = useReading(load);
+  const record = reading.data?.facility;
+  const planned = isProposalFacilityItem(site) ? "Proposed" : "At full build-out";
+  const registryOnly = site.catalogTier === "registry" &&
+    [site.operationalMw, site.totalPlannedMw, site.peakOrAvgWaterMgd, site.annualWaterMgy]
+      .every(value => value === null);
+  return <article className="cp-reader cp-site">
+    <small className="cp-place">{site.city}, {site.state} · {siteStage(site)}</small>
+    <h2>{site.name}</h2>
+    {operator(site) !== site.name && <p>{site.catalogTier === "registry" ? "Listed operator" : "Operator"} · {operator(site)}</p>}
+    <div className="cp-metrics">
+      {registryOnly ? <details className="cp-metric">
+        <summary>Power and water <span className="cp-missing">Undisclosed</span></summary>
+        {record ? <>
+          <p>{record.power.operationalMw.basis}</p>
+          <p>{record.waterAndCooling.peakOrAvgWaterMgd.basis}</p>
+          <Citation record={record} id={record.power.operationalMw.sourceId} />
+        </> : <p>No figures in the site index.</p>}
+      </details> : record ? <>
+        <Metric label="Operating" value={record.power.operationalMw} record={record} />
+        <Metric label={planned} value={record.power.totalPlannedMw} record={record} />
+        <Metric label="Daily water" value={record.waterAndCooling.peakOrAvgWaterMgd} record={record} />
+        <Metric label="Annual water" value={record.waterAndCooling.annualWaterMgy} record={record} />
+      </> : <>
+        <div>Operating{amount(site.operationalMw, "MW", site.operationalMwEpistemic)}</div>
+        <div>{planned}{amount(site.totalPlannedMw, "MW", site.totalPlannedMwEpistemic)}</div>
+        <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic)}</div>
+        <div>Annual water<span className="cp-missing">{reading.loading ? "Checking…" : "Unavailable"}</span></div>
+      </>}
     </div>
-  );
-}
-
-function MetricRow({
-  label,
-  metric,
-  onJumpToSource,
-}: {
-  label: string;
-  metric: MetricValue;
-  onJumpToSource: (id: string) => void;
-}) {
-  const isUndisclosed =
-    metric.epistemic === "undisclosed" || metric.value === null;
-  return (
-    <div className={`metric-row${isUndisclosed ? " metric-row--undisclosed" : ""}`}>
-      <div className="metric-row-top">
-        <span className="metric-label">{label}</span>
-        <div className="metric-badges">
-          <EpistemicPill status={metric.epistemic} />
-          <SourceRefButton sourceId={metric.sourceId} onJumpToSource={onJumpToSource} />
-        </div>
-      </div>
-      <div className={`metric-value mono${isUndisclosed ? " metric-value--undisclosed" : ""}`}>
-        {formatMetricValue(metric)}
-      </div>
-      <div className="metric-basis">
-        {metric.basis}
-        {metric.asOf ? ` (${metric.asOf})` : ""}
-      </div>
+    {(site.peakOrAvgWaterMgd !== null || site.annualWaterMgy !== null) && <small>Water in millions of gallons. Daily figures can be averages or peak limits.</small>}
+    {reading.data && <>
+      <Conditions {...reading.data} />
+      <RecordSections record={reading.data.facility} />
+    </>}
+    {!reading.data && <p role="status">{reading.loading ? "Loading sources and readings…" : "Unable to load the full record."}</p>}
+    <div className="cp-row">
+      <small>Reviewed {asOf(site.lastVerified)}</small>
+      <Refresh {...reading} />
     </div>
-  );
-}
-
-export function FacilityDrawer({
-  indexItem,
-  detail,
-  detailLoading,
-  detailError,
-  summaryWeather,
-  summaryHydrology,
-  summaryGridSnapshot,
-  isPinnedCompare,
-  compareDisabled,
-  mobileDetent,
-  parcelFocusMode,
-  onToggleMobileDetent,
-  onToggleCompare,
-  onInspectParcel,
-  onExitParcelFocus,
-  onExpandFromParcelFocus,
-  onClose,
-}: FacilityDrawerProps) {
-  const [refreshedTelemetry, setRefreshedTelemetry] =
-    useState<LiveFacilityTelemetry | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [liveExpanded, setLiveExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<DossierTab>("overview");
-  const [highlightedSourceId, setHighlightedSourceId] = useState<string | null>(
-    null,
-  );
-  const [perspectiveTab, setPerspectiveTab] = useState<
-    "all" | "proponent" | "critic"
-  >("all");
-  const pendingSourceScrollRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setRefreshedTelemetry(null);
-    setRefreshError(null);
-    setRefreshing(false);
-    setLiveExpanded(false);
-    setActiveTab("overview");
-    setPerspectiveTab("all");
-    pendingSourceScrollRef.current = null;
-  }, [indexItem.id]);
-
-  useEffect(() => {
-    if (activeTab !== "record" || !pendingSourceScrollRef.current) return;
-    const targetId = pendingSourceScrollRef.current;
-    pendingSourceScrollRef.current = null;
-    const frame = window.requestAnimationFrame(() => {
-      const el = document.getElementById(`dossier-source-${targetId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        setHighlightedSourceId(targetId);
-        window.setTimeout(() => {
-          setHighlightedSourceId((curr) => (curr === targetId ? null : curr));
-        }, 2200);
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeTab]);
-
-  function handleRefreshTelemetry() {
-    setRefreshing(true);
-    setRefreshError(null);
-    fetchLiveFacilityTelemetry(indexItem.id, true)
-      .then((res) => {
-        setRefreshedTelemetry(res);
-      })
-      .catch((err: unknown) => {
-        setRefreshError(
-          err instanceof Error ? err.message : "Live telemetry refresh failed",
-        );
-      })
-      .finally(() => {
-        setRefreshing(false);
-      });
-  }
-
-  function handleCopyLink() {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href).then(
-        () => {
-          setCopiedLink(true);
-          window.setTimeout(() => setCopiedLink(false), 1800);
-        },
-        () => {
-          // ignore clipboard errors
-        },
-      );
-    }
-  }
-
-  function handleJumpToSource(sourceId: string) {
-    pendingSourceScrollRef.current = sourceId;
-    if (activeTab === "record") {
-      const el = document.getElementById(`dossier-source-${sourceId}`);
-      if (el) {
-        pendingSourceScrollRef.current = null;
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        setHighlightedSourceId(sourceId);
-        window.setTimeout(() => {
-          setHighlightedSourceId((curr) => (curr === sourceId ? null : curr));
-        }, 2200);
-      }
-    } else {
-      setActiveTab("record");
-    }
-  }
-
-  const facility = detail?.facility ?? null;
-  const telemetry = refreshedTelemetry ?? detail?.telemetry ?? null;
-  const weather = telemetry?.weather ?? summaryWeather;
-  const hydrology = telemetry?.hydrology ?? summaryHydrology;
-  const gridSnapshot = detail?.gridSnapshot ?? summaryGridSnapshot ?? null;
-
-  const isTelemetryLoading = (detailLoading && !telemetry) || refreshing;
-  const isDegraded =
-    Boolean(refreshError) ||
-    weather?.status === "degraded" ||
-    hydrology?.status === "degraded";
-  const regimeKey = weather?.thermalRegime ?? "unavailable";
-
-  const isMoratoriumHazard =
-    indexItem.lifecycleStatus === "moratorium" ||
-    indexItem.moratoriumOrLitigationActive;
-  const isContestedHazard =
-    !isMoratoriumHazard && indexItem.lifecycleStatus === "contested";
-
-  const mappedFootprintSqFt = useMemo(() => {
-    if (facility?.registryMetadata?.im3SqFt) {
-      return facility.registryMetadata.im3SqFt;
-    }
-    const feats = detail?.footprints?.features ?? [];
-    if (feats.length > 0) {
-      const sum = feats.reduce((acc, ft) => acc + (ft.properties.sqft ?? 0), 0);
-      if (sum > 0) return sum;
-    }
-    return indexItem.grossSqFt;
-  }, [facility, detail, indexItem.grossSqFt]);
-
-  const mappedPolygonCount =
-    facility?.registryMetadata?.mappedPolygonCount ??
-    (detail?.footprints?.features.length || indexItem.mappedPolygonCount);
-
-  const regMeta = facility?.registryMetadata;
-  const hasPeeringDb = Boolean(
-    regMeta?.peeringDbFacId ||
-      regMeta?.netCount !== undefined ||
-      regMeta?.ixCount !== undefined ||
-      regMeta?.carrierCount !== undefined ||
-      regMeta?.clli,
-  );
-  const hasEpa = Boolean(
-    regMeta?.epaRegistryId || regMeta?.airIds || regMeta?.npdesIds,
-  );
-
-  const cleanPct = gridSnapshot ? computeCleanSharePct(gridSnapshot.fuelMix) : null;
-
-  const hasPerspectives = Boolean(
-    facility &&
-      (facility.perspectives.proponent.length > 0 ||
-        facility.perspectives.critic.length > 0),
-  );
-
-  if (parcelFocusMode) {
-    return (
-      <aside
-        className="parcel-focus-card glass-surface"
-        aria-label={`Site inspection: ${indexItem.name}`}
-      >
-        <div className="parcel-focus-head">
-          <div className="parcel-focus-title-wrap">
-            <div className="parcel-focus-eyebrow mono">
-              Satellite parcel focus
-            </div>
-            <h2 className="parcel-focus-title">{facility?.name ?? indexItem.name}</h2>
-            <div className="parcel-focus-sub">
-              {indexItem.city}, {indexItem.state} · <span className="mono">{indexItem.isoRegion}</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="glass-icon-btn glass-icon-btn--sm"
-            onClick={onClose}
-            aria-label="Close site inspection"
-            title="Close (Esc)"
-          >
-            <X size={15} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="parcel-focus-badges">
-          <TierBadge tier={indexItem.catalogTier} compact />
-          <StatusPill status={indexItem.lifecycleStatus} compact />
-          <FootprintCoveragePill coverage={indexItem.footprintCoverage} />
-        </div>
-
-        <div className="parcel-focus-meta mono">
-          {indexItem.footprintCoverage === "verified_polygons" ? (
-            <span>
-              {mappedPolygonCount > 0
-                ? `${formatNumber(mappedPolygonCount)} traced polygon${mappedPolygonCount === 1 ? "" : "s"}`
-                : "Surveyed polygons"}
-              {mappedFootprintSqFt ? ` · ${formatNumber(mappedFootprintSqFt)} sq ft` : ""}
-            </span>
-          ) : (
-            <span>No traced footprint · location verified</span>
-          )}
-        </div>
-
-        <div className="parcel-focus-actions">
-          <button
-            type="button"
-            className="drawer-btn drawer-btn--primary"
-            onClick={onExitParcelFocus}
-          >
-            <ArrowLeft size={13} aria-hidden="true" />
-            <span>Return to map</span>
-          </button>
-          <button
-            type="button"
-            className="drawer-btn"
-            onClick={onExpandFromParcelFocus}
-          >
-            <Maximize2 size={13} aria-hidden="true" />
-            <span>Full dossier</span>
-          </button>
-        </div>
-      </aside>
-    );
-  }
-
-  return (
-    <aside
-      className={`drawer glass-sheet${
-        mobileDetent === "peek" ? " drawer--peek" : " drawer--expanded"
-      }`}
-      aria-label={`Facility dossier: ${indexItem.name}`}
-    >
-      <div className="drawer-header">
-        <div className="drawer-header-top">
-          <div className="drawer-title-wrap">
-            <h2 className="drawer-title">{facility?.name ?? indexItem.name}</h2>
-            <div className="drawer-subtitle">
-              <span>{indexItem.marketCluster}</span>
-              <span className="meta-dot" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                {indexItem.county}, {indexItem.state}
-              </span>
-              <span className="meta-dot" aria-hidden="true">
-                ·
-              </span>
-              <span className="mono">{indexItem.isoRegion}</span>
-            </div>
-          </div>
-
-          <div className="drawer-head-right">
-            <button
-              type="button"
-              className="drawer-detent-btn"
-              onClick={onToggleMobileDetent}
-              aria-label={
-                mobileDetent === "peek"
-                  ? "Expand full facility dossier"
-                  : "Minimize dossier to inspect map"
-              }
-            >
-              {mobileDetent === "peek" ? (
-                <>
-                  <ChevronUp size={15} aria-hidden="true" />
-                  <span>Full</span>
-                </>
-              ) : (
-                <>
-                  <ChevronDown size={15} aria-hidden="true" />
-                  <span>Map</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              className="drawer-close-btn"
-              onClick={onClose}
-              aria-label="Close facility dossier"
-              title="Close (Esc)"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <div className="drawer-actions-bar">
-          <div className="drawer-pill-pair">
-            <TierBadge tier={indexItem.catalogTier} />
-            <StatusPill status={indexItem.lifecycleStatus} />
-          </div>
-
-          <div className="drawer-action-buttons">
-            <button
-              type="button"
-              className="drawer-btn drawer-btn--primary"
-              onClick={() => onInspectParcel(indexItem)}
-              title="Zoom to the site on satellite imagery"
-            >
-              <Satellite size={13} aria-hidden="true" />
-              <span>View site</span>
-            </button>
-
-            <button
-              type="button"
-              className={`drawer-icon-btn${isPinnedCompare ? " drawer-icon-btn--active" : ""}`}
-              disabled={compareDisabled && !isPinnedCompare}
-              onClick={() => onToggleCompare(indexItem.id)}
-              aria-label={
-                compareDisabled && !isPinnedCompare
-                  ? "Compare limit reached (max 3)"
-                  : isPinnedCompare
-                    ? `Unpin ${indexItem.name} from comparison`
-                    : `Pin ${indexItem.name} for comparison`
-              }
-              title={
-                compareDisabled && !isPinnedCompare
-                  ? "Maximum 3 pinned facilities"
-                  : isPinnedCompare
-                    ? "Remove from comparison"
-                    : "Pin to Side-by-Side Comparison"
-              }
-            >
-              {isPinnedCompare ? (
-                <Check size={14} aria-hidden="true" />
-              ) : (
-                <GitCompareArrows size={14} aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              className="drawer-icon-btn"
-              onClick={handleCopyLink}
-              aria-label={copiedLink ? "Copied link to clipboard" : "Copy link to this campus"}
-              title={copiedLink ? "Copied!" : "Copy a link to this campus"}
-            >
-              {copiedLink ? (
-                <Check size={14} aria-hidden="true" />
-              ) : (
-                <Copy size={14} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Hazard stripe: only for moratorium, litigation or contested status */}
-      {(isMoratoriumHazard || isContestedHazard) && (
-        <div
-          className={`hazard-banner ${
-            isMoratoriumHazard ? "hazard-banner--crimson" : "hazard-banner--amber"
-          }`}
-          role="status"
-        >
-          <AlertTriangle size={13} aria-hidden="true" />
-          <span>
-            {isMoratoriumHazard
-              ? "Moratorium or active litigation on record"
-              : "Contested permit or organized local opposition"}
-          </span>
-        </div>
-      )}
-
-      <div className="drawer-body">
-        {/* Executive 2x2 KPI Strip (Zero-Flicker via FacilityIndexItem fallback) */}
-        <section
-          className="drawer-kpi-strip"
-          aria-label="Core facility capacity and water KPIs"
-        >
-          <KpiStatCell
-            label="Operating"
-            metric={facility?.power.operationalMw}
-            fallbackText={formatMw(indexItem.operationalMw)}
-            fallbackProv={EPISTEMIC_LABELS[indexItem.operationalMwEpistemic]}
-            isUndisclosedFallback={
-              indexItem.operationalMwEpistemic === "undisclosed" ||
-              indexItem.operationalMw === null
-            }
-            onJumpToSource={handleJumpToSource}
-          />
-          <KpiStatCell
-            label="Planned"
-            metric={facility?.power.totalPlannedMw}
-            fallbackText={formatMw(indexItem.totalPlannedMw)}
-            fallbackProv={EPISTEMIC_LABELS[indexItem.totalPlannedMwEpistemic]}
-            isUndisclosedFallback={
-              indexItem.totalPlannedMwEpistemic === "undisclosed" ||
-              indexItem.totalPlannedMw === null
-            }
-            onJumpToSource={handleJumpToSource}
-          />
-          <KpiStatCell
-            label="Peak water"
-            metric={facility?.waterAndCooling.peakOrAvgWaterMgd}
-            fallbackText={formatWaterSummary(
-              indexItem.peakOrAvgWaterMgd,
-              indexItem.annualWaterMgy,
-              indexItem.waterEpistemic,
-            )}
-            fallbackProv={EPISTEMIC_LABELS[indexItem.waterEpistemic]}
-            isUndisclosedFallback={
-              indexItem.waterEpistemic === "undisclosed" ||
-              (indexItem.peakOrAvgWaterMgd === null &&
-                indexItem.annualWaterMgy === null)
-            }
-            onJumpToSource={handleJumpToSource}
-          />
-          <KpiStatCell
-            label="Design PUE"
-            metric={facility?.waterAndCooling.pue}
-            fallbackText={detailLoading ? "…" : "Undisclosed"}
-            fallbackProv={detailLoading ? "Loading" : "Undisclosed"}
-            isUndisclosedFallback={!detailLoading}
-            onJumpToSource={handleJumpToSource}
-          />
-        </section>
-
-        {/* Progressive-Disclosure Live Weather + River Flow + Regional Grid Dispatch Band */}
-        <section
-          className="live-strip"
-          aria-label="Live weather, streamgauge, and regional grid dispatch telemetry"
-        >
-          <button
-            type="button"
-            className="live-accordion-trigger"
-            onClick={() => setLiveExpanded((prev) => !prev)}
-            aria-expanded={liveExpanded}
-          >
-            <div className="live-panel-title-wrap">
-              <Thermometer size={13} aria-hidden="true" />
-              <span className="live-panel-title">Live conditions</span>
-              {weather && (
-                <span className={`thermal-pill thermal-pill--${regimeKey}`}>
-                  {THERMAL_REGIME_LABELS[regimeKey] ?? regimeKey}
-                </span>
-              )}
-            </div>
-
-            <div className="live-summary-right mono">
-              <span>
-                {weather
-                  ? `WB ${formatTempPair(weather.wetBulbF, weather.wetBulbC)}`
-                  : isTelemetryLoading
-                    ? "Fetching…"
-                    : "Unavailable"}
-                {gridSnapshot && cleanPct !== null
-                  ? ` · ${gridSnapshot.isoRegion} ${cleanPct}% clean`
-                  : ""}
-              </span>
-              {liveExpanded ? (
-                <ChevronUp size={14} aria-hidden="true" />
-              ) : (
-                <ChevronDown size={14} aria-hidden="true" />
-              )}
-            </div>
-          </button>
-
-          {isDegraded && (
-            <div className="degraded-banner" role="alert">
-              <AlertTriangle size={14} aria-hidden="true" />
-              <div>
-                <strong>Live data degraded.</strong>{" "}
-                {refreshError ||
-                  weather?.error ||
-                  hydrology?.error ||
-                  "One or more upstream NOAA/USGS feeds did not return fresh observations."}
-              </div>
-            </div>
-          )}
-
-          {liveExpanded && (
-            <div className="live-expanded-panel">
-              <div className="live-strip-actions">
-                {weather && (
-                  <SafeExternalLink href={weather.sourceUrl} className="live-ext-link">
-                    NOAA {indexItem.nwsStationId}
-                  </SafeExternalLink>
-                )}
-                {hydrology && (
-                  <SafeExternalLink href={hydrology.sourceUrl} className="live-ext-link">
-                    USGS {indexItem.usgsGaugeSiteId}
-                  </SafeExternalLink>
-                )}
-                <button
-                  type="button"
-                  className="live-refresh-btn"
-                  onClick={handleRefreshTelemetry}
-                  disabled={isTelemetryLoading}
-                >
-                  <RefreshCw
-                    size={11}
-                    className={isTelemetryLoading ? "spin" : ""}
-                    aria-hidden="true"
-                  />
-                  <span>Refresh</span>
-                </button>
-              </div>
-
-              <div className="live-strip-metrics mono">
-                <div className="live-strip-stat">
-                  <span className="live-k">Air temp</span>
-                  <span className="live-v">
-                    {weather
-                      ? formatTempPair(weather.tempF, weather.tempC)
-                      : isTelemetryLoading
-                        ? "…"
-                        : "Unavailable"}
-                  </span>
-                </div>
-                <div className="live-strip-stat">
-                  <span className="live-k">Wet-bulb</span>
-                  <span className="live-v">
-                    {weather
-                      ? formatTempPair(weather.wetBulbF, weather.wetBulbC)
-                      : "Unavailable"}
-                    {weather?.relativeHumidityPct !== null &&
-                    weather?.relativeHumidityPct !== undefined
-                      ? ` (${formatNumber(weather.relativeHumidityPct, 0)}% RH)`
-                      : ""}
-                  </span>
-                </div>
-                <div className="live-strip-stat">
-                  <span className="live-k">River flow</span>
-                  <span className="live-v">
-                    {hydrology
-                      ? formatDischargeCfs(hydrology.dischargeCfs)
-                      : isTelemetryLoading
-                        ? "…"
-                        : "Unavailable"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="live-strip-foot">
-                <span>
-                  {hydrology?.siteName ||
-                    facility?.waterAndCooling.watershedName ||
-                    `Gauge USGS-${indexItem.usgsGaugeSiteId}`}
-                </span>
-                {weather?.observedAt && (
-                  <span className="mono">Obs {formatTimestamp(weather.observedAt)}</span>
-                )}
-              </div>
-
-              {gridSnapshot && (
-                <div className="live-grid-subband">
-                  <div className="live-grid-subhead">
-                    <span className="live-grid-iso mono">
-                      <span
-                        className={`pulse-status-dot pulse-status-dot--${gridSnapshot.status}`}
-                        aria-hidden="true"
-                      />
-                      {gridSnapshot.isoRegion} grid
-                    </span>
-                    <span className="live-grid-meta mono">
-                      {formatGw(gridSnapshot.demandMw)} load ·{" "}
-                      {formatGw(gridSnapshot.netGenerationMw)} gen
-                      {cleanPct !== null ? ` · ${cleanPct}% clean` : ""}
-                    </span>
-                    <SafeExternalLink
-                      href={gridSnapshot.sourceUrl}
-                      className="live-ext-link"
-                    >
-                      EIA
-                    </SafeExternalLink>
-                  </div>
-                  {gridSnapshot.fuelMix.length > 0 && (
-                    <div
-                      className="fuel-bar"
-                      role="img"
-                      aria-label={`${gridSnapshot.isoRegion} generation fuel mix`}
-                    >
-                      {gridSnapshot.fuelMix.map((seg) => (
-                        <span
-                          key={seg.fuel}
-                          className={`fuel-seg fuel-seg--${seg.fuel}`}
-                          style={{ width: `${Math.max(0, seg.sharePct)}%` }}
-                          title={`${seg.label}: ${seg.sharePct.toFixed(1)}% (${formatNumber(seg.mw)} MW)`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Progressive-Disclosure Dossier Section Switcher */}
-        <div className="dossier-tabs" role="tablist" aria-label="Dossier sections">
-          {(
-            [
-              { id: "overview", label: "Overview" },
-              { id: "power_water", label: "Power & Water" },
-              { id: "record", label: "Record & Views" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`dossier-tab-btn${
-                activeTab === tab.id ? " dossier-tab-btn--active" : ""
-              }`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {detailError && (
-          <div className="degraded-banner" role="alert">
-            <AlertTriangle size={14} aria-hidden="true" />
-            <div>
-              <strong>Details unavailable.</strong> {detailError}
-            </div>
-          </div>
-        )}
-
-        {detailLoading && !facility && (
-          <div className="drawer-loading-note">
-            Loading permits, sources and stakeholder evidence…
-          </div>
-        )}
-
-        {activeTab === "overview" && (
-          <div role="tabpanel" aria-label="Overview">
-            {facility && <p className="drawer-summary">{facility.summary}</p>}
-
-            {/* Registry & Interconnection Signals + Footprint Provenance */}
-            <section
-              className="dossier-section"
-              aria-labelledby="sec-registry-signals"
-            >
-              <div className="section-heading">
-                <Database size={14} aria-hidden="true" />
-                <h3 id="sec-registry-signals">Registry records</h3>
-                <FootprintCoveragePill coverage={indexItem.footprintCoverage} />
-              </div>
-
-              <dl className="spec-list">
-                <div className="spec-row">
-                  <dt>Footprint</dt>
-                  <dd>
-                    {indexItem.footprintCoverage === "verified_polygons" ? (
-                      <span className="mono">
-                        {mappedPolygonCount > 0
-                          ? `${formatNumber(mappedPolygonCount)} traced polygon${
-                              mappedPolygonCount === 1 ? "" : "s"
-                            }`
-                          : "Surveyed polygons"}
-                        {mappedFootprintSqFt
-                          ? ` · ${formatNumber(mappedFootprintSqFt)} sq ft`
-                          : ""}
-                      </span>
-                    ) : (
-                      <span className="point-only-notice">
-                        No traced footprint. Location verified.
-                      </span>
-                    )}
-                  </dd>
-                </div>
-
-                {facility && (
-                  <div className="spec-row">
-                    <dt>Developer / Operator</dt>
-                    <dd>
-                      {facility.stakeholders.developer} /{" "}
-                      {facility.stakeholders.operator}
-                    </dd>
-                  </div>
-                )}
-
-                {hasPeeringDb && regMeta && (
-                  <div className="spec-row">
-                    <dt>PeeringDB IX / Net</dt>
-                    <dd>
-                      <div className="registry-inline mono">
-                        {regMeta.netCount !== null && regMeta.netCount !== undefined && (
-                          <span>{formatNumber(regMeta.netCount)} nets</span>
-                        )}
-                        {regMeta.ixCount !== null && regMeta.ixCount !== undefined && (
-                          <span>{formatNumber(regMeta.ixCount)} IXPs</span>
-                        )}
-                        {regMeta.carrierCount !== null &&
-                          regMeta.carrierCount !== undefined && (
-                            <span>{formatNumber(regMeta.carrierCount)} carriers</span>
-                          )}
-                        {regMeta.clli && <span>CLLI: {regMeta.clli}</span>}
-                      </div>
-                      {regMeta.peeringDbFacId && (
-                        <div className="registry-link-row">
-                          <SafeExternalLink
-                            href={`https://www.peeringdb.com/fac/${regMeta.peeringDbFacId}`}
-                          >
-                            PeeringDB Facility #{regMeta.peeringDbFacId}
-                          </SafeExternalLink>
-                        </div>
-                      )}
-                    </dd>
-                  </div>
-                )}
-
-                {hasEpa && regMeta && (
-                  <div className="spec-row">
-                    <dt>EPA ECHO / FRS</dt>
-                    <dd>
-                      <div className="registry-inline mono">
-                        {regMeta.epaRegistryId && (
-                          <span>FRS {regMeta.epaRegistryId}</span>
-                        )}
-                        {regMeta.airIds && <span>AIR: {regMeta.airIds}</span>}
-                        {regMeta.npdesIds && <span>NPDES: {regMeta.npdesIds}</span>}
-                      </div>
-                      {regMeta.epaRegistryId && (
-                        <div className="registry-link-row">
-                          <SafeExternalLink
-                            href={`https://echo.epa.gov/detailed-facility-report?fid=${encodeURIComponent(regMeta.epaRegistryId)}`}
-                          >
-                            EPA Detailed Facility Report
-                          </SafeExternalLink>
-                        </div>
-                      )}
-                    </dd>
-                  </div>
-                )}
-
-                {facility && facility.stakeholders.anchorTenants.length > 0 && (
-                  <div className="spec-row">
-                    <dt>Anchor Tenants</dt>
-                    <dd>
-                      <div className="tenants-list">
-                        {facility.stakeholders.anchorTenants.map((tenant, idx) => (
-                          <div
-                            key={`${tenant.name}-${idx}`}
-                            className="tenant-row"
-                          >
-                            <span className="tenant-name">{tenant.name}</span>
-                            <span className="tenant-role">
-                              {TENANT_ROLE_LABELS[tenant.role]}
-                            </span>
-                            <EpistemicPill status={tenant.epistemic} />
-                            <SourceRefButton
-                              sourceId={tenant.sourceId}
-                              onJumpToSource={handleJumpToSource}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </dd>
-                  </div>
-                )}
-
-                {indexItem.sourceTags.length > 0 && (
-                  <div className="spec-row">
-                    <dt>Datasets</dt>
-                    <dd className="tag-list">
-                      {indexItem.sourceTags.map((tag) => (
-                        <span key={tag} className="registry-tag mono">
-                          {tag}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </section>
-          </div>
-        )}
-
-        {activeTab === "power_water" && facility && (
-          <div role="tabpanel" aria-label="Power and Water">
-            <section className="dossier-section" aria-labelledby="sec-power">
-              <div className="section-heading">
-                <Zap size={14} aria-hidden="true" />
-                <h3 id="sec-power">Power &amp; Grid Interconnection</h3>
-              </div>
-
-              <div className="metric-stack">
-                <MetricRow
-                  label="Operational Capacity"
-                  metric={facility.power.operationalMw}
-                  onJumpToSource={handleJumpToSource}
-                />
-                <MetricRow
-                  label="Total Planned Capacity"
-                  metric={facility.power.totalPlannedMw}
-                  onJumpToSource={handleJumpToSource}
-                />
-              </div>
-
-              <dl className="spec-list">
-                <div className="spec-row">
-                  <dt>Utility Provider</dt>
-                  <dd>{facility.power.utilityProvider}</dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Interconnection</dt>
-                  <dd>
-                    <span
-                      className={`grid-status-pill grid-status-pill--${facility.power.interconnectionStatus}`}
-                    >
-                      {INTERCONNECTION_LABELS[facility.power.interconnectionStatus] ??
-                        facility.power.interconnectionStatus}
-                    </span>
-                  </dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Substation / Voltage</dt>
-                  <dd className="mono">{facility.power.substationVoltage}</dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Backup Generators</dt>
-                  <dd>
-                    <span className="mono">
-                      {facility.power.backupGeneratorsPermitted !== null
-                        ? `${formatNumber(facility.power.backupGeneratorsPermitted)} permitted`
-                        : "Undisclosed / Not Permitted Yet"}
-                    </span>
-                    <div className="spec-note">{facility.power.backupFuelNote}</div>
-                  </dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Tariff &amp; Clean Supply</dt>
-                  <dd>{facility.power.cleanPowerAndTariffSummary}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section className="dossier-section" aria-labelledby="sec-water">
-              <div className="section-heading">
-                <Droplets size={14} aria-hidden="true" />
-                <h3 id="sec-water">Water &amp; Cooling Architecture</h3>
-              </div>
-
-              <div className="metric-stack">
-                <MetricRow
-                  label="Peak / Avg Water"
-                  metric={facility.waterAndCooling.peakOrAvgWaterMgd}
-                  onJumpToSource={handleJumpToSource}
-                />
-                <MetricRow
-                  label="Annual Water"
-                  metric={facility.waterAndCooling.annualWaterMgy}
-                  onJumpToSource={handleJumpToSource}
-                />
-                <MetricRow
-                  label="Design PUE"
-                  metric={facility.waterAndCooling.pue}
-                  onJumpToSource={handleJumpToSource}
-                />
-              </div>
-
-              <dl className="spec-list">
-                <div className="spec-row">
-                  <dt>Cooling Architecture</dt>
-                  <dd>
-                    {COOLING_LABELS[facility.waterAndCooling.coolingArchitecture]}
-                  </dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Water Source</dt>
-                  <dd>{facility.waterAndCooling.waterSource}</dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Watershed &amp; Stress</dt>
-                  <dd className="spec-inline">
-                    <span>{facility.waterAndCooling.watershedName}</span>
-                    <span
-                      className={`stress-pill stress-pill--${facility.waterAndCooling.watershedStress}`}
-                    >
-                      {
-                        WATERSHED_STRESS_LABELS[
-                          facility.waterAndCooling.watershedStress
-                        ]
-                      }{" "}
-                      Stress
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-            </section>
-          </div>
-        )}
-
-        {activeTab === "record" && facility && (
-          <div role="tabpanel" aria-label="Record and Views">
-            <section
-              className="dossier-section"
-              aria-labelledby="sec-regulatory"
-            >
-              <div className="section-heading">
-                <FileText size={14} aria-hidden="true" />
-                <h3 id="sec-regulatory">Regulatory Status &amp; Permitting</h3>
-              </div>
-
-              <div className="metric-stack">
-                <MetricRow
-                  label="Parcel Acreage"
-                  metric={facility.parcel.acreage}
-                  onJumpToSource={handleJumpToSource}
-                />
-                <MetricRow
-                  label="Gross Building Area"
-                  metric={facility.parcel.grossSqFt}
-                  onJumpToSource={handleJumpToSource}
-                />
-              </div>
-
-              <dl className="spec-list">
-                <div className="spec-row">
-                  <dt>Permitting Stage</dt>
-                  <dd className="spec-inline">
-                    <span>{facility.regulatory.permittingStage}</span>
-                    {facility.regulatory.moratoriumOrLitigationActive && (
-                      <span className="litigation-pill">
-                        Litigation / Moratorium Active
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Zoning &amp; Halls</dt>
-                  <dd>
-                    <span>{facility.parcel.zoningDesignation}</span>
-                    {facility.parcel.dataHallCount !== null && (
-                      <span className="mono">
-                        {" "}
-                        · {facility.parcel.dataHallCount} halls
-                      </span>
-                    )}
-                    <div className="spec-note">{facility.parcel.parcelNote}</div>
-                  </dd>
-                </div>
-                <div className="spec-row">
-                  <dt>Community &amp; Legal</dt>
-                  <dd>{facility.regulatory.communityAndLegalSummary}</dd>
-                </div>
-              </dl>
-
-              {facility.regulatory.permits.length > 0 && (
-                <div className="permits-table-wrap">
-                  <table className="permits-table">
-                    <thead>
-                      <tr>
-                        <th>Agency &amp; Filing</th>
-                        <th>Docket / ID</th>
-                        <th>Date</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {facility.regulatory.permits.map((p, idx) => (
-                        <tr key={`${p.docketOrPermitId}-${idx}`}>
-                          <td>
-                            <div className="permit-agency">{p.agency}</div>
-                            <div className="permit-title">
-                              <SafeExternalLink href={p.url}>
-                                {p.title}
-                              </SafeExternalLink>
-                            </div>
-                          </td>
-                          <td className="mono">{p.docketOrPermitId}</td>
-                          <td className="mono">{p.date}</td>
-                          <td>
-                            <span className="permit-status">{p.status}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section
-              className="dossier-section"
-              aria-labelledby="sec-stakeholders"
-            >
-              <div className="section-heading">
-                <Users size={14} aria-hidden="true" />
-                <h3 id="sec-stakeholders">Stakeholders &amp; Evidence</h3>
-                {hasPerspectives && (
-                  <div
-                    className="persp-filter-tabs"
-                    role="group"
-                    aria-label="Filter perspectives"
-                  >
-                    {(["all", "proponent", "critic"] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        className={`persp-tab-btn${
-                          perspectiveTab === tab ? " persp-tab-btn--active" : ""
-                        }`}
-                        onClick={() => setPerspectiveTab(tab)}
-                        aria-pressed={perspectiveTab === tab}
-                      >
-                        {tab === "all"
-                          ? "Both"
-                          : tab === "proponent"
-                            ? "Proponents"
-                            : "Critics"}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {hasPerspectives ? (
-                <div className="perspectives-stack">
-                  {(perspectiveTab === "all" ||
-                    perspectiveTab === "proponent") &&
-                    facility.perspectives.proponent.length > 0 && (
-                      <div className="perspective-block perspective-block--proponent">
-                        <div className="perspective-head">
-                          <Scale size={13} aria-hidden="true" />
-                          <h4>Industry &amp; Economic Case (Proponents)</h4>
-                        </div>
-                        <ul className="perspective-list">
-                          {facility.perspectives.proponent.map((pt, idx) => (
-                            <li key={idx} className="perspective-item">
-                              <div className="perspective-claim">
-                                {pt.claim}{" "}
-                                <SourceRefButton
-                                  sourceId={pt.sourceId}
-                                  onJumpToSource={handleJumpToSource}
-                                />
-                              </div>
-                              <p className="perspective-evidence">
-                                {pt.evidence}
-                              </p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                  {(perspectiveTab === "all" || perspectiveTab === "critic") &&
-                    facility.perspectives.critic.length > 0 && (
-                      <div className="perspective-block perspective-block--critic">
-                        <div className="perspective-head">
-                          <AlertTriangle size={13} aria-hidden="true" />
-                          <h4>
-                            Grid, Ratepayer &amp; Environmental Scrutiny (Critics)
-                          </h4>
-                        </div>
-                        <ul className="perspective-list">
-                          {facility.perspectives.critic.map((pt, idx) => (
-                            <li key={idx} className="perspective-item">
-                              <div className="perspective-claim">
-                                {pt.claim}{" "}
-                                <SourceRefButton
-                                  sourceId={pt.sourceId}
-                                  onJumpToSource={handleJumpToSource}
-                                />
-                              </div>
-                              <p className="perspective-evidence">
-                                {pt.evidence}
-                              </p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                </div>
-              ) : (
-                <div className="evidence-neutral-notice">
-                  No audited stakeholder commentary recorded — this{" "}
-                  {indexItem.catalogTier} entry reflects verified facility
-                  identifiers, spatial footprints, and primary regulatory records
-                  only.
-                </div>
-              )}
-            </section>
-
-            <section className="dossier-section" aria-labelledby="sec-sources">
-              <div className="section-heading">
-                <h3 id="sec-sources">Primary Sources &amp; Provenance</h3>
-                <span className="verified-stamp mono">
-                  Verified {facility.lastVerified}
-                </span>
-              </div>
-
-              <ul className="sources-list">
-                {facility.sources.map((src) => (
-                  <li
-                    key={src.id}
-                    id={`dossier-source-${src.id}`}
-                    className={`source-item${
-                      highlightedSourceId === src.id
-                        ? " source-item--highlight"
-                        : ""
-                    }`}
-                  >
-                    <div className="source-item-top">
-                      <span className="source-id mono">{src.id}</span>
-                      <span className="source-kind">
-                        {SOURCE_KIND_LABELS[src.kind] ?? src.kind}
-                      </span>
-                      <span className="source-date mono">{src.date}</span>
-                    </div>
-                    <div className="source-title">
-                      <SafeExternalLink href={src.url}>
-                        {src.title}
-                      </SafeExternalLink>
-                    </div>
-                    <div className="source-publisher">{src.publisher}</div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        )}
-      </div>
-    </aside>
-  );
+  </article>;
 }

@@ -1,2597 +1,406 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair } from "lucide-react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Info, Maximize, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
-import type {
-  ActivityWindow,
-  CampusFootprintProps,
-  FacilityIndexItem,
-  IsoRegion,
-  IsoRegionProps,
-  LiveGridFeed,
-  LiveIsoGridSnapshot,
-  LiveStationWeather,
-} from "@shared/types";
-import {
-  ESRI_WORLD_IMAGERY_TILES,
-  getMapPalette,
-  ISO_ORDER,
-  LAZY_FOOTPRINTS_ZOOM,
-  type MapColorPalette,
-  TIER_MACRO_MAX_ZOOM,
-  TIER_PARCEL_MIN_ZOOM,
-  US_CONTIGUOUS_BOUNDS,
-  USGS_IMAGERY_TILES,
-  VECTOR_DARK_STYLE,
-  VECTOR_LIGHT_STYLE,
-} from "../lib/constants";
-import {
-  buildFacilitiesGeoJson,
-  buildMarketClusters,
-  buildMarketClustersGeoJson,
-  isUndisclosedWater,
-} from "../lib/filters";
-import {
-  CATALOG_TIER_SHORT_LABELS,
-  computeCleanSharePct,
-  COOLING_SHORT_LABELS,
-  formatGw,
-  formatGwOrMw,
-  formatMw,
-  formatNumber,
-  formatShortClusterName,
-  formatTempPair,
-  formatWaterSummary,
-  INTERCONNECTION_LABELS,
-  THERMAL_REGIME_LABELS,
-  WATERSHED_STRESS_LABELS,
-  ZONE_KIND_LABELS,
-} from "../lib/format";
-import type {
-  AnalyticalLens,
-  BasemapMode,
-  HoveredClusterState,
-  HoveredFacilityState,
-  HoveredFootprintState,
-  HoveredIsoState,
-  MapBoundsTuple,
-  MapViewState,
-  MarketClusterSummary,
-  ResolvedTheme,
-  ZoomTier,
-} from "../lib/types";
-import { StatusPill, TierBadge } from "./EpistemicBadge";
-import { MapLegend } from "./MapLegend";
+import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexItem } from "@shared/types";
+import { isSafeHttpUrl } from "@shared/validate";
+import { fetchNationalFootprints } from "../lib/api";
+import { ESRI_WORLD_IMAGERY_TILES, US_CONTIGUOUS_BOUNDS, USGS_IMAGERY_TILES } from "../lib/constants";
+import { isUndisclosedWater, isWithinActivityWindow } from "../lib/filters";
+import type { AnalyticalLens, BasemapMode, MapViewState, ResolvedTheme } from "../lib/types";
+import "../styles/map.css";
 
-export interface MapFlyRequest {
-  center?: [number, number];
-  bounds?: MapBoundsTuple;
-  zoom?: number;
-  pitch?: number;
-  bearing?: number;
-  nonce: number;
-}
-
-interface MapCanvasProps {
+interface MapProps {
   facilities: FacilityIndexItem[];
-  footprints: GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProps>;
-  isoRegions: GeoJSON.FeatureCollection<
-    GeoJSON.Polygon | GeoJSON.MultiPolygon,
-    IsoRegionProps
-  >;
-  stations: Record<string, LiveStationWeather>;
-  gridFeed: LiveGridFeed | null;
-  selectedFacility: FacilityIndexItem | null;
-  selectedFacilityId: string | null;
-  basemap: BasemapMode;
-  resolvedTheme: ResolvedTheme;
+  filtered?: boolean;
+  selected: FacilityIndexItem | null;
+  theme: ResolvedTheme;
   lens: AnalyticalLens;
-  radarWindow: ActivityWindow;
-  legendOpen: boolean;
-  initialView: MapViewState;
-  fitUsOnLoad: boolean;
-  flyRequest: MapFlyRequest | null;
-  railOpen: boolean;
-  drawerOpen: boolean;
-  mobileDetent: "peek" | "expanded";
-  hasCompareDock?: boolean;
-  onNeedFootprints: () => void;
-  onSelectFacility: (facility: FacilityIndexItem) => void;
-  onViewChange: (view: MapViewState, bounds: MapBoundsTuple) => void;
+  basemap: BasemapMode;
+  initialView?: MapViewState;
+  isoRegions: FacilitiesIndexApiResponse["isoRegions"];
+  onSelect: (id: string) => void;
+  onMove: (view: MapViewState) => void;
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-  );
+type Footprints = GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProps>;
+const EMPTY: Footprints = { type: "FeatureCollection", features: [] };
+const PARCEL_ZOOM = 12;
+const STREET_ZOOM = 7;
+
+function highlighted(site: FacilityIndexItem, lens: AnalyticalLens) {
+  switch (lens) {
+    case "capacity":
+      return site.operationalMw !== null || site.totalPlannedMw !== null;
+    case "water":
+      return !isUndisclosedWater(site);
+    case "grid":
+      return site.interconnectionStatus !== "unknown" && site.interconnectionStatus !== "energized";
+    case "activity":
+      return isWithinActivityWindow(site.lastUpdated, "30d");
+  }
 }
 
-function canPointerHover(): boolean {
-  return (
-    typeof window === "undefined" ||
-    !window.matchMedia ||
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches
-  );
+function points(sites: FacilityIndexItem[], lens: AnalyticalLens): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  // Supercluster uses insertion order. Sorting the index must never move a group.
+  const stable = [...sites].sort((a, b) => a.id.localeCompare(b.id, "en"));
+  return {
+    type: "FeatureCollection",
+    features: stable.map(site => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: site.coordinates },
+      properties: { id: site.id, matches: Number(highlighted(site, lens)) },
+    })),
+  };
 }
 
-function getZoomTier(zoom: number): ZoomTier {
-  if (zoom < TIER_MACRO_MAX_ZOOM) return "macro";
-  if (zoom < TIER_PARCEL_MIN_ZOOM) return "regional";
-  return "parcel";
+// Resolve Manaburn's light-dark() colors through the browser before sending them to WebGL.
+function mapColors(container: HTMLElement, theme: ResolvedTheme) {
+  const sample = document.createElement("span");
+  sample.style.colorScheme = theme;
+  container.append(sample);
+  function color(name: string) {
+    sample.style.color = "var(--mb-" + name + ")";
+    return getComputedStyle(sample).color;
+  }
+  const palette = { paper: color("surface"), ink: color("ink"), red: color("accent-text") };
+  sample.remove();
+  return palette;
 }
 
-function buildRasterStyle(
-  tiles: string[],
-  attribution: string,
+function Credit({ name, url }: { name: string; url: string }) {
+  return isSafeHttpUrl(url) ? <a href={url} target="_blank" rel="noopener noreferrer">{name}</a> : name;
+}
+
+function mapStyle(
+  { basemap, theme, lens, isoRegions, selected }: MapProps,
+  { paper, ink, red }: ReturnType<typeof mapColors>,
+  sites: ReturnType<typeof points>,
+  outlines: Footprints,
+  compact: boolean,
 ): maplibregl.StyleSpecification {
+  const streets = basemap === "vector";
+  const darkTopo = streets && theme === "dark";
+  // Large campuses can span several miles. At phone width their full outline
+  // and individual pins need to appear before the usual street-level cutoff.
+  const detailZoom = selected ? 9 : PARCEL_ZOOM;
+  const tile = {
+    vector: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+    satellite: ESRI_WORLD_IMAGERY_TILES,
+    usgs: USGS_IMAGERY_TILES,
+  }[basemap];
+  const count: maplibregl.ExpressionSpecification = ["get", "point_count"];
+  const groupSize: maplibregl.ExpressionSpecification = compact
+    ? ["step", count, 9, 10, 11, 50, 13, 100, 15, 300, 17]
+    : ["step", count, 11, 10, 14, 50, 17, 100, 20, 300, 23];
+  const active: maplibregl.ExpressionSpecification = ["==", ["get", "facilityId"], selected?.id ?? ""];
+  const printOnly = streets ? STREET_ZOOM : 1;
+  const gridOnly = lens === "grid" ? "visible" : "none";
+
   return {
     version: 8,
     sources: {
-      "basemap-raster": {
-        type: "raster",
-        tiles,
-        tileSize: 256,
-        maxzoom: 19,
-        attribution,
+      geography: { type: "geojson", data: "/data/us-map.geojson" },
+      // The National Map has gaps above z16. Magnify the last available tile
+      // at street zoom while traced parcel geometry continues to resolve.
+      detail: { type: "raster", tiles: [tile], tileSize: 256, maxzoom: basemap === "satellite" ? 18 : 16 },
+      regions: { type: "geojson", data: isoRegions },
+      footprints: { type: "geojson", data: outlines },
+      sites: {
+        type: "geojson", data: sites, cluster: true, clusterRadius: compact ? 42 : 64, clusterMaxZoom: detailZoom - 1,
+        clusterProperties: { matches: ["+", ["get", "matches"]] },
       },
     },
     layers: [
-      {
-        id: "basemap-raster-layer",
-        type: "raster",
-        source: "basemap-raster",
+      { id: "paper", type: "fill", source: "geography", maxzoom: printOnly, paint: { "fill-color": paper } },
+      { id: "borders", type: "line", source: "geography", maxzoom: printOnly,
+        paint: { "line-color": ink, "line-width": 1, "line-opacity": 0.32 } },
+      { id: "tiles", type: "raster", source: "detail", minzoom: printOnly,
         paint: {
-          "raster-saturation": -0.08,
-        },
-      },
+          "raster-opacity": streets ? 0.85 : 1,
+          "raster-saturation": streets ? -0.65 : -0.12,
+          "raster-brightness-min": darkTopo ? 0.91 : 0,
+          "raster-brightness-max": darkTopo ? 0.07 : 1,
+        } },
+      { id: "states", type: "symbol", source: "geography", maxzoom: printOnly,
+        filter: ["has", "state"],
+        layout: { "text-field": ["get", "state"], "text-font": ["IBM Plex Mono"], "text-size": compact ? 10 : 11,
+          "text-letter-spacing": 0.16, "text-padding": 10 },
+        paint: { "text-color": ink, "text-opacity": 0.74 } },
+      { id: "cities", type: "symbol", source: "geography", minzoom: 2.8, maxzoom: printOnly,
+        filter: ["all", ["has", "city"], ["<=", ["get", "rank"], ["step", ["zoom"], 0, 3, 1, 4, 2, 5, 4, 6, 7]]],
+        layout: { "text-field": ["get", "city"], "text-font": ["IBM Plex Sans"], "text-size": 12,
+          "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.8,
+          "symbol-sort-key": ["get", "rank"], "text-padding": 3 },
+        paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 2 } },
+      { id: "grid-lines", type: "line", source: "regions", layout: { visibility: gridOnly },
+        paint: { "line-color": red, "line-dasharray": [4, 2], "line-width": 1.2, "line-opacity": 0.42 } },
+      { id: "lots", type: "fill", source: "footprints", minzoom: detailZoom,
+        paint: { "fill-color": ["case", active, red, ink], "fill-opacity": ["case", active, 0.22, 0.12] } },
+      { id: "lot-edge", type: "line", source: "footprints", minzoom: detailZoom,
+        paint: { "line-color": ["case", active, red, ink], "line-width": ["case", active, 2, 1] } },
+      { id: "dots", type: "circle", source: "sites",
+        paint: {
+          "circle-radius": ["step", ["zoom"], ["case", ["has", "point_count"], groupSize, 4], detailZoom, 7],
+          "circle-color": ["case", [">", ["get", "matches"], 0], red, ink],
+          "circle-stroke-color": paper, "circle-stroke-width": 1.5,
+        } },
+      { id: "labels", type: "symbol", source: "sites", filter: ["has", "point_count"],
+        layout: { "text-field": ["to-string", count], "text-font": ["IBM Plex Mono"], "text-allow-overlap": true,
+          "text-size": compact ? 11 : ["step", count, 12, 50, 13, 100, 14], "text-padding": compact ? 7 : 10 },
+        paint: { "text-color": paper } },
+      { id: "selected", type: "circle", source: "sites", filter: ["==", ["get", "id"], selected?.id ?? ""],
+        paint: { "circle-radius": 13, "circle-opacity": 0, "circle-stroke-color": red, "circle-stroke-width": 2.5 } },
     ],
   };
 }
 
-function getMapStyleSpec(
-  basemap: BasemapMode,
-  resolvedTheme: ResolvedTheme,
-): string | maplibregl.StyleSpecification {
-  if (basemap === "satellite") {
-    return buildRasterStyle(
-      [ESRI_WORLD_IMAGERY_TILES],
-      "Esri, Maxar, Earthstar Geographics",
-    );
+function overview(map: maplibregl.Map, facilities?: FacilityIndexItem[], duration = 420) {
+  const bounds = new maplibregl.LngLatBounds();
+  if (facilities?.length) {
+    for (const site of facilities) bounds.extend(site.coordinates);
+  } else {
+    bounds.extend(US_CONTIGUOUS_BOUNDS);
   }
-  if (basemap === "usgs") {
-    return buildRasterStyle(
-      [USGS_IMAGERY_TILES],
-      "USGS The National Map Imagery",
-    );
-  }
-  return resolvedTheme === "dark" ? VECTOR_DARK_STYLE : VECTOR_LIGHT_STYLE;
-}
-
-function createDashedRingImage(
-  strokeColor: string,
-  dash: number[],
-  doubleRing = false,
-): ImageData {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return new ImageData(size, size);
-
-  const cx = size / 2;
-  const cy = size / 2;
-
-  ctx.clearRect(0, 0, size, size);
-  ctx.lineWidth = 4.2;
-  ctx.strokeStyle = "rgba(5, 8, 12, 0.84)";
-  ctx.setLineDash(dash);
-  ctx.beginPath();
-  ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = strokeColor;
-  ctx.setLineDash(dash);
-  ctx.beginPath();
-  ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-  ctx.stroke();
-
-  if (doubleRing) {
-    ctx.setLineDash([]);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = strokeColor;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 18.5, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  return ctx.getImageData(0, 0, size, size);
-}
-
-function ensureProceduralIcons(map: maplibregl.Map): void {
-  if (!map.hasImage("halo-contested")) {
-    map.addImage(
-      "halo-contested",
-      createDashedRingImage("#ff8a3d", [7, 5], false),
-      { pixelRatio: 2 },
-    );
-  }
-  if (!map.hasImage("halo-moratorium")) {
-    map.addImage(
-      "halo-moratorium",
-      createDashedRingImage("#ff5a5f", [5, 4], true),
-      { pixelRatio: 2 },
-    );
-  }
-  if (!map.hasImage("ring-undisclosed-water")) {
-    map.addImage(
-      "ring-undisclosed-water",
-      createDashedRingImage("#ff5a5f", [4, 4], false),
-      { pixelRatio: 2 },
-    );
-  }
-  if (!map.hasImage("halo-provisional")) {
-    map.addImage(
-      "halo-provisional",
-      createDashedRingImage("#b79cff", [5, 5], false),
-      { pixelRatio: 2 },
-    );
-  }
-  if (!map.hasImage("halo-activity-target")) {
-    map.addImage(
-      "halo-activity-target",
-      createDashedRingImage("#ffb020", [8, 4], false),
-      { pixelRatio: 2 },
-    );
-  }
-}
-
-function softenVectorBasemapLabels(map: maplibregl.Map): void {
-  try {
-    const layers = map.getStyle()?.layers ?? [];
-    for (const layer of layers) {
-      if (
-        layer.id.startsWith("iso-") ||
-        layer.id.startsWith("clusters-") ||
-        layer.id.startsWith("facilities-") ||
-        layer.id.startsWith("footprints-")
-      ) {
-        continue;
-      }
-      if (layer.type === "symbol") {
-        map.setPaintProperty(layer.id, "text-opacity", 0.5);
-      }
-    }
-  } catch {
-    // Ignore third-party style property guard
-  }
-}
-
-function deriveLiveIsoStress(
-  baseLevel: string,
-  snap?: LiveIsoGridSnapshot | null,
-): string {
-  if (!snap || snap.status === "degraded" || snap.demandMw === null) {
-    return baseLevel;
-  }
-  if (snap.netGenerationMw !== null && snap.demandMw > 0) {
-    const importRatio = (snap.demandMw - snap.netGenerationMw) / snap.demandMw;
-    if (importRatio > 0.16 && baseLevel === "severe") return "severe";
-    if (importRatio > 0.12) return "high";
-  }
-  const cleanPct = computeCleanSharePct(snap.fuelMix);
-  if (baseLevel === "severe") return "severe";
-  if (cleanPct !== null && cleanPct >= 55 && baseLevel === "elevated") {
-    return "moderate";
-  }
-  return baseLevel;
-}
-
-function buildFacilityColorExpression(
-  lens: AnalyticalLens,
-  palette: MapColorPalette,
-): maplibregl.ExpressionSpecification {
-  if (lens === "water") {
-    return [
-      "match",
-      ["get", "watershedStress"],
-      "low",
-      palette.stress.low,
-      "low_medium",
-      palette.stress.low_medium,
-      "medium_high",
-      palette.stress.medium_high,
-      "high",
-      palette.stress.high,
-      "extremely_high",
-      palette.stress.extremely_high,
-      "#8492a5",
-    ];
-  }
-  if (lens === "grid") {
-    return [
-      "match",
-      ["get", "interconnectionStatus"],
-      "energized",
-      palette.grid.energized,
-      "phased_energization",
-      palette.grid.phased_energization,
-      "interconnection_queue",
-      palette.grid.interconnection_queue,
-      "transmission_upgrade_pending",
-      palette.grid.transmission_upgrade_pending,
-      "ferc_or_puc_contested",
-      palette.grid.ferc_or_puc_contested,
-      "#8492a5",
-    ];
-  }
-  if (lens === "activity") {
-    return [
-      "case",
-      ["==", ["get", "recentActivityFlag"], 1],
-      [
-        "match",
-        ["get", "lifecycleStatus"],
-        "moratorium",
-        palette.lifecycle.moratorium,
-        "contested",
-        palette.lifecycle.contested,
-        "proposed",
-        palette.tier.provisional,
-        palette.activityGlow,
-      ],
-      "#8492a5",
-    ];
-  }
-  return [
-    "case",
-    ["==", ["get", "hasKnownMw"], 0],
-    palette.tier.registry,
-    [
-      "match",
-      ["get", "lifecycleStatus"],
-      "operational",
-      palette.lifecycle.operational,
-      "expanding",
-      palette.lifecycle.expanding,
-      "under_construction",
-      palette.lifecycle.under_construction,
-      "permitted",
-      palette.lifecycle.permitted,
-      "proposed",
-      palette.lifecycle.proposed,
-      "contested",
-      palette.lifecycle.contested,
-      "moratorium",
-      palette.lifecycle.moratorium,
-      "#8492a5",
-    ],
-  ];
-}
-
-function buildClusterOuterColorExpression(
-  lens: AnalyticalLens,
-  palette: MapColorPalette,
-): maplibregl.ExpressionSpecification {
-  if (lens === "water") {
-    return [
-      "match",
-      ["get", "maxWatershedStress"],
-      "low",
-      palette.stress.low,
-      "low_medium",
-      palette.stress.low_medium,
-      "medium_high",
-      palette.stress.medium_high,
-      "high",
-      palette.stress.high,
-      "extremely_high",
-      palette.stress.extremely_high,
-      "#8492a5",
-    ];
-  }
-  if (lens === "grid") {
-    return [
-      "match",
-      ["get", "dominantGridStatus"],
-      "energized",
-      palette.grid.energized,
-      "phased_energization",
-      palette.grid.phased_energization,
-      "interconnection_queue",
-      palette.grid.interconnection_queue,
-      "transmission_upgrade_pending",
-      palette.grid.transmission_upgrade_pending,
-      "ferc_or_puc_contested",
-      palette.grid.ferc_or_puc_contested,
-      "#8492a5",
-    ];
-  }
-  if (lens === "activity") {
-    return [
-      "case",
-      [">", ["get", "recentActivityCount"], 0],
-      palette.activityGlow,
-      "#8492a5",
-    ];
-  }
-  return [
-    "case",
-    [">", ["get", "contestedCount"], 0],
-    palette.warnRing,
-    palette.accent,
-  ];
-}
-
-function buildClusterStrokeColorExpression(
-  lens: AnalyticalLens,
-  palette: MapColorPalette,
-): maplibregl.ExpressionSpecification {
-  if (lens === "water") {
-    return [
-      "case",
-      [">", ["get", "undisclosedWaterCount"], 0],
-      palette.undisclosedRing,
-      buildClusterOuterColorExpression("water", palette),
-    ];
-  }
-  return buildClusterOuterColorExpression(lens, palette);
-}
-
-function buildClusterInnerColorExpression(
-  lens: AnalyticalLens,
-  palette: MapColorPalette,
-): maplibregl.DataDrivenPropertyValueSpecification<string> {
-  if (lens === "capacity") {
-    return palette.lifecycle.operational;
-  }
-  return buildClusterOuterColorExpression(lens, palette);
-}
-
-function buildActivityOpacityExpression(
-  lens: AnalyticalLens,
-  activeOpacity: number,
-  baselineDimmedOpacity = 0.16,
-): maplibregl.ExpressionSpecification | number {
-  if (lens !== "activity") return activeOpacity;
-  return [
-    "case",
-    ["==", ["get", "recentActivityFlag"], 1],
-    activeOpacity,
-    baselineDimmedOpacity,
-  ];
-}
-
-export function MapCanvas({
-  facilities,
-  footprints,
-  isoRegions,
-  stations,
-  gridFeed,
-  selectedFacility,
-  selectedFacilityId,
-  basemap,
-  resolvedTheme,
-  lens,
-  radarWindow,
-  legendOpen,
-  initialView,
-  fitUsOnLoad,
-  flyRequest,
-  railOpen,
-  drawerOpen,
-  mobileDetent,
-  hasCompareDock = false,
-  onNeedFootprints,
-  onSelectFacility,
-  onViewChange,
-}: MapCanvasProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const clusterMarkersRef = useRef<maplibregl.Marker[]>([]);
-  const pointReticleMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const hoveredIsoIdRef = useRef<string | null>(null);
-  const didInitialUsFitRef = useRef<boolean>(false);
-  const clustersRef = useRef<MarketClusterSummary[]>([]);
-  const renderClusterMarkersRef = useRef<() => void>(() => {});
-  const onNeedFootprintsRef = useRef(onNeedFootprints);
-  onNeedFootprintsRef.current = onNeedFootprints;
-
-  const [zoom, setZoom] = useState<number>(initialView.zoom);
-  const [hoveredFacility, setHoveredFacility] =
-    useState<HoveredFacilityState | null>(null);
-  const [hoveredFootprint, setHoveredFootprint] =
-    useState<HoveredFootprintState | null>(null);
-  const [hoveredCluster, setHoveredCluster] =
-    useState<HoveredClusterState | null>(null);
-  const [hoveredIso, setHoveredIso] = useState<HoveredIsoState | null>(null);
-  const [styleVersion, setStyleVersion] = useState(0);
-
-  const facilitiesByIdRef = useRef<Map<string, FacilityIndexItem>>(new Map());
-  const clustersByNameRef = useRef<Map<string, MarketClusterSummary>>(new Map());
-  const isoStatsRef = useRef<Map<IsoRegion, { count: number; mw: number }>>(
-    new Map(),
-  );
-  const gridFeedRef = useRef<LiveGridFeed | null>(gridFeed);
-  gridFeedRef.current = gridFeed;
-
-  const onSelectRef = useRef(onSelectFacility);
-  const onViewChangeRef = useRef(onViewChange);
-  const lensRef = useRef(lens);
-  const railOpenRef = useRef(railOpen);
-  const drawerOpenRef = useRef(drawerOpen);
-  const mobileDetentRef = useRef(mobileDetent);
-
-  onSelectRef.current = onSelectFacility;
-  onViewChangeRef.current = onViewChange;
-  lensRef.current = lens;
-  railOpenRef.current = railOpen;
-  drawerOpenRef.current = drawerOpen;
-  mobileDetentRef.current = mobileDetent;
-
-  const palette = useMemo(
-    () => getMapPalette(basemap, resolvedTheme),
-    [basemap, resolvedTheme],
-  );
-
-  const enrichedIsoRegions = useMemo(() => {
-    return {
-      ...isoRegions,
-      features: isoRegions.features.map((feat) => {
-        const id = feat.properties.id;
-        const snap = gridFeed?.regions?.[id] ?? null;
-        const liveStress = deriveLiveIsoStress(feat.properties.gridStressLevel, snap);
-        return {
-          ...feat,
-          properties: {
-            ...feat.properties,
-            liveStress,
-          },
-        };
-      }),
-    };
-  }, [isoRegions, gridFeed]);
-
-  const clusters = useMemo(
-    () => buildMarketClusters(facilities, radarWindow),
-    [facilities, radarWindow],
-  );
-  clustersRef.current = clusters;
-
-  useEffect(() => {
-    const map = new Map<string, MarketClusterSummary>();
-    for (const c of clusters) map.set(c.clusterName, c);
-    clustersByNameRef.current = map;
-  }, [clusters]);
-
-  const clustersGeoJson = useMemo(
-    () => buildMarketClustersGeoJson(clusters),
-    [clusters],
-  );
-  const facilitiesGeoJson = useMemo(
-    () => buildFacilitiesGeoJson(facilities, radarWindow),
-    [facilities, radarWindow],
-  );
-
-  const visibleFootprintsGeoJson = useMemo(() => {
-    const activeIds = new Set(facilities.map((f) => f.id));
-    return {
-      ...footprints,
-      features: footprints.features.filter((ft) =>
-        activeIds.has(ft.properties.facilityId),
-      ),
-    };
-  }, [facilities, footprints]);
-
-  useEffect(() => {
-    const map = new Map<string, FacilityIndexItem>();
-    const isoAgg = new Map<IsoRegion, { count: number; mw: number }>();
-    for (const f of facilities) {
-      map.set(f.id, f);
-      const prev = isoAgg.get(f.isoRegion) ?? { count: 0, mw: 0 };
-      prev.count += 1;
-      prev.mw += f.totalPlannedMw ?? f.operationalMw ?? 0;
-      isoAgg.set(f.isoRegion, prev);
-    }
-    facilitiesByIdRef.current = map;
-    isoStatsRef.current = isoAgg;
-  }, [facilities]);
-
-  const clearHoverStates = () => {
-    setHoveredFacility(null);
-    setHoveredFootprint(null);
-    setHoveredCluster(null);
-    setHoveredIso(null);
-    const map = mapRef.current;
-    if (map && hoveredIsoIdRef.current && map.getSource("iso-regions")) {
-      try {
-        map.setFeatureState(
-          { source: "iso-regions", id: hoveredIsoIdRef.current },
-          { hover: false },
-        );
-      } catch {
-        // ignore if source/style swapped
-      }
-      hoveredIsoIdRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    clearHoverStates();
-  }, [facilities, flyRequest, selectedFacilityId, drawerOpen, lens, basemap]);
-
-  const dataRef = useRef({
-    isoRegions: enrichedIsoRegions,
-    clustersGeoJson,
-    facilitiesGeoJson,
-    visibleFootprintsGeoJson,
-    lens,
-    selectedFacilityId,
-    basemap,
-    resolvedTheme,
-    palette,
+  const { clientWidth, clientHeight } = map.getContainer();
+  const gutter = Math.min(clientWidth * 0.07, 64);
+  const vertical = Math.min(clientHeight * 0.27, 74);
+  map.fitBounds(bounds, {
+    padding: { top: vertical, left: gutter, right: gutter, bottom: vertical },
+    maxZoom: 14, duration, linear: true,
   });
-  dataRef.current = {
-    isoRegions: enrichedIsoRegions,
-    clustersGeoJson,
-    facilitiesGeoJson,
-    visibleFootprintsGeoJson,
-    lens,
-    selectedFacilityId,
-    basemap,
-    resolvedTheme,
-    palette,
-  };
+}
 
-  const styleKey =
-    basemap === "vector" ? `vector-${resolvedTheme}` : basemap;
-  const currentStyleKeyRef = useRef(styleKey);
-
-  function syncLayersAndSources(map: maplibregl.Map) {
-    ensureProceduralIcons(map);
-    const snap = dataRef.current;
-    const pal = snap.palette;
-    const isLightVector = snap.basemap === "vector" && snap.resolvedTheme === "light";
-    const borderColor = pal.border;
-    const isoLineColor = isLightVector
-      ? "rgba(20, 16, 24, 0.32)"
-      : snap.basemap === "vector"
-        ? "rgba(255, 145, 0, 0.34)"
-        : "rgba(255, 180, 70, 0.45)";
-
-    if (snap.basemap === "vector") {
-      softenVectorBasemapLabels(map);
-    }
-
-    // 1. ISO Regions Source & Layers
-    if (!map.getSource("iso-regions")) {
-      map.addSource("iso-regions", {
-        type: "geojson",
-        data: snap.isoRegions,
-        promoteId: "id",
-      });
-    } else {
-      (map.getSource("iso-regions") as maplibregl.GeoJSONSource).setData(
-        snap.isoRegions,
-      );
-    }
-
-    if (!map.getLayer("iso-regions-fill")) {
-      map.addLayer({
-        id: "iso-regions-fill",
-        type: "fill",
-        source: "iso-regions",
-        maxzoom: 7.4,
-        layout: {
-          visibility: snap.lens === "grid" ? "visible" : "none",
-        },
-        paint: {
-          "fill-color": [
-            "match",
-            ["get", "liveStress"],
-            "severe",
-            pal.lifecycle.moratorium,
-            "high",
-            pal.lifecycle.contested,
-            "elevated",
-            pal.lifecycle.expanding,
-            pal.lifecycle.operational,
-          ],
-          "fill-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            [
-              "case",
-              ["boolean", ["feature-state", "hover"], false],
-              0.24,
-              0.1,
-            ],
-            5.8,
-            [
-              "case",
-              ["boolean", ["feature-state", "hover"], false],
-              0.14,
-              0.04,
-            ],
-            7.4,
-            0,
-          ],
-        },
-      });
-    }
-
-    if (!map.getLayer("iso-regions-line")) {
-      map.addLayer({
-        id: "iso-regions-line",
-        type: "line",
-        source: "iso-regions",
-        maxzoom: 7.8,
-        paint: {
-          "line-color": isoLineColor,
-          "line-width": [
-            "case",
-            ["boolean", ["feature-state", "hover"], false],
-            2.0,
-            0.9,
-          ],
-          "line-dasharray": [4, 3],
-          "line-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            0.68,
-            6.2,
-            0.3,
-            7.8,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 2. Parcel Footprints Source & Layers (Tier 3: z >= 11.4, real polygons only)
-    if (!map.getSource("footprints")) {
-      map.addSource("footprints", {
-        type: "geojson",
-        data: snap.visibleFootprintsGeoJson,
-      });
-    } else {
-      (map.getSource("footprints") as maplibregl.GeoJSONSource).setData(
-        snap.visibleFootprintsGeoJson,
-      );
-    }
-
-    if (!map.getLayer("footprints-campus-fill")) {
-      map.addLayer({
-        id: "footprints-campus-fill",
-        type: "fill",
-        source: "footprints",
-        minzoom: 11.4,
-        filter: ["in", ["get", "zoneKind"], ["literal", ["campus_boundary", "campus"]]],
-        paint: {
-          "fill-color": pal.zones.boundary,
-          "fill-opacity": 0.1,
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-campus-line")) {
-      map.addLayer({
-        id: "footprints-campus-line",
-        type: "line",
-        source: "footprints",
-        minzoom: 11.4,
-        filter: ["in", ["get", "zoneKind"], ["literal", ["campus_boundary", "campus"]]],
-        paint: {
-          "line-color": pal.zones.boundary,
-          "line-width": 2.2,
-          "line-dasharray": [5, 3],
-          "line-opacity": 0.94,
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-expansion-fill")) {
-      map.addLayer({
-        id: "footprints-expansion-fill",
-        type: "fill",
-        source: "footprints",
-        minzoom: 11.6,
-        filter: ["==", ["get", "zoneKind"], "planned_expansion"],
-        paint: {
-          "fill-color": pal.zones.expansion,
-          "fill-opacity": 0.22,
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-expansion-line")) {
-      map.addLayer({
-        id: "footprints-expansion-line",
-        type: "line",
-        source: "footprints",
-        minzoom: 11.6,
-        filter: ["==", ["get", "zoneKind"], "planned_expansion"],
-        paint: {
-          "line-color": pal.zones.expansion,
-          "line-width": 1.8,
-          "line-dasharray": [3, 2],
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-substation")) {
-      map.addLayer({
-        id: "footprints-substation",
-        type: "fill",
-        source: "footprints",
-        minzoom: 11.8,
-        filter: ["==", ["get", "zoneKind"], "substation_yard"],
-        paint: {
-          "fill-color": pal.zones.substation,
-          "fill-opacity": 0.36,
-          "fill-outline-color": pal.zones.substation,
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-cooling")) {
-      map.addLayer({
-        id: "footprints-cooling",
-        type: "fill",
-        source: "footprints",
-        minzoom: 11.8,
-        filter: ["==", ["get", "zoneKind"], "cooling_yard"],
-        paint: {
-          "fill-color": pal.zones.cooling,
-          "fill-opacity": 0.4,
-          "fill-outline-color": pal.zones.cooling,
-        },
-      });
-    }
-
-    if (!map.getLayer("footprints-halls-extrusion")) {
-      map.addLayer({
-        id: "footprints-halls-extrusion",
-        type: "fill-extrusion",
-        source: "footprints",
-        minzoom: 11.8,
-        filter: ["in", ["get", "zoneKind"], ["literal", ["operational_hall", "building"]]],
-        paint: {
-          "fill-extrusion-color": pal.zones.operational,
-          "fill-extrusion-height": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            11.8,
-            0,
-            13.2,
-            ["case", ["==", ["get", "zoneKind"], "operational_hall"], 15, 11],
-          ],
-          "fill-extrusion-base": 0,
-          "fill-extrusion-opacity": 0.84,
-        },
-      });
-    }
-
-    // 3. Facilities Source (Powers BOTH Macro 50-State Constellation AND Regional Glyphs)
-    if (!map.getSource("facilities")) {
-      map.addSource("facilities", {
-        type: "geojson",
-        data: snap.facilitiesGeoJson,
-      });
-    } else {
-      (map.getSource("facilities") as maplibregl.GeoJSONSource).setData(
-        snap.facilitiesGeoJson,
-      );
-    }
-
-    const lensColorExpr = buildFacilityColorExpression(snap.lens, pal);
-
-    // 3a. Macro 50-state luminous WebGL constellation (renders UNDER cluster rings & pills)
-    if (!map.getLayer("facilities-constellation")) {
-      map.addLayer({
-        id: "facilities-constellation",
-        type: "circle",
-        source: "facilities",
-        minzoom: 2.5,
-        maxzoom: 6.2,
-        paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            [
-              "case",
-              ["==", ["get", "catalogTier"], "flagship"],
-              3.4,
-              ["==", ["get", "hasKnownMw"], 1],
-              2.8,
-              2.0,
-            ],
-            5.6,
-            [
-              "case",
-              ["==", ["get", "catalogTier"], "flagship"],
-              4.8,
-              ["==", ["get", "hasKnownMw"], 1],
-              3.8,
-              2.8,
-            ],
-          ],
-          "circle-color": lensColorExpr,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.95, 0.16]
-              : 0.78,
-            5.4,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.92, 0.16]
-              : 0.72,
-            6.1,
-            0,
-          ],
-          "circle-stroke-width": [
-            "case",
-            ["==", ["get", "catalogTier"], "flagship"],
-            0.9,
-            0,
-          ],
-          "circle-stroke-color": borderColor,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.7, 0]
-              : 0.5,
-            6.1,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 4. Macro Market Cluster Proportional Rings (Tier 1: z < 6.2, OVER constellation)
-    if (!map.getSource("market-clusters")) {
-      map.addSource("market-clusters", {
-        type: "geojson",
-        data: snap.clustersGeoJson,
-      });
-    } else {
-      (map.getSource("market-clusters") as maplibregl.GeoJSONSource).setData(
-        snap.clustersGeoJson,
-      );
-    }
-
-    const clusterOuterColor = buildClusterOuterColorExpression(snap.lens, pal);
-    const clusterStrokeColor = buildClusterStrokeColorExpression(snap.lens, pal);
-    const clusterInnerColor = buildClusterInnerColorExpression(snap.lens, pal);
-
-    if (!map.getLayer("clusters-outer")) {
-      map.addLayer({
-        id: "clusters-outer",
-        type: "circle",
-        source: "market-clusters",
-        maxzoom: 6.2,
-        paint: {
-          "circle-radius": ["get", "radiusOuter"],
-          "circle-color": clusterOuterColor,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.2,
-            0.22,
-            6.0,
-            0,
-          ],
-          "circle-stroke-width":
-            snap.lens === "water"
-              ? ["case", [">", ["get", "undisclosedWaterCount"], 0], 2.2, 1.6]
-              : 1.8,
-          "circle-stroke-color": clusterStrokeColor,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.2,
-            0.92,
-            6.0,
-            0,
-          ],
-        },
-      });
-    }
-
-    if (!map.getLayer("clusters-inner")) {
-      map.addLayer({
-        id: "clusters-inner",
-        type: "circle",
-        source: "market-clusters",
-        maxzoom: 6.2,
-        paint: {
-          "circle-radius": ["get", "radiusInner"],
-          "circle-color": clusterInnerColor,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.2,
-            0.88,
-            6.0,
-            0,
-          ],
-          "circle-stroke-width": 1,
-          "circle-stroke-color": borderColor,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.2,
-            0.75,
-            6.0,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5. Regional Corridor Glyphs (Tier 2: z 5.4 - 14.3)
-    // 5a. Proportional MW outer rings (known-MW campuses)
-    if (!map.getLayer("facilities-planned-ring")) {
-      map.addLayer({
-        id: "facilities-planned-ring",
-        type: "circle",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "hasKnownMw"], 1],
-        paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.6,
-            ["get", "radiusOuter"],
-            13.2,
-            ["get", "radiusOuter"],
-            14.2,
-            6,
-          ],
-          "circle-color": lensColorExpr,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? [
-                  "case",
-                  ["==", ["get", "recentActivityFlag"], 1],
-                  ["case", ["==", ["get", "isProvisionalOrProposed"], 1], 0.14, 0.3],
-                  0.06,
-                ]
-              : ["case", ["==", ["get", "isProvisionalOrProposed"], 1], 0.08, 0.26],
-            12.8,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.28, 0.06]
-              : ["case", ["==", ["get", "isProvisionalOrProposed"], 1], 0.08, 0.24],
-            14.2,
-            0,
-          ],
-          "circle-stroke-width": [
-            "case",
-            ["==", ["get", "isProvisionalOrProposed"], 1],
-            1.2,
-            1.7,
-          ],
-          "circle-stroke-color": lensColorExpr,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.94, 0.16]
-              : ["case", ["==", ["get", "isProvisionalOrProposed"], 1], 0.45, 0.92],
-            13.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.9, 0.16]
-              : ["case", ["==", ["get", "isProvisionalOrProposed"], 1], 0.45, 0.88],
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5b. Crisp 4px luminous dots for undisclosed-MW registry colocation facilities
-    if (!map.getLayer("facilities-registry-dot")) {
-      map.addLayer({
-        id: "facilities-registry-dot",
-        type: "circle",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "hasKnownMw"], 0],
-        paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.6,
-            3.5,
-            9.0,
-            4.2,
-            13.2,
-            4.5,
-            14.2,
-            3,
-          ],
-          "circle-color": lensColorExpr,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.92, 0.16]
-              : 0.9,
-            13.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.88, 0.16]
-              : 0.85,
-            14.2,
-            0,
-          ],
-          "circle-stroke-width": 1,
-          "circle-stroke-color": borderColor,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.72, 0.12]
-              : 0.68,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5c. Inner operational core for known-MW facilities
-    if (!map.getLayer("facilities-operational-core")) {
-      map.addLayer({
-        id: "facilities-operational-core",
-        type: "circle",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: [
-          "all",
-          ["==", ["get", "hasKnownMw"], 1],
-          [">", ["get", "operationalMw"], 0],
-        ],
-        paint: {
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.6,
-            ["get", "radiusInner"],
-            13.2,
-            ["get", "radiusInner"],
-            14.2,
-            4,
-          ],
-          "circle-color": lensColorExpr,
-          "circle-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.94, 0.16]
-              : 0.94,
-            13.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.88, 0.16]
-              : 0.88,
-            14.2,
-            0,
-          ],
-          "circle-stroke-width": 1.2,
-          "circle-stroke-color": borderColor,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.82, 0.16]
-              : 0.82,
-            13.0,
-            snap.lens === "activity"
-              ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.75, 0.16]
-              : 0.75,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5d. Dashed EVA Violet perimeter halo for provisional / proposed campuses
-    if (!map.getLayer("facilities-provisional-halo")) {
-      map.addLayer({
-        id: "facilities-provisional-halo",
-        type: "symbol",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "isProvisionalOrProposed"], 1],
-        layout: {
-          "icon-image": "halo-provisional",
-          "icon-size": ["/", ["+", ["get", "radiusOuter"], 2], 12],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-          visibility:
-            snap.lens === "capacity" || snap.lens === "activity" ? "visible" : "none",
-        },
-        paint: {
-          "icon-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            0.94,
-            13.0,
-            0.88,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5e. Activity radar target ring
-    if (!map.getLayer("facilities-activity-halo")) {
-      map.addLayer({
-        id: "facilities-activity-halo",
-        type: "symbol",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "recentActivityFlag"], 1],
-        layout: {
-          "icon-image": "halo-activity-target",
-          "icon-size": ["/", ["+", ["get", "radiusOuter"], 4.5], 12],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-          visibility: snap.lens === "activity" ? "visible" : "none",
-        },
-        paint: {
-          "icon-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            0.92,
-            13.0,
-            0.84,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5f. Contested / Moratorium halos strictly outside cores
-    if (!map.getLayer("facilities-contested-halo")) {
-      map.addLayer({
-        id: "facilities-contested-halo",
-        type: "symbol",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "contestedFlag"], 1],
-        layout: {
-          "icon-image": [
-            "match",
-            ["get", "lifecycleStatus"],
-            "moratorium",
-            "halo-moratorium",
-            "halo-contested",
-          ],
-          "icon-size": ["/", ["+", ["get", "radiusOuter"], 3.5], 12],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-        },
-        paint: {
-          "icon-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            0.95,
-            13.0,
-            0.88,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5g. Undisclosed Water Alert Ring (flagships / proposals / >= 20 MW) strictly above core fills
-    if (!map.getLayer("facilities-water-undisclosed-ring")) {
-      map.addLayer({
-        id: "facilities-water-undisclosed-ring",
-        type: "symbol",
-        source: "facilities",
-        minzoom: 5.4,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "undisclosedWaterAlertFlag"], 1],
-        layout: {
-          "icon-image": "ring-undisclosed-water",
-          "icon-size": ["/", ["+", ["get", "radiusOuter"], 5.5], 12],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-          visibility: snap.lens === "water" ? "visible" : "none",
-        },
-        paint: {
-          "icon-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            5.4,
-            0,
-            6.0,
-            0.96,
-            13.0,
-            0.88,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
-
-    // 5h. Selected facility highlight ring
-    if (!map.getLayer("facilities-selected-ring")) {
-      map.addLayer({
-        id: "facilities-selected-ring",
-        type: "circle",
-        source: "facilities",
-        minzoom: 2.5,
-        maxzoom: 14.3,
-        filter: ["==", ["get", "id"], snap.selectedFacilityId ?? ""],
-        paint: {
-          "circle-radius": ["+", ["get", "radiusOuter"], 7],
-          "circle-color": "transparent",
-          "circle-stroke-width": 2.4,
-          "circle-stroke-color": pal.accent,
-          "circle-stroke-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            3.0,
-            0.95,
-            13.0,
-            0.92,
-            14.2,
-            0,
-          ],
-        },
-      });
-    }
+function frameSite(map: maplibregl.Map, site: FacilityIndexItem, outlines: Footprints | null, duration: number) {
+  const bounds = new maplibregl.LngLatBounds(site.coordinates, site.coordinates);
+  for (const shape of outlines?.features ?? []) {
+    if (shape.properties.facilityId !== site.id) continue;
+    for (const [lng, lat] of shape.geometry.coordinates[0]) bounds.extend([lng, lat]);
   }
+  map.resize();
+  const { clientWidth, clientHeight } = map.getContainer();
+  const vertical = Math.min(clientHeight * 0.29, 85);
+  const gutter = Math.min(clientWidth * 0.12, 95);
+  map.fitBounds(bounds, {
+    padding: { top: vertical, left: gutter, right: gutter, bottom: vertical },
+    duration, maxZoom: outlines ? 16 : 14,
+  });
+}
 
-  // Initialize MapLibre once
+function hits(map: maplibregl.Map, point: maplibregl.Point, margin = 0) {
+  if (!map.getLayer("dots")) return [];
+  const { x, y } = point;
+  const features = map.queryRenderedFeatures(
+    margin ? [[x - margin, y - margin], [x + margin, y + margin]] : point, { layers: ["dots", "lots"] },
+  );
+  // A traced parcel and its pin can both be under the pointer.
+  return [...new Map(features.map(f => [f.properties.id ?? f.properties.facilityId ?? f.properties.cluster_id, f])).values()];
+}
+
+export function MapCanvas(props: MapProps) {
+  const { facilities, filtered, selected, basemap, theme, lens, isoRegions } = props;
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const firstView = useRef(true);
+  const previous = useRef<maplibregl.CameraOptions | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [mapNotice, setMapNotice] = useState("");
+  const [outlines, setOutlines] = useState<Footprints>(EMPTY);
+  const [compact, setCompact] = useState(() => window.innerWidth < 620);
+  const [credits, setCredits] = useState(false);
+  const [nearby, setNearby] = useState<FacilityIndexItem[]>([]);
+  const sites = useMemo(() => points(facilities, lens), [facilities, lens]);
+  const byId = useMemo(() => new Map(facilities.map(f => [f.id, f])), [facilities]);
+
+  const select = useEffectEvent((id: string) => props.onSelect(id));
+  const moved = useEffectEvent((map: maplibregl.Map) => {
+    const { lng, lat } = map.getCenter();
+    const zoom = map.getZoom();
+    props.onMove({ lng, lat, zoom, pitch: map.getPitch(), bearing: map.getBearing() });
+    if (zoom >= PARCEL_ZOOM && outlines === EMPTY) {
+      void fetchNationalFootprints().then(data => {
+        if (data) setOutlines(data);
+        else if (mapRef.current === map && map.getZoom() >= PARCEL_ZOOM) setMapNotice("Site outlines unavailable");
+      });
+    }
+  });
+  const siteFor = useEffectEvent((feature: maplibregl.MapGeoJSONFeature) =>
+    byId.get(feature.properties.id ?? feature.properties.facilityId));
+  const groupLabel = useEffectEvent((total: number, matches: number) => {
+    const description = {
+      capacity: "with power figures", water: "with water figures",
+      grid: "awaiting connection", activity: "updated in 30 days",
+    };
+    return total + " sites · " + matches + " " + description[lens];
+  });
+
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const map = new maplibregl.Map({
-      container,
-      style: getMapStyleSpec(basemap, resolvedTheme),
-      center: [initialView.lng, initialView.lat],
-      zoom: initialView.zoom,
-      pitch: initialView.pitch,
-      bearing: initialView.bearing,
-      minZoom: 2.6,
-      maxZoom: 18.5,
-      attributionControl: false,
-    });
-
-    mapRef.current = map;
-
-    map.addControl(
-      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
-      "bottom-right",
-    );
-    map.addControl(
-      new maplibregl.ScaleControl({ maxWidth: 100, unit: "imperial" }),
-      "bottom-right",
-    );
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      "bottom-left",
-    );
-
-    const emitBounds = () => {
-      const c = map.getCenter();
-      const b = map.getBounds();
-      const z = map.getZoom();
-      setZoom(z);
-      if (z >= LAZY_FOOTPRINTS_ZOOM) {
-        onNeedFootprintsRef.current();
+    if (!nearby.length && !credits) return;
+    function dismiss(e: Event) {
+      if (!(e.target instanceof Element && e.target.closest(".atlas-nearby"))) setNearby([]);
+      if (!(e.target instanceof Element && e.target.closest(".atlas-credits, .atlas-info"))) setCredits(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setCredits(false);
+        setNearby([]);
       }
-      renderClusterMarkersRef.current();
-      onViewChangeRef.current(
-        {
-          lng: c.lng,
-          lat: c.lat,
-          zoom: z,
-          pitch: map.getPitch(),
-          bearing: map.getBearing(),
-        },
-        [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-      );
-    };
-
-    map.on("style.load", () => {
-      syncLayersAndSources(map);
-      setStyleVersion((v) => v + 1);
-    });
-
-    map.on("load", () => {
-      if (fitUsOnLoad && !didInitialUsFitRef.current) {
-        didInitialUsFitRef.current = true;
-        const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
-        map.fitBounds(
-          [
-            [US_CONTIGUOUS_BOUNDS[0], US_CONTIGUOUS_BOUNDS[1]],
-            [US_CONTIGUOUS_BOUNDS[2], US_CONTIGUOUS_BOUNDS[3]],
-          ],
-          {
-            padding: isMobile
-              ? { top: 76, bottom: 88, left: 16, right: 16 }
-              : { top: 78, bottom: 76, left: 32, right: 32 },
-            maxZoom: 4.9,
-            duration: 0,
-          },
-        );
-      }
-      emitBounds();
-    });
-
-    map.on("movestart", () => {
-      clearHoverStates();
-    });
-
-    map.on("zoomstart", () => {
-      clearHoverStates();
-    });
-
-    map.on("move", () => {
-      const z = map.getZoom();
-      setZoom(z);
-      if (z >= LAZY_FOOTPRINTS_ZOOM) {
-        onNeedFootprintsRef.current();
-      }
-    });
-
-    map.on("moveend", emitBounds);
-    map.on("resize", () => {
-      renderClusterMarkersRef.current();
-    });
-
-    map.on("mousemove", (e) => {
-      if (!canPointerHover()) return;
-
-      const queryLayers = [
-        "facilities-planned-ring",
-        "facilities-operational-core",
-        "facilities-registry-dot",
-        "facilities-constellation",
-        "footprints-halls-extrusion",
-        "footprints-expansion-fill",
-        "footprints-substation",
-        "footprints-cooling",
-        "footprints-campus-fill",
-        "clusters-outer",
-        "iso-regions-fill",
-      ].filter((id) => Boolean(map.getLayer(id)));
-
-      if (queryLayers.length === 0) return;
-
-      const hits = map.queryRenderedFeatures(e.point, { layers: queryLayers });
-
-      const facilityHit = hits.find(
-        (h) =>
-          h.layer.id === "facilities-planned-ring" ||
-          h.layer.id === "facilities-operational-core" ||
-          h.layer.id === "facilities-registry-dot" ||
-          h.layer.id === "facilities-constellation",
-      );
-
-      if (facilityHit && facilityHit.properties?.id) {
-        const rec = facilitiesByIdRef.current.get(String(facilityHit.properties.id));
-        if (rec) {
-          map.getCanvas().style.cursor = "pointer";
-          setHoveredFacility({ facility: rec, point: e.point });
-          setHoveredFootprint(null);
-          setHoveredCluster(null);
-          setHoveredIso(null);
-          return;
-        }
-      }
-
-      const footprintHit = hits.find((h) => h.layer.id.startsWith("footprints-"));
-      if (footprintHit && footprintHit.properties) {
-        map.getCanvas().style.cursor = "pointer";
-        setHoveredFacility(null);
-        setHoveredCluster(null);
-        setHoveredIso(null);
-        const rawSqft = Number(footprintHit.properties.sqft);
-        setHoveredFootprint({
-          facilityId: String(footprintHit.properties.facilityId ?? ""),
-          label: String(footprintHit.properties.label ?? "Zone"),
-          zoneKind: String(footprintHit.properties.zoneKind ?? ""),
-          mwLabel: footprintHit.properties.mwLabel
-            ? String(footprintHit.properties.mwLabel)
-            : undefined,
-          sqft: Number.isFinite(rawSqft) && rawSqft > 0 ? rawSqft : null,
-          status: footprintHit.properties.status,
-          point: e.point,
-        });
-        return;
-      }
-
-      const clusterHit = hits.find((h) => h.layer.id === "clusters-outer");
-      if (clusterHit && clusterHit.properties?.clusterName) {
-        const summary = clustersByNameRef.current.get(
-          String(clusterHit.properties.clusterName),
-        );
-        if (summary) {
-          map.getCanvas().style.cursor = "pointer";
-          setHoveredFacility(null);
-          setHoveredFootprint(null);
-          setHoveredIso(null);
-          setHoveredCluster({ cluster: summary, point: e.point });
-          return;
-        }
-      }
-
-      const isoHit = hits.find((h) => h.layer.id === "iso-regions-fill");
-      if (isoHit && isoHit.properties?.id && lensRef.current === "grid") {
-        const isoId = String(isoHit.properties.id) as IsoRegion;
-        if (hoveredIsoIdRef.current && hoveredIsoIdRef.current !== isoId) {
-          map.setFeatureState(
-            { source: "iso-regions", id: hoveredIsoIdRef.current },
-            { hover: false },
-          );
-        }
-        hoveredIsoIdRef.current = isoId;
-        map.setFeatureState({ source: "iso-regions", id: isoId }, { hover: true });
-        map.getCanvas().style.cursor = "default";
-        const stats = isoStatsRef.current.get(isoId) ?? { count: 0, mw: 0 };
-        const gridSnap = gridFeedRef.current?.regions?.[isoId] ?? null;
-        setHoveredFacility(null);
-        setHoveredFootprint(null);
-        setHoveredCluster(null);
-        setHoveredIso({
-          id: isoId,
-          fullName: String(isoHit.properties.fullName ?? isoId),
-          queueNote: String(isoHit.properties.queueNote ?? ""),
-          gridStressLevel: String(
-            isoHit.properties.liveStress ??
-              isoHit.properties.gridStressLevel ??
-              "elevated",
-          ),
-          facilityCount: stats.count,
-          plannedMw: stats.mw,
-          gridSnapshot: gridSnap,
-          point: e.point,
-        });
-        return;
-      }
-
-      map.getCanvas().style.cursor = "";
-      clearHoverStates();
-    });
-
-    const handleLeave = () => {
-      map.getCanvas().style.cursor = "";
-      clearHoverStates();
-    };
-
-    map.on("mouseleave", handleLeave);
-    container.addEventListener("pointerleave", handleLeave);
-
-    map.on("click", (e) => {
-      const clickLayers = [
-        "facilities-planned-ring",
-        "facilities-operational-core",
-        "facilities-registry-dot",
-        "facilities-constellation",
-        "footprints-halls-extrusion",
-        "footprints-expansion-fill",
-        "footprints-substation",
-        "footprints-cooling",
-        "footprints-campus-fill",
-        "clusters-outer",
-      ].filter((id) => Boolean(map.getLayer(id)));
-
-      if (clickLayers.length === 0) return;
-      const hits = map.queryRenderedFeatures(e.point, { layers: clickLayers });
-      if (hits.length === 0) return;
-
-      const facilityHit = hits.find(
-        (h) =>
-          h.layer.id === "facilities-planned-ring" ||
-          h.layer.id === "facilities-operational-core" ||
-          h.layer.id === "facilities-registry-dot" ||
-          h.layer.id === "facilities-constellation",
-      );
-      if (facilityHit && facilityHit.properties?.id) {
-        const rec = facilitiesByIdRef.current.get(String(facilityHit.properties.id));
-        if (rec) {
-          onSelectRef.current(rec);
-          return;
-        }
-      }
-
-      const footprintHit = hits.find((h) => h.layer.id.startsWith("footprints-"));
-      if (footprintHit && footprintHit.properties?.facilityId) {
-        const rec = facilitiesByIdRef.current.get(
-          String(footprintHit.properties.facilityId),
-        );
-        if (rec) {
-          onSelectRef.current(rec);
-          return;
-        }
-      }
-
-      const clusterHit = hits.find((h) => h.layer.id === "clusters-outer");
-      if (clusterHit && clusterHit.geometry.type === "Point") {
-        const coords = clusterHit.geometry.coordinates as [number, number];
-        map.flyTo({
-          center: coords,
-          zoom: 8.8,
-          pitch: 0,
-          duration: prefersReducedMotion() ? 0 : 850,
-          essential: true,
-        });
-      }
-    });
-
-    const resizeObserver = new ResizeObserver(() => {
-      map.resize();
-      renderClusterMarkersRef.current();
-    });
-    resizeObserver.observe(container);
-
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
     return () => {
-      resizeObserver.disconnect();
-      container.removeEventListener("pointerleave", handleLeave);
-      clusterMarkersRef.current.forEach((m) => m.remove());
-      clusterMarkersRef.current = [];
-      pointReticleMarkerRef.current?.remove();
-      pointReticleMarkerRef.current = null;
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [nearby, credits]);
+
+  useEffect(() => {
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: container.current!, attributionControl: false, renderWorldCopies: false,
+        minZoom: 1, maxZoom: 19, dragRotate: false, touchPitch: false, fadeDuration: 130,
+      });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
+    mapRef.current = map;
+    map.touchZoomRotate.disableRotation();
+    const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "site-tip" });
+    function clear() {
+      hover.remove();
+      map.getCanvas().style.cursor = "";
+      setNearby([]);
+    }
+    map.on("error", e => {
+      if ("sourceId" in e && e.sourceId === "detail") setMapNotice("Some map tiles are unavailable");
+      else console.error(e.error);
+    });
+    map.on("movestart", () => {
+      clear();
+      setMapNotice("");
+    });
+    map.on("moveend", () => moved(map));
+    map.on("mousemove", e => {
+      if (map.isMoving()) return;
+      const [hit] = hits(map, e.point);
+      if (!hit) {
+        hover.remove();
+        map.getCanvas().style.cursor = "";
+        return;
+      }
+      map.getCanvas().style.cursor = "pointer";
+      const { point_count: count, matches } = hit.properties;
+      const label = count ? groupLabel(count, matches) : siteFor(hit)?.name;
+      if (label) {
+        hover.setLngLat(e.lngLat).setText(label);
+        if (!hover.isOpen()) hover.addTo(map);
+      }
+    });
+    map.on("mouseout", () => hover.remove());
+    map.on("click", async e => {
+      clear();
+      const found = hits(map, e.point, 5);
+      const first = found[0];
+      if (!first) return;
+      if (first.properties.cluster && first.geometry.type === "Point") {
+        const source = map.getSource<maplibregl.GeoJSONSource>("sites");
+        const zoom = await source?.getClusterExpansionZoom(first.properties.cluster_id).catch(() => null);
+        if (mapRef.current === map && zoom) {
+          map.easeTo({ center: first.geometry.coordinates as [number, number], zoom, duration: 420 });
+        }
+        return;
+      }
+      const choices = found.map(siteFor).filter(f => f !== undefined);
+      if (choices.length > 1) setNearby(choices);
+      else if (choices[0]) select(choices[0].id);
+    });
+    const observer = new ResizeObserver(() => {
+      map.resize();
+      setCompact(map.getContainer().clientWidth < 800);
+    });
+    observer.observe(container.current!);
+    return () => {
+      observer.disconnect();
       map.remove();
       mapRef.current = null;
+      firstView.current = true;
+      previous.current = null;
     };
   }, []);
 
-  // Switch basemap or theme style when styleKey changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (currentStyleKeyRef.current === styleKey) return;
-    currentStyleKeyRef.current = styleKey;
-    map.setStyle(getMapStyleSpec(basemap, resolvedTheme), { diff: false });
-  }, [basemap, resolvedTheme, styleKey]);
+    setMapNotice("");
+    const filteredOutlines = !filtered || outlines === EMPTY ? outlines :
+      { ...outlines, features: outlines.features.filter(f => byId.has(f.properties.facilityId)) };
+    map.setStyle(mapStyle(props, mapColors(map.getContainer(), theme), sites, filteredOutlines, compact));
+  }, [sites, byId, basemap, theme, lens, isoRegions, selected, filtered, outlines, compact]);
 
-  // Update GeoJSON data & lens-driven paint expressions whenever data/lens/selection/theme changes
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.getSource("facilities")) return;
-
-    const isoSrc = map.getSource("iso-regions") as maplibregl.GeoJSONSource | undefined;
-    if (isoSrc) isoSrc.setData(enrichedIsoRegions);
-
-    const clusterSrc = map.getSource("market-clusters") as
-      | maplibregl.GeoJSONSource
-      | undefined;
-    if (clusterSrc) clusterSrc.setData(clustersGeoJson);
-
-    const facSrc = map.getSource("facilities") as maplibregl.GeoJSONSource | undefined;
-    if (facSrc) facSrc.setData(facilitiesGeoJson);
-
-    const footSrc = map.getSource("footprints") as maplibregl.GeoJSONSource | undefined;
-    if (footSrc) footSrc.setData(visibleFootprintsGeoJson);
-
-    if (map.getLayer("iso-regions-fill")) {
-      map.setLayoutProperty(
-        "iso-regions-fill",
-        "visibility",
-        lens === "grid" ? "visible" : "none",
-      );
-      map.setPaintProperty("iso-regions-fill", "fill-color", [
-        "match",
-        ["get", "liveStress"],
-        "severe",
-        palette.lifecycle.moratorium,
-        "high",
-        palette.lifecycle.contested,
-        "elevated",
-        palette.lifecycle.expanding,
-        palette.lifecycle.operational,
-      ]);
-    }
-
-    if (map.getLayer("clusters-outer")) {
-      map.setPaintProperty(
-        "clusters-outer",
-        "circle-color",
-        buildClusterOuterColorExpression(lens, palette),
-      );
-      map.setPaintProperty(
-        "clusters-outer",
-        "circle-stroke-color",
-        buildClusterStrokeColorExpression(lens, palette),
-      );
-      map.setPaintProperty(
-        "clusters-outer",
-        "circle-stroke-width",
-        lens === "water"
-          ? ["case", [">", ["get", "undisclosedWaterCount"], 0], 2.2, 1.6]
-          : 1.8,
-      );
-    }
-    if (map.getLayer("clusters-inner")) {
-      map.setPaintProperty(
-        "clusters-inner",
-        "circle-color",
-        buildClusterInnerColorExpression(lens, palette),
-      );
-    }
-
-    const lensColor = buildFacilityColorExpression(lens, palette);
-
-    if (map.getLayer("facilities-constellation")) {
-      map.setPaintProperty("facilities-constellation", "circle-color", lensColor);
-      map.setPaintProperty("facilities-constellation", "circle-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        3.0,
-        lens === "activity"
-          ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.95, 0.16]
-          : 0.78,
-        5.4,
-        lens === "activity"
-          ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.92, 0.16]
-          : 0.72,
-        6.1,
-        0,
-      ]);
-      map.setPaintProperty("facilities-constellation", "circle-stroke-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        3.0,
-        lens === "activity"
-          ? ["case", ["==", ["get", "recentActivityFlag"], 1], 0.7, 0]
-          : 0.5,
-        6.1,
-        0,
-      ]);
-    }
-
-    if (map.getLayer("facilities-planned-ring")) {
-      map.setPaintProperty("facilities-planned-ring", "circle-color", lensColor);
-      map.setPaintProperty("facilities-planned-ring", "circle-stroke-color", lensColor);
-      map.setPaintProperty("facilities-planned-ring", "circle-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.26, 0.06),
-        12.8,
-        buildActivityOpacityExpression(lens, 0.24, 0.06),
-        14.2,
-        0,
-      ]);
-      map.setPaintProperty("facilities-planned-ring", "circle-stroke-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.92, 0.16),
-        13.0,
-        buildActivityOpacityExpression(lens, 0.88, 0.16),
-        14.2,
-        0,
-      ]);
-    }
-
-    if (map.getLayer("facilities-registry-dot")) {
-      map.setPaintProperty("facilities-registry-dot", "circle-color", lensColor);
-      map.setPaintProperty("facilities-registry-dot", "circle-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.9, 0.16),
-        13.0,
-        buildActivityOpacityExpression(lens, 0.85, 0.16),
-        14.2,
-        0,
-      ]);
-      map.setPaintProperty("facilities-registry-dot", "circle-stroke-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.68, 0.12),
-        14.2,
-        0,
-      ]);
-    }
-
-    if (map.getLayer("facilities-operational-core")) {
-      map.setPaintProperty("facilities-operational-core", "circle-color", lensColor);
-      map.setPaintProperty("facilities-operational-core", "circle-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.94, 0.16),
-        13.0,
-        buildActivityOpacityExpression(lens, 0.88, 0.16),
-        14.2,
-        0,
-      ]);
-      map.setPaintProperty("facilities-operational-core", "circle-stroke-opacity", [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5.4,
-        0,
-        6.0,
-        buildActivityOpacityExpression(lens, 0.82, 0.16),
-        13.0,
-        buildActivityOpacityExpression(lens, 0.75, 0.16),
-        14.2,
-        0,
-      ]);
-    }
-
-    if (map.getLayer("facilities-provisional-halo")) {
-      map.setLayoutProperty(
-        "facilities-provisional-halo",
-        "visibility",
-        lens === "capacity" || lens === "activity" ? "visible" : "none",
-      );
-    }
-
-    if (map.getLayer("facilities-activity-halo")) {
-      map.setLayoutProperty(
-        "facilities-activity-halo",
-        "visibility",
-        lens === "activity" ? "visible" : "none",
-      );
-    }
-
-    if (map.getLayer("facilities-selected-ring")) {
-      map.setFilter("facilities-selected-ring", [
-        "==",
-        ["get", "id"],
-        selectedFacilityId ?? "",
-      ]);
-    }
-    if (map.getLayer("facilities-water-undisclosed-ring")) {
-      map.setLayoutProperty(
-        "facilities-water-undisclosed-ring",
-        "visibility",
-        lens === "water" ? "visible" : "none",
-      );
-    }
-  }, [
-    enrichedIsoRegions,
-    clustersGeoJson,
-    facilitiesGeoJson,
-    visibleFootprintsGeoJson,
-    lens,
-    selectedFacilityId,
-    palette,
-    styleVersion,
-  ]);
-
-  const tier = getZoomTier(zoom);
-
-  // Render <= 22 collision-culled DOM cluster callouts in Macro National Tier (z < 5.8)
-  renderClusterMarkersRef.current = () => {
-    const map = mapRef.current;
-    clusterMarkersRef.current.forEach((m) => m.remove());
-    clusterMarkersRef.current = [];
-    if (!map || map.getZoom() >= TIER_MACRO_MAX_ZOOM) return;
-
-    const canvasW = containerRef.current?.clientWidth ?? 1100;
-    const canvasH = containerRef.current?.clientHeight ?? 800;
-    const isNarrow = canvasW < 540;
-    const topSafe = isNarrow ? 76 : 78;
-    const bottomSafe = canvasH - (isNarrow ? 98 : 96);
-    const minX = railOpenRef.current && canvasW > 960 ? 372 : 16;
-    const maxX = drawerOpenRef.current && canvasW > 960 ? canvasW - 456 : canvasW - 16;
-    const maxCallouts = isNarrow ? 6 : 12;
-
-    const multiSite = clustersRef.current.filter((c) => c.facilityCount >= 2);
-    const candidatePool =
-      multiSite.length > 0
-        ? multiSite
-        : clustersRef.current.length <= 4
-          ? clustersRef.current
-          : [];
-
-    const sorted = [...candidatePool].sort(
-      (a, b) =>
-        b.plannedMw + b.reportedOrProposedMw - (a.plannedMw + a.reportedOrProposedMw) ||
-        b.facilityCount - a.facilityCount ||
-        a.clusterName.localeCompare(b.clusterName),
-    );
-
-    const placed: Array<{
-      left: number;
-      top: number;
-      right: number;
-      bottom: number;
-    }> = [];
-    const markers: maplibregl.Marker[] = [];
-
-    for (const c of sorted) {
-      if (markers.length >= maxCallouts) break;
-      const pt = map.project(c.coordinates);
-      if (pt.x < minX - 16 || pt.x > maxX + 16 || pt.y < topSafe || pt.y > bottomSafe) {
-        continue;
-      }
-
-      const shortName = formatShortClusterName(c.clusterName);
-      const activeLens = lensRef.current;
-      const sites = `${c.facilityCount} ${c.facilityCount === 1 ? "site" : "sites"}`;
-      // Each part is [text, tone]; tone picks the HUD color for that figure.
-      let metaParts: Array<[string, string]> =
-        c.plannedMw > 0
-          ? [[formatGwOrMw(c.plannedMw), "power"], [sites, ""]]
-          : [[sites, ""]];
-      if (activeLens === "capacity" && c.reportedOrProposedMw > 0) {
-        metaParts.splice(c.plannedMw > 0 ? 1 : 0, 0, [
-          `+${formatGwOrMw(c.reportedOrProposedMw)} reported`,
-          "proposed",
-        ]);
-      } else if (activeLens === "water") {
-        metaParts =
-          c.undisclosedWaterCount === c.facilityCount
-            ? [["Water undisclosed", "crit"], [sites, ""]]
-            : [
-                [`${formatNumber(c.disclosedWaterMgd, 1)} MGD`, "water"],
-                c.undisclosedWaterCount > 0
-                  ? [`${c.undisclosedWaterCount} undisclosed`, "crit"]
-                  : [sites, ""],
-              ];
-      } else if (activeLens === "grid") {
-        const gridMw = c.plannedMw + c.reportedOrProposedMw;
-        metaParts = [
-          [c.primaryIso, ""],
-          gridMw > 0 ? [formatGwOrMw(gridMw), "power"] : [sites, ""],
-        ];
-      } else if (activeLens === "activity") {
-        metaParts = [
-          [`${c.recentActivityCount} active`, c.recentActivityCount > 0 ? "power" : ""],
-          [sites, ""],
-        ];
-      }
-      const metaText = metaParts.map(([text]) => text).join(" · ");
-
-      const estChars = Math.max(shortName.length, metaText.length);
-      const boxW = Math.max(114, Math.min(248, estChars * 7.5 + 34));
-      const boxH = 44;
-      const gap = 12;
-
-      const candidates: Array<{
-        anchor: maplibregl.PositionAnchor;
-        offset: [number, number];
-        box: { left: number; top: number; right: number; bottom: number };
-      }> = [
-        {
-          anchor: "top",
-          offset: [0, 12],
-          box: {
-            left: pt.x - boxW / 2 - gap,
-            right: pt.x + boxW / 2 + gap,
-            top: pt.y + 10 - 2,
-            bottom: pt.y + 10 + boxH + gap,
-          },
-        },
-        {
-          anchor: "bottom",
-          offset: [0, -12],
-          box: {
-            left: pt.x - boxW / 2 - gap,
-            right: pt.x + boxW / 2 + gap,
-            top: pt.y - 10 - boxH - gap,
-            bottom: pt.y - 10 + 2,
-          },
-        },
-        {
-          anchor: "left",
-          offset: [14, 0],
-          box: {
-            left: pt.x + 10,
-            right: pt.x + 14 + boxW + gap,
-            top: pt.y - boxH / 2 - gap,
-            bottom: pt.y + boxH / 2 + gap,
-          },
-        },
-        {
-          anchor: "right",
-          offset: [-14, 0],
-          box: {
-            left: pt.x - 14 - boxW - gap,
-            right: pt.x - 10,
-            top: pt.y - boxH / 2 - gap,
-            bottom: pt.y + boxH / 2 + gap,
-          },
-        },
-      ];
-
-      const chosen = candidates.find(
-        (cand) =>
-          cand.box.left >= minX &&
-          cand.box.right <= maxX &&
-          cand.box.top >= topSafe &&
-          cand.box.bottom <= bottomSafe &&
-          !placed.some(
-            (other) =>
-              !(
-                cand.box.right < other.left ||
-                cand.box.left > other.right ||
-                cand.box.bottom < other.top ||
-                cand.box.top > other.bottom
-              ),
-          ),
-      );
-      if (!chosen) continue;
-      placed.push(chosen.box);
-
-      const isAlertCluster =
-        (activeLens === "capacity" && c.contestedCount > 0) ||
-        (activeLens === "water" && c.undisclosedWaterCount > 0) ||
-        (activeLens === "grid" && c.dominantGridStatus === "ferc_or_puc_contested") ||
-        (activeLens === "activity" && c.recentActivityCount > 0);
-
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = `cluster-pill-marker${
-        isAlertCluster ? " cluster-pill-marker--contested" : ""
-      }`;
-      el.setAttribute(
-        "aria-label",
-        `${c.clusterName}: ${formatGwOrMw(c.plannedMw)} verified across ${c.facilityCount} sites`,
-      );
-
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "cluster-pill-name";
-      nameSpan.textContent = shortName;
-
-      const metaSpan = document.createElement("span");
-      metaSpan.className = "cluster-pill-meta mono";
-      metaParts.forEach(([text, tone], i) => {
-        if (i > 0) metaSpan.append(" · ");
-        const part = document.createElement("span");
-        if (tone) part.className = `hud-tone--${tone}`;
-        part.textContent = text;
-        metaSpan.append(part);
-      });
-
-      el.appendChild(nameSpan);
-      el.appendChild(metaSpan);
-
-      el.addEventListener("mouseenter", () => {
-        if (!canPointerHover()) return;
-        const p = map.project(c.coordinates);
-        setHoveredCluster({ cluster: c, point: { x: p.x, y: p.y } });
-      });
-
-      el.addEventListener("mouseleave", () => {
-        setHoveredCluster(null);
-      });
-
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        setHoveredCluster(null);
-        map.flyTo({
-          center: c.coordinates,
-          zoom: 8.8,
-          pitch: 0,
-          duration: prefersReducedMotion() ? 0 : 850,
-          essential: true,
+    if (!map) return;
+    const first = firstView.current;
+    firstView.current = false;
+    const view = first && props.initialView;
+    if (selected) {
+      if (!first) previous.current ??= { center: map.getCenter(), zoom: map.getZoom() };
+      if (selected.footprintCoverage === "verified_polygons") {
+        let cancelled = false;
+        if (view) map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, pitch: view.pitch });
+        void fetchNationalFootprints().then(data => {
+          if (cancelled) return;
+          if (data) setOutlines(data);
+          if (!view) frameSite(map, selected, data, first ? 0 : 620);
+          if (!data) setMapNotice("Site outlines unavailable");
         });
-      });
-
-      const marker = new maplibregl.Marker({
-        element: el,
-        anchor: chosen.anchor,
-        offset: chosen.offset,
-      })
-        .setLngLat(c.coordinates)
-        .addTo(map);
-      markers.push(marker);
-    }
-
-    clusterMarkersRef.current = markers;
-  };
-
-  useEffect(() => {
-    renderClusterMarkersRef.current();
-    return () => {
-      clusterMarkersRef.current.forEach((m) => m.remove());
-      clusterMarkersRef.current = [];
-    };
-  }, [clusters, tier, lens, railOpen, drawerOpen]);
-
-  // Locator reticle over imagery for point_only campuses at parcel zoom (z >= 11.8)
-  const showPointReticle = useMemo(() => {
-    if (zoom < LAZY_FOOTPRINTS_ZOOM || !selectedFacility) return false;
-    const hasMatchingFootprint = visibleFootprintsGeoJson.features.some(
-      (ft) => ft.properties.facilityId === selectedFacility.id,
-    );
-    return (
-      selectedFacility.footprintCoverage === "point_only" || !hasMatchingFootprint
-    );
-  }, [zoom, selectedFacility, visibleFootprintsGeoJson]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    pointReticleMarkerRef.current?.remove();
-    pointReticleMarkerRef.current = null;
-
-    if (!map || !showPointReticle || !selectedFacility) return;
-
-    const root = document.createElement("div");
-    root.className = "point-reticle";
-    root.setAttribute("aria-hidden", "true");
-
-    root.innerHTML = `
-      <svg class="point-reticle-svg" width="144" height="144" viewBox="0 0 144 144">
-        <circle cx="72" cy="72" r="56" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.78" />
-        <circle cx="72" cy="72" r="34" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.92" />
-        <circle cx="72" cy="72" r="6" fill="none" stroke="currentColor" stroke-width="1.8" />
-        <path d="M72 4v26M72 114v26M4 72h26M114 72h26" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-        <path d="M22 22h14M22 22v14M122 22h-14M122 22v14M22 122h14M22 122v-14M122 122h-14M122 122v-14" stroke="currentColor" stroke-width="1.8" fill="none" />
-        <polygon points="72,56 88,72 72,88 56,72" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.72" />
-      </svg>
-      <div class="point-reticle-badge mono">
-        No traced footprint · location verified
-      </div>
-    `;
-
-    const marker = new maplibregl.Marker({
-      element: root,
-      anchor: "center",
-    })
-      .setLngLat(selectedFacility.coordinates)
-      .addTo(map);
-    pointReticleMarkerRef.current = marker;
-
-    return () => {
-      marker.remove();
-      if (pointReticleMarkerRef.current === marker) {
-        pointReticleMarkerRef.current = null;
+        return () => { cancelled = true; };
       }
-    };
-  }, [showPointReticle, selectedFacility]);
-
-  // Declarative fly requests
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !flyRequest) return;
-
-    const isMobile =
-      typeof window !== "undefined" && window.innerWidth <= 768;
-    const bottomSheetPad =
-      isMobile && drawerOpenRef.current && mobileDetentRef.current === "peek"
-        ? Math.round(window.innerHeight * 0.42)
-        : isMobile
-          ? 88
-          : 76;
-
-    const padding = isMobile
-      ? { top: 76, bottom: bottomSheetPad, left: 16, right: 16 }
-      : { top: 78, bottom: bottomSheetPad, left: 32, right: 32 };
-
-    const reduced = prefersReducedMotion();
-
-    if (flyRequest.bounds) {
-      map.fitBounds(
-        [
-          [flyRequest.bounds[0], flyRequest.bounds[1]],
-          [flyRequest.bounds[2], flyRequest.bounds[3]],
-        ],
-        {
-          padding,
-          maxZoom: flyRequest.zoom ?? 10,
-          duration: reduced ? 0 : 850,
-        },
-      );
-      return;
+      if (!view) frameSite(map, selected, null, first ? 0 : 620);
+    } else if (!first && previous.current) {
+      map.flyTo({ ...previous.current, duration: 480 });
+      previous.current = null;
+    } else if (!view) {
+      overview(map, filtered ? facilities : undefined, first ? 0 : 360);
     }
+    if (view) map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, pitch: view.pitch });
+  }, [facilities, selected, filtered]);
 
-    if (flyRequest.center) {
-      map.flyTo({
-        center: flyRequest.center,
-        zoom: flyRequest.zoom ?? map.getZoom(),
-        pitch: flyRequest.pitch ?? 0,
-        bearing: flyRequest.bearing ?? 0,
-        padding,
-        duration: reduced ? 0 : 900,
-        essential: true,
-      });
-    }
-  }, [flyRequest]);
-
-  const hoveredWeather = hoveredFacility
-    ? stations[hoveredFacility.facility.nwsStationId]
-    : undefined;
-
-  const containerW = containerRef.current?.clientWidth ?? 900;
-  const containerH = containerRef.current?.clientHeight ?? 760;
-
-  const liveGridRegionsSummary = useMemo(() => {
-    if (!gridFeed || lens !== "grid") return [];
-    return ISO_ORDER.map((iso) => {
-      const snap = gridFeed.regions?.[iso];
-      if (!snap || snap.demandMw === null) return null;
-      return {
-        iso,
-        demandGw: formatGw(snap.demandMw),
-        cleanPct: computeCleanSharePct(snap.fuelMix),
-        status: snap.status,
-      };
-    }).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  }, [gridFeed, lens]);
-
+  if (unavailable) return <div className="atlas-map atlas-unavailable">Map unavailable. Browse sites in the index.</div>;
   return (
-    <div
-      className={`map-wrapper${
-        hasCompareDock ? " map-wrapper--has-compare" : ""
-      }`}
-    >
-      <div
-        ref={containerRef}
-        className="map-container"
-        role="region"
-        aria-label="Interactive US Data Center Infrastructure Map"
-      />
-
-      {/* Grid Lens Live ISO Telemetry Summary Pills */}
-      {lens === "grid" && liveGridRegionsSummary.length > 0 && (
-        <div
-          className="map-grid-telemetry-bar glass-surface mono"
-          aria-label="Live ISO dispatch summary"
-        >
-          <span className="map-grid-label">Live demand · clean share</span>
-          {liveGridRegionsSummary.map((row) => (
-            <span key={row.iso} className="map-grid-iso-chip">
-              <strong>{row.iso}</strong>{" "}
-              <span className="hud-tone--power">{row.demandGw}</span>
-              {row.cleanPct !== null ? ` ${row.cleanPct}%` : ""}
-            </span>
-          ))}
+    <div className="atlas-map">
+      <div className="atlas-surface" ref={container} />
+      {mapNotice && <p className="atlas-notice" role="status">{mapNotice}</p>}
+      {nearby.length > 0 && (
+        <div className="atlas-nearby" aria-label="Sites here" role="group">
+          {nearby.map(site => <button key={site.id} onClick={() => {
+            setNearby([]);
+            props.onSelect(site.id);
+          }}>{site.name}</button>)}
+          <button onClick={() => setNearby([])}>Cancel</button>
         </div>
       )}
-
-      {showPointReticle && selectedFacility && (
-        <div className="map-point-only-hud glass-surface mono">
-          <Crosshair size={12} aria-hidden="true" />
-          <span>
-            No traced footprint for {selectedFacility.name}. Location is verified.
-          </span>
-        </div>
-      )}
-
-      <MapLegend
-        tier={tier}
-        lens={lens}
-        palette={palette}
-        radarWindow={radarWindow}
-        onPaper={basemap === "vector" && resolvedTheme === "light"}
-        open={legendOpen}
-      />
-
-      {/* Floating Facility Hover Card (ALL 3 zoom tiers: constellation dots & regional glyphs) */}
-      {hoveredFacility && (
-        <div
-          className="map-hover-card glass-surface"
-          style={{
-            left: Math.max(
-              16,
-              Math.min(hoveredFacility.point.x + 16, containerW - 304),
-            ),
-            top: Math.max(
-              76,
-              Math.min(hoveredFacility.point.y - 24, containerH - 220),
-            ),
-          }}
-        >
-          <div className="hover-card-head">
-            <strong>{hoveredFacility.facility.name}</strong>
-            <StatusPill status={hoveredFacility.facility.lifecycleStatus} compact />
-          </div>
-          <div className="hover-card-sub">
-            <TierBadge tier={hoveredFacility.facility.catalogTier} compact /> ·{" "}
-            {hoveredFacility.facility.city}, {hoveredFacility.facility.state} ·{" "}
-            <span className="mono">{hoveredFacility.facility.isoRegion}</span> ·{" "}
-            {COOLING_SHORT_LABELS[hoveredFacility.facility.coolingArchitecture]}
-          </div>
-          <div className="hover-card-grid mono">
-            <div>
-              <span className="hover-k">Operating / planned MW</span>
-              <span className="hover-v">
-                {hoveredFacility.facility.operationalMw !== null
-                  ? Math.round(hoveredFacility.facility.operationalMw)
-                  : "—"}
-                {" / "}
-                {formatMw(hoveredFacility.facility.totalPlannedMw)}
-                {hoveredFacility.facility.totalPlannedMwEpistemic === "reported"
-                  ? " reported"
-                  : ""}
-              </span>
-            </div>
-            <div>
-              <span className="hover-k">Peak water</span>
-              <span
-                className={`hover-v${
-                  isUndisclosedWater(hoveredFacility.facility)
-                    ? " hover-v--warn"
-                    : ""
-                }`}
-              >
-                {formatWaterSummary(
-                  hoveredFacility.facility.peakOrAvgWaterMgd,
-                  hoveredFacility.facility.annualWaterMgy,
-                  hoveredFacility.facility.waterEpistemic,
-                )}
-              </span>
-            </div>
-          </div>
-          <div className="hover-card-live">
-            <span className="mono">
-              {hoveredWeather && hoveredWeather.status === "live"
-                ? `WB ${formatTempPair(hoveredWeather.wetBulbF, hoveredWeather.wetBulbC)}`
-                : `${CATALOG_TIER_SHORT_LABELS[hoveredFacility.facility.catalogTier]} · ${
-                    hoveredFacility.facility.footprintCoverage === "verified_polygons"
-                      ? `${hoveredFacility.facility.mappedPolygonCount || "Mapped"} poly`
-                      : "Point Only"
-                  }`}
-            </span>
-            {hoveredWeather && hoveredWeather.status === "live" && (
-              <span
-                className={`thermal-pill thermal-pill--${hoveredWeather.thermalRegime}`}
-              >
-                {THERMAL_REGIME_LABELS[hoveredWeather.thermalRegime] ??
-                  hoveredWeather.thermalRegime}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Floating Parcel Zone Tooltip (Tier 3) */}
-      {hoveredFootprint && !hoveredFacility && (
-        <div
-          className="map-hover-card glass-surface map-hover-card--compact"
-          style={{
-            left: Math.max(
-              16,
-              Math.min(hoveredFootprint.point.x + 14, containerW - 252),
-            ),
-            top: Math.max(
-              76,
-              Math.min(hoveredFootprint.point.y - 20, containerH - 120),
-            ),
-          }}
-        >
-          <div className="hover-card-head">
-            <strong>{hoveredFootprint.label}</strong>
-            <StatusPill status={hoveredFootprint.status} compact />
-          </div>
-          <div className="hover-card-sub">
-            {ZONE_KIND_LABELS[hoveredFootprint.zoneKind] ??
-              hoveredFootprint.zoneKind}
-            {hoveredFootprint.mwLabel && (
-              <span className="mono"> · {hoveredFootprint.mwLabel}</span>
-            )}
-            {hoveredFootprint.sqft && (
-              <span className="mono">
-                {" "}
-                · {formatNumber(hoveredFootprint.sqft)} sq ft
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Floating Cluster Summary Card (Tier 1) */}
-      {hoveredCluster && !hoveredFacility && !hoveredFootprint && tier === "macro" && (
-        <div
-          className="map-hover-card glass-surface"
-          style={{
-            left: Math.max(
-              16,
-              Math.min(hoveredCluster.point.x + 16, containerW - 304),
-            ),
-            top: Math.max(
-              76,
-              Math.min(hoveredCluster.point.y - 24, containerH - 200),
-            ),
-          }}
-        >
-          <div className="hover-card-head">
-            <strong>{hoveredCluster.cluster.clusterName}</strong>
-            <span className="iso-stress-tag mono">
-              {hoveredCluster.cluster.primaryIso} · {hoveredCluster.cluster.facilityCount}
-            </span>
-          </div>
-          <div className="hover-card-grid mono">
-            <div>
-              <span className="hover-k">Verified op / plan</span>
-              <span className="hover-v">
-                {formatGwOrMw(hoveredCluster.cluster.operationalMw)} /{" "}
-                {formatGwOrMw(hoveredCluster.cluster.plannedMw)}
-              </span>
-            </div>
-            <div>
-              <span className="hover-k">
-                {lens === "grid"
-                  ? "Grid status"
-                  : hoveredCluster.cluster.reportedOrProposedMw > 0 &&
-                      lens === "capacity"
-                    ? "Reported pipeline"
-                    : "Peak water"}
-              </span>
-              <span
-                className={`hover-v${
-                  lens === "water" &&
-                  hoveredCluster.cluster.undisclosedWaterCount ===
-                    hoveredCluster.cluster.facilityCount
-                    ? " hover-v--warn"
-                    : ""
-                }`}
-              >
-                {lens === "grid"
-                  ? INTERCONNECTION_LABELS[hoveredCluster.cluster.dominantGridStatus] ??
-                    hoveredCluster.cluster.dominantGridStatus
-                  : hoveredCluster.cluster.reportedOrProposedMw > 0 &&
-                      lens === "capacity"
-                    ? `+${formatGwOrMw(hoveredCluster.cluster.reportedOrProposedMw)}`
-                    : hoveredCluster.cluster.undisclosedWaterCount ===
-                        hoveredCluster.cluster.facilityCount
-                      ? `${hoveredCluster.cluster.facilityCount}/${hoveredCluster.cluster.facilityCount} Undisclosed`
-                      : `${formatNumber(hoveredCluster.cluster.disclosedWaterMgd, 1)} MGD`}
-              </span>
-            </div>
-          </div>
-          <div className="hover-card-sub">
-            Watershed max:{" "}
-            {WATERSHED_STRESS_LABELS[hoveredCluster.cluster.maxWatershedStress]}
-            {hoveredCluster.cluster.contestedCount > 0 &&
-              ` · ${hoveredCluster.cluster.contestedCount} contested`}
-          </div>
-        </div>
-      )}
-
-      {/* Floating ISO Region Callout (Tier 1 under Grid lens with live EIA snapshot) */}
-      {hoveredIso &&
-        !hoveredFacility &&
-        !hoveredFootprint &&
-        !hoveredCluster &&
-        tier === "macro" &&
-        lens === "grid" && (
-          <div
-            className="map-hover-card glass-surface"
-            style={{
-              left: Math.max(
-                16,
-                Math.min(hoveredIso.point.x + 16, containerW - 304),
-              ),
-              top: Math.max(
-                76,
-                Math.min(hoveredIso.point.y - 20, containerH - 210),
-              ),
-            }}
-          >
-            <div className="hover-card-head">
-              <strong>{hoveredIso.id}</strong>
-              <span className="iso-stress-tag">
-                Stress: {hoveredIso.gridStressLevel}
-              </span>
-            </div>
-            <div className="hover-card-sub">{hoveredIso.fullName}</div>
-            <div className="hover-card-grid mono">
-              <div>
-                <span className="hover-k">
-                  {hoveredIso.gridSnapshot ? "Live demand (EIA)" : "Sites in filter"}
-                </span>
-                <span className="hover-v">
-                  {hoveredIso.gridSnapshot
-                    ? formatGw(hoveredIso.gridSnapshot.demandMw)
-                    : hoveredIso.facilityCount}
-                </span>
-              </div>
-              <div>
-                <span className="hover-k">
-                  {hoveredIso.gridSnapshot ? "Clean generation" : "Planned load"}
-                </span>
-                <span className="hover-v">
-                  {hoveredIso.gridSnapshot
-                    ? (() => {
-                        const pct = computeCleanSharePct(hoveredIso.gridSnapshot.fuelMix);
-                        return pct !== null ? `${pct}% clean` : "Unavailable";
-                      })()
-                    : formatGwOrMw(hoveredIso.plannedMw)}
-                </span>
-              </div>
-            </div>
-            {hoveredIso.queueNote && (
-              <div className="hover-card-note">{hoveredIso.queueNote}</div>
-            )}
-          </div>
-        )}
+      <div className="atlas-nav">
+        <button title="Show Alaska" aria-label="Show Alaska" onClick={() => overview(mapRef.current!, facilities.filter(s => s.state === "AK"))}
+          hidden={!facilities.some(s => s.state === "AK")}>AK</button>
+        <button title="Show Hawaii" aria-label="Show Hawaii" onClick={() => overview(mapRef.current!, facilities.filter(s => s.state === "HI"))}
+          hidden={!facilities.some(s => s.state === "HI")}>HI</button>
+        <button title="Reset map" aria-label="Reset map" onClick={() => overview(mapRef.current!, filtered ? facilities : undefined)}><Maximize size={16} /></button>
+        <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Plus size={18} /></button>
+        <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Minus size={18} /></button>
+        <button className="atlas-info" title="Map credits" aria-label="Map credits" aria-expanded={credits}
+          onClick={() => setCredits(open => !open)}><Info size={17} /></button>
+        {credits && <div className="atlas-credits">
+          US Census Bureau · Natural Earth<br/>
+          {basemap === "satellite"
+            ? "Esri, Maxar, Earthstar Geographics"
+            : <Credit name="USGS The National Map" url={basemap === "usgs"
+              ? "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer"
+              : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer"}/>}
+        </div>}
+      </div>
     </div>
   );
 }

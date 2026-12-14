@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
+import { mapPool } from "../src/shared/pool.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
+import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
+import { STATE_NAMES } from "../src/shared/query.ts";
 import { computeFleetSummary } from "../src/shared/fleet.ts";
 import type {
   CampusFootprintProps,
@@ -25,9 +28,9 @@ import {
   validateIsoRegions,
 } from "../src/shared/validate.ts";
 
-const USER_AGENT = "UndercurrentCensus/1.1 (ops@mistystep.io)";
+const USER_AGENT = "Cloudpost/3.0 (ops@mistystep.io)";
 const USE_CACHE = process.argv.includes("--cache");
-const CACHE_DIR = resolve(tmpdir(), "undercurrent-census-cache");
+const CACHE_DIR = resolve(tmpdir(), "cloudpost-census-cache");
 const ROOT_DIR = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const DATA_DIR = resolve(ROOT_DIR, "src/data");
 const PUBLIC_FOOTPRINTS_PATH = resolve(ROOT_DIR, "public/data/footprints-us.geojson");
@@ -43,28 +46,10 @@ const EPA_ECHO_SUMMARY_URL =
   "https://echodata.epa.gov/echo/echo_rest_services.get_facility_info?output=JSON&p_ncs=518210";
 const NWS_ICAO_CATALOG_URL = "https://tgftp.nws.noaa.gov/data/nsd_cccc.txt";
 
-const JURISDICTIONS_51 = [
-  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL",
-  "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME",
-  "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
-  "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI",
-  "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
-] as const;
-const JURISDICTION_SET = new Set<string>(JURISDICTIONS_51);
-
-const STATE_NAME_TO_CODE: Record<string, string> = {
-  ALABAMA: "AL", ALASKA: "AK", ARIZONA: "AZ", ARKANSAS: "AR", CALIFORNIA: "CA",
-  COLORADO: "CO", CONNECTICUT: "CT", DELAWARE: "DE", "DISTRICT OF COLUMBIA": "DC",
-  FLORIDA: "FL", GEORGIA: "GA", HAWAII: "HI", IDAHO: "ID", ILLINOIS: "IL",
-  INDIANA: "IN", IOWA: "IA", KANSAS: "KS", KENTUCKY: "KY", LOUISIANA: "LA",
-  MAINE: "ME", MARYLAND: "MD", MASSACHUSETTS: "MA", MICHIGAN: "MI", MINNESOTA: "MN",
-  MISSISSIPPI: "MS", MISSOURI: "MO", MONTANA: "MT", NEBRASKA: "NE", NEVADA: "NV",
-  "NEW HAMPSHIRE": "NH", "NEW JERSEY": "NJ", "NEW MEXICO": "NM", "NEW YORK": "NY",
-  "NORTH CAROLINA": "NC", "NORTH DAKOTA": "ND", OHIO: "OH", OKLAHOMA: "OK",
-  OREGON: "OR", PENNSYLVANIA: "PA", "RHODE ISLAND": "RI", "SOUTH CAROLINA": "SC",
-  "SOUTH DAKOTA": "SD", TENNESSEE: "TN", TEXAS: "TX", UTAH: "UT", VERMONT: "VT",
-  VIRGINIA: "VA", WASHINGTON: "WA", "WEST VIRGINIA": "WV", WISCONSIN: "WI", WYOMING: "WY",
-};
+const JURISDICTION_SET = new Set(Object.keys(STATE_NAMES));
+const STATE_NAME_TO_CODE = Object.fromEntries(
+  Object.entries(STATE_NAMES).map(([code, name]) => [name.toUpperCase(), code]),
+);
 
 // Verified live fallback ICAO stations for all 51 jurisdictions (including DC, HI, AK).
 const FALLBACK_NWS_STATIONS: Array<{ id: string; state: string; coords: [number, number] }> = [
@@ -122,60 +107,6 @@ const FALLBACK_NWS_STATIONS: Array<{ id: string; state: string; coords: [number,
   { id: "KCRW", state: "WV", coords: [-81.5932, 38.3731] },
   { id: "KMKE", state: "WI", coords: [-87.8966, 42.9472] },
   { id: "KCYS", state: "WY", coords: [-104.8118, 41.1557] },
-];
-
-const FALLBACK_USGS_GAUGES: Array<{ id: string; state: string; coords: [number, number] }> = [
-  { id: "02423630", state: "AL", coords: [-86.81, 33.42] },
-  { id: "15276000", state: "AK", coords: [-149.76, 61.22] },
-  { id: "09512165", state: "AZ", coords: [-111.95, 33.41] },
-  { id: "07263450", state: "AR", coords: [-92.27, 34.76] },
-  { id: "11169025", state: "CA", coords: [-121.97, 37.41] },
-  { id: "06714000", state: "CO", coords: [-105.0, 39.75] },
-  { id: "01196500", state: "CT", coords: [-72.83, 41.45] },
-  { id: "01480015", state: "DE", coords: [-75.65, 39.69] },
-  { id: "01648010", state: "DC", coords: [-77.042, 38.96] },
-  { id: "02290700", state: "FL", coords: [-80.32, 25.85] },
-  { id: "02336300", state: "GA", coords: [-84.45, 33.8] },
-  { id: "16240500", state: "HI", coords: [-157.82, 21.33] },
-  { id: "13206000", state: "ID", coords: [-116.25, 43.62] },
-  { id: "05531045", state: "IL", coords: [-87.98, 41.98] },
-  { id: "03353000", state: "IN", coords: [-86.18, 39.76] },
-  { id: "05485500", state: "IA", coords: [-93.61, 41.58] },
-  { id: "07144300", state: "KS", coords: [-97.34, 37.65] },
-  { id: "03294500", state: "KY", coords: [-85.76, 38.27] },
-  { id: "07374000", state: "LA", coords: [-91.19, 30.44] },
-  { id: "01064118", state: "ME", coords: [-70.35, 43.68] },
-  { id: "01589440", state: "MD", coords: [-76.64, 39.32] },
-  { id: "01104500", state: "MA", coords: [-71.26, 42.37] },
-  { id: "04166500", state: "MI", coords: [-83.27, 42.37] },
-  { id: "05331000", state: "MN", coords: [-93.09, 44.94] },
-  { id: "02486000", state: "MS", coords: [-90.18, 32.28] },
-  { id: "06893000", state: "MO", coords: [-94.58, 39.11] },
-  { id: "06214500", state: "MT", coords: [-108.47, 45.79] },
-  { id: "06610000", state: "NE", coords: [-95.92, 41.26] },
-  { id: "10348200", state: "NV", coords: [-119.78, 39.53] },
-  { id: "01092000", state: "NH", coords: [-71.47, 42.95] },
-  { id: "01391500", state: "NJ", coords: [-74.09, 40.88] },
-  { id: "08330000", state: "NM", coords: [-106.68, 35.09] },
-  { id: "01358000", state: "NY", coords: [-73.71, 42.75] },
-  { id: "02146409", state: "NC", coords: [-80.85, 35.21] },
-  { id: "05054000", state: "ND", coords: [-96.78, 46.86] },
-  { id: "03228500", state: "OH", coords: [-82.88, 40.02] },
-  { id: "07241550", state: "OK", coords: [-97.45, 35.47] },
-  { id: "14203500", state: "OR", coords: [-122.98, 45.5] },
-  { id: "01474500", state: "PA", coords: [-75.18, 39.97] },
-  { id: "01116500", state: "RI", coords: [-71.49, 41.73] },
-  { id: "02172040", state: "SC", coords: [-80.02, 32.91] },
-  { id: "06482020", state: "SD", coords: [-96.73, 43.55] },
-  { id: "03431500", state: "TN", coords: [-86.78, 36.17] },
-  { id: "08057000", state: "TX", coords: [-96.81, 32.77] },
-  { id: "10171000", state: "UT", coords: [-111.92, 40.75] },
-  { id: "04290500", state: "VT", coords: [-73.2, 44.49] },
-  { id: "01646500", state: "VA", coords: [-77.12, 38.95] },
-  { id: "12113000", state: "WA", coords: [-122.24, 47.41] },
-  { id: "03198000", state: "WV", coords: [-81.64, 38.35] },
-  { id: "04087000", state: "WI", coords: [-87.98, 43.09] },
-  { id: "06660000", state: "WY", coords: [-104.82, 41.13] },
 ];
 
 const STATE_WATERSHED_STRESS: Record<string, WatershedStress> = {
@@ -569,19 +500,6 @@ async function fetchWithCache(
   throw lastErr;
 }
 
-async function mapPool<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let idx = 0;
-  async function worker(): Promise<void> {
-    while (idx < items.length) {
-      const i = idx++;
-      results[i] = await fn(items[i]);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
-  return results;
-}
-
 function parseNsdDmsCoord(raw: string): number | null {
   // Format like "38-50-56N" or "077-02-29W" or "38-51N"
   const m = raw.trim().match(/^(\d{2,3})-(\d{2})(?:-(\d{2}))?([NSEW])$/);
@@ -604,9 +522,7 @@ interface StationAnchor {
 
 interface UsgsGaugeAnchor {
   id: string;
-  state: string;
   coords: [number, number];
-  name: string;
 }
 
 function inferStateFromCoords(coords: [number, number]): string {
@@ -754,17 +670,11 @@ interface WorkingCampus {
 
 async function main(): Promise<void> {
   const startedAt = new Date().toISOString();
-  console.log("==> Undercurrent 50-state + DC census ingestion");
+  console.log("==> Cloudpost 50-state + DC census ingestion");
 
   // 1. Load curated local inputs
-  const eastLegacy = JSON.parse(
-    readFileSync(resolve(DATA_DIR, "facilities-east.json"), "utf8"),
-  ) as FacilityRecord[];
-  const westLegacy = JSON.parse(
-    readFileSync(resolve(DATA_DIR, "facilities-west.json"), "utf8"),
-  ) as FacilityRecord[];
-  const expansionRecords = JSON.parse(
-    readFileSync(resolve(DATA_DIR, "flagship-proposals-expansion.json"), "utf8"),
+  const dossiers = JSON.parse(
+    readFileSync(resolve(DATA_DIR, "flagship-dossiers.json"), "utf8"),
   ) as FacilityRecord[];
   const legacyTracedFootprints = JSON.parse(
     readFileSync(resolve(DATA_DIR, "flagship-traced-footprints.json"), "utf8"),
@@ -774,7 +684,7 @@ async function main(): Promise<void> {
   ) as GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, IsoRegionProps>;
 
   console.log(
-    `Loaded curated records: ${eastLegacy.length} east + ${westLegacy.length} west + ${expansionRecords.length} expansion; ${legacyTracedFootprints.features.length} legacy traced footprints.`,
+    `Loaded curated records: ${dossiers.length} dossiers; ${legacyTracedFootprints.features.length} legacy traced footprints.`,
   );
 
   // 2. Fetch primary open datasets in parallel
@@ -820,7 +730,7 @@ async function main(): Promise<void> {
   );
 
   // 3. Fetch NOAA NWS stations + USGS active continuous streamgauges across all 51 jurisdictions
-  console.log("Fetching state-by-state NOAA NWS stations and USGS NWIS active streamgauges (51 jurisdictions)...");
+  console.log("Fetching NOAA weather stations and USGS streamgauges...");
   const stationMap = new Map<string, StationAnchor>();
   for (const fb of FALLBACK_NWS_STATIONS) {
     stationMap.set(fb.id, { ...fb, priority: 2 });
@@ -851,7 +761,7 @@ async function main(): Promise<void> {
   }
 
   // Also query api.weather.gov/stations?state=${ST}&limit=100 for all 51 jurisdictions
-  await mapPool([...JURISDICTIONS_51], 8, async (st) => {
+  await mapPool([...JURISDICTION_SET], 8, async (st) => {
     try {
       const txt = await fetchWithCache(
         `https://api.weather.gov/stations?state=${st}&limit=100`,
@@ -886,39 +796,19 @@ async function main(): Promise<void> {
     }
   });
 
-  // Fetch USGS active continuous 00060 streamgauges per jurisdiction
-  const gaugeMap = new Map<string, UsgsGaugeAnchor>();
-  for (const fb of FALLBACK_USGS_GAUGES) {
-    gaugeMap.set(fb.id, { ...fb, name: `USGS-${fb.id}` });
+  // One national request for gauges reporting discharge in the past week.
+  const gaugeData = JSON.parse(await fetchWithCache(
+    "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?parameter_code=00060&time=P7D&limit=50000&f=json",
+    "usgs_discharge.geojson", "application/geo+json",
+  )) as GeoJSON.FeatureCollection<GeoJSON.Point, { monitoring_location_id: string }>;
+  const allGauges: UsgsGaugeAnchor[] = [];
+  for (const gauge of gaugeData.features) {
+    const id = gauge.properties.monitoring_location_id.match(/^USGS-(\d{8})$/)?.[1];
+    const [lon, lat] = gauge.geometry?.coordinates ?? [];
+    if (id && isValidUsCoord(lon, lat)) allGauges.push({ id, coords: [lon, lat] });
   }
-  await mapPool([...JURISDICTIONS_51], 8, async (st) => {
-    try {
-      const url = `https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=${st}&parameterCd=00060&siteType=ST&siteStatus=active&hasDataTypeCd=iv`;
-      const txt = await fetchWithCache(url, `usgs_state_${st}.rdb`, "text/plain", 15000);
-      for (const line of txt.split(/\r?\n/)) {
-        if (!line || line.startsWith("#") || line.startsWith("agency_cd") || line.startsWith("5s")) {
-          continue;
-        }
-        const cols = line.split("\t");
-        const siteNo = (cols[1] ?? "").trim();
-        const name = (cols[2] ?? "").trim();
-        const lat = Number(cols[4]);
-        const lon = Number(cols[5]);
-        if (!/^\d{8}$/.test(siteNo) || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-        const qlon = q6(lon);
-        const qlat = q6(lat);
-        if (!isValidUsCoord(qlon, qlat)) continue;
-        // Guard against transboundary sites outside Alaska when querying AK
-        if (st === "AK" && qlon > -128) continue;
-        gaugeMap.set(siteNo, { id: siteNo, state: st, coords: [qlon, qlat], name });
-      }
-    } catch (err) {
-      console.warn(`WARN: USGS NWIS failed for ${st}, using fallback gauge:`, err);
-    }
-  });
-
+  if (!allGauges.length) throw new Error("USGS returned no usable discharge stations.");
   const allStations = Array.from(stationMap.values());
-  const allGauges = Array.from(gaugeMap.values());
   console.log(`Catalog ready: ${allStations.length} NWS 4-char ICAO stations, ${allGauges.length} USGS 8-digit streamgauges.`);
 
   function findNearestStation(coords: [number, number], exclude?: Set<string>): StationAnchor {
@@ -939,7 +829,7 @@ async function main(): Promise<void> {
   }
 
   function findNearestGauge(coords: [number, number]): UsgsGaugeAnchor {
-    let best: UsgsGaugeAnchor | null = null;
+    let best = allGauges[0];
     let bestDist = Infinity;
     for (const g of allGauges) {
       const d = haversineKm(coords, g.coords);
@@ -948,7 +838,7 @@ async function main(): Promise<void> {
         best = g;
       }
     }
-    return best ?? { ...FALLBACK_USGS_GAUGES[0], name: "USGS Fallback" };
+    return best;
   }
 
   // 4. Split IM3 footprints (excluding non-51 territories like PR)
@@ -989,42 +879,19 @@ async function main(): Promise<void> {
   // 5. Seed Priority 1: Curated Flagship + Expansion Records
   const campuses: WorkingCampus[] = [];
   const campusById = new Map<string, WorkingCampus>();
-  const curatedAll: Array<{ rec: FacilityRecord; isLegacy: boolean }> = [
-    ...eastLegacy.map((rec) => ({ rec, isLegacy: true })),
-    ...westLegacy.map((rec) => ({ rec, isLegacy: true })),
-    ...expansionRecords.map((rec) => ({ rec, isLegacy: false })),
-  ];
-
-  for (const { rec, isLegacy } of curatedAll) {
+  for (const rec of dossiers) {
     const coords: [number, number] = [q6(rec.coordinates[0]), q6(rec.coordinates[1])];
-    const isoRegion = isLegacy
-      ? rec.isoRegion
-      : assignIsoRegion(coords, rec.state, isoRegions.features);
-    const nwsStationId = isLegacy
-      ? rec.waterAndCooling.nwsStationId
-      : findNearestStation(coords).id;
-    const usgsGaugeSiteId = isLegacy
-      ? rec.waterAndCooling.usgsGaugeSiteId
-      : findNearestGauge(coords).id;
+    const { nwsStationId, usgsGaugeSiteId } = rec.waterAndCooling;
     const tier: CatalogTier = rec.catalogTier ?? "flagship";
-    const lastUpdated = rec.lastUpdated ?? rec.lastVerified ?? "2026-11-16";
+    const lastUpdated = rec.lastUpdated ?? rec.lastVerified;
 
     const cloned: FacilityRecord = {
       ...rec,
       coordinates: coords,
-      isoRegion,
       catalogTier: tier,
-      waterAndCooling: {
-        ...rec.waterAndCooling,
-        nwsStationId,
-        usgsGaugeSiteId,
-      },
       lastUpdated,
       sources: [...rec.sources],
-      registryMetadata: {
-        ...(rec.registryMetadata ?? {}),
-        sourceTags: Array.from(new Set([...(rec.registryMetadata?.sourceTags ?? []), "curated"])),
-      },
+      registryMetadata: { sourceTags: ["curated"] },
     };
 
     const brand = extractBrand(
@@ -1665,7 +1532,7 @@ async function main(): Promise<void> {
         zoneKind: poly.zoneKind,
         label: poly.name || owner.name,
         sqft: poly.sqft,
-        status: owner.curatedRecord?.lifecycleStatus ?? "operational",
+        status: owner.curatedRecord?.lifecycleStatus ?? "unknown",
       },
     });
   }
@@ -1677,7 +1544,6 @@ async function main(): Promise<void> {
   }
 
   // 11. Verify assigned NWS stations are genuinely live on api.weather.gov (auto-repair any 404/null station)
-  const legacyIds = new Set([...eastLegacy, ...westLegacy].map((f) => f.id));
   const brokenStations = new Set<string>();
   const stationCachePath = resolve(CACHE_DIR, "verified_nws_stations.json");
   let verifiedStationStatuses: Record<string, boolean> = {};
@@ -1734,7 +1600,7 @@ async function main(): Promise<void> {
     }
     for (const c of campuses) {
       if (lockedStations.has(c.id)) continue;
-      if (brokenStations.has(c.nwsStationId) && !legacyIds.has(c.id)) {
+      if (brokenStations.has(c.nwsStationId) && !c.curatedRecord) {
         const nextBest = findNearestStation(c.coordinates, brokenStations);
         if (nextBest.id !== c.nwsStationId && haversineKm(c.coordinates, nextBest.coords) <= 300) {
           c.nwsStationId = nextBest.id;
@@ -1812,45 +1678,7 @@ async function main(): Promise<void> {
 
       flagshipDossiers.push(rec);
 
-      const waterEpistemic =
-        rec.waterAndCooling.peakOrAvgWaterMgd.epistemic !== "undisclosed"
-          ? rec.waterAndCooling.peakOrAvgWaterMgd.epistemic
-          : rec.waterAndCooling.annualWaterMgy.epistemic;
-
-      indexItems.push({
-        id: rec.id,
-        name: rec.name,
-        marketCluster: rec.marketCluster,
-        city: rec.city,
-        county: rec.county,
-        state: rec.state,
-        isoRegion: rec.isoRegion,
-        coordinates: rec.coordinates,
-        lifecycleStatus: rec.lifecycleStatus,
-        catalogTier: c.catalogTier,
-        footprintCoverage,
-        developer: rec.stakeholders.developer,
-        operator: rec.stakeholders.operator,
-        utilityProvider: rec.power.utilityProvider,
-        interconnectionStatus: rec.power.interconnectionStatus,
-        operationalMw: rec.power.operationalMw.value,
-        operationalMwEpistemic: rec.power.operationalMw.epistemic,
-        totalPlannedMw: rec.power.totalPlannedMw.value,
-        totalPlannedMwEpistemic: rec.power.totalPlannedMw.epistemic,
-        coolingArchitecture: rec.waterAndCooling.coolingArchitecture,
-        peakOrAvgWaterMgd: rec.waterAndCooling.peakOrAvgWaterMgd.value,
-        annualWaterMgy: rec.waterAndCooling.annualWaterMgy.value,
-        waterEpistemic,
-        watershedStress: rec.waterAndCooling.watershedStress,
-        moratoriumOrLitigationActive: rec.regulatory.moratoriumOrLitigationActive,
-        usgsGaugeSiteId: rec.waterAndCooling.usgsGaugeSiteId,
-        nwsStationId: rec.waterAndCooling.nwsStationId,
-        grossSqFt: rec.parcel.grossSqFt.value ?? computedIm3SqFt ?? null,
-        mappedPolygonCount,
-        sourceTags,
-        lastVerified: rec.lastVerified,
-        lastUpdated: c.lastUpdated,
-      });
+      indexItems.push(recordToIndexItem(rec));
     } else {
       const operatorLabel =
         (c as WorkingCampus & { operatorLabel?: string }).operatorLabel ??
@@ -1904,13 +1732,13 @@ async function main(): Promise<void> {
         state: c.state,
         isoRegion: c.isoRegion,
         coordinates: c.coordinates,
-        lifecycleStatus: "operational",
+        lifecycleStatus: "unknown",
         catalogTier: "registry",
         footprintCoverage,
         developer: operatorLabel,
         operator: operatorLabel,
-        utilityProvider: `${c.isoRegion} Balancing Authority`,
-        interconnectionStatus: "energized",
+        utilityProvider: "Unknown",
+        interconnectionStatus: "unknown",
         operationalMw: null,
         operationalMwEpistemic: "undisclosed",
         totalPlannedMw: null,
@@ -1967,7 +1795,7 @@ async function main(): Promise<void> {
 
   // 15. Write minified output artifacts + public/data/footprints-us.geojson
   writeFileSync(resolve(DATA_DIR, "us-census-index.json"), JSON.stringify(indexItems));
-  writeFileSync(resolve(DATA_DIR, "flagship-dossiers.json"), JSON.stringify(flagshipDossiers));
+  writeFileSync(resolve(DATA_DIR, "flagship-dossiers.json"), JSON.stringify(flagshipDossiers, null, 2) + "\n");
   writeFileSync(resolve(DATA_DIR, "registry-details.json"), JSON.stringify(registryDetails));
   writeFileSync(resolve(DATA_DIR, "fleet-summary.json"), JSON.stringify(fleetSummary));
 

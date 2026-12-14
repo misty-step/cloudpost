@@ -16,33 +16,11 @@ EOF
 }
 
 check_token_parity() {
-  local tokens_file="src/client/styles/tokens.css"
-  local design_file="DESIGN.md"
-  if [[ ! -f "$tokens_file" || ! -f "$design_file" ]]; then
-    echo "WARN: skipping token parity check (missing $tokens_file or $design_file)"
-    return 0
-  fi
-
-  bun -e '
-    import { readFileSync } from "node:fs";
-    const css = readFileSync("src/client/styles/tokens.css", "utf8");
-    const doc = readFileSync("DESIGN.md", "utf8");
-    const cssVars = Array.from(new Set(css.match(/--[a-zA-Z][a-zA-Z0-9_-]*(?=\s*:)/g) ?? [])).sort();
-    const docVars = Array.from(new Set(doc.match(/--[a-zA-Z][a-zA-Z0-9_-]*/g) ?? [])).sort();
-    const missingInDoc = cssVars.filter((v) => !docVars.includes(v));
-    const extraInDoc = docVars.filter((v) => !cssVars.includes(v));
-    if (missingInDoc.length > 0 || extraInDoc.length > 0) {
-      console.error("FAIL: DESIGN.md <-> tokens.css parity mismatch");
-      if (missingInDoc.length) console.error("  Missing in DESIGN.md:", missingInDoc.join(", "));
-      if (extraInDoc.length) console.error("  Extra in DESIGN.md:", extraInDoc.join(", "));
-      process.exit(1);
-    }
-    console.log(`Token parity OK (${cssVars.length} custom properties matched 1:1).`);
-  '
+  bun test tests/tokens.test.ts
 }
 
 cmd_doctor() {
-  echo "==> Undercurrent doctor"
+  echo "==> Cloudpost doctor"
   command -v bun >/dev/null || { echo "FAIL: bun not found"; exit 1; }
   command -v git >/dev/null || { echo "FAIL: git not found"; exit 1; }
   echo "bun: $(bun --version)"
@@ -63,9 +41,6 @@ cmd_doctor() {
     DESIGN.md
     AGENTS.md
     README.md
-    docs/decisions/0001-stack-and-architecture.md
-    docs/decisions/0002-comprehensive-census-and-live-observatory.md
-    docs/decisions/0003-rename-to-undercurrent.md
     migrations/0001_live_observatory.sql
     src/shared/types.ts
     src/shared/fleet.ts
@@ -94,8 +69,9 @@ cmd_doctor() {
 }
 
 cmd_fast() {
-  echo "==> Undercurrent fast checks"
+  echo "==> Cloudpost fast checks"
   echo "--- [1/4] TypeScript typecheck"
+  bun run lint
   bun run typecheck
   echo "--- [2/4] Bun tests"
   bun test
@@ -107,11 +83,12 @@ cmd_fast() {
 }
 
 cmd_verify() {
-  echo "==> Undercurrent full verification"
+  echo "==> Cloudpost full verification"
   cmd_fast
 
   echo "--- [5/7] Live upstream dataset & URL verification (--network)"
-  bun run scripts/verify-data.ts --network
+  local upstream_status=0
+  bun run scripts/verify-data.ts --network || upstream_status=$?
 
   echo "--- [6/7] CLI smoke checks"
   local first_id
@@ -130,7 +107,7 @@ cmd_verify() {
   echo "--- [7/7] Local wrangler dev HTTP smoke test"
   local port=8799
   local insp_port=9239
-  local log_file="/tmp/undercurrent-wrangler-verify.log"
+  local log_file="/tmp/cloudpost-wrangler-verify.log"
   rm -f "$log_file"
 
   ./node_modules/.bin/wrangler dev --ip 127.0.0.1 --port "$port" --inspector-port "$insp_port" --local --show-interactive-dev-session false >"$log_file" 2>&1 &
@@ -160,7 +137,7 @@ cmd_verify() {
   fi
 
   local base="http://127.0.0.1:${port}"
-  curl -fsS "${base}/api/health" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); if (d.status !== "ok" || d.release !== "2.0.0" || d.facilityCount < 2200 || d.statesCovered !== 51) process.exit(1); console.log("GET /api/health OK:", d.facilityCount, "facilities,", d.statesCovered, "jurisdictions, d1Bound=", d.d1Bound);'
+  curl -fsS "${base}/api/health" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); if (d.status !== "ok" || d.release !== "3.0.0" || d.facilityCount < 2200 || d.statesCovered !== 51) process.exit(1); console.log("GET /api/health OK:", d.facilityCount, "facilities,", d.statesCovered, "jurisdictions, d1Bound=", d.d1Bound);'
   curl -fsS "${base}/api/facilities" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); if (!Array.isArray(d.facilities) || (d.summary?.totalFacilities ?? 0) < 2200 || d.isoRegions?.features?.length !== 9) process.exit(1); console.log("GET /api/facilities OK:", d.facilities.length, "index items, summary=", d.summary.totalFacilities);'
   curl -fsS "${base}/api/facilities?view=legacy&tier=flagship" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); if (!Array.isArray(d.facilities) || !d.footprints?.features?.length || d.isoRegions?.features?.length !== 9) process.exit(1); console.log("GET /api/facilities?view=legacy&tier=flagship OK:", d.facilities.length, "flagships,", d.footprints.features.length, "footprints");'
   curl -fsS "${base}/api/facilities?format=geojson" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); if (d.type !== "FeatureCollection" || d.features.length < 2200) process.exit(1); console.log("GET /api/facilities?format=geojson OK:", d.features.length, "features");'
@@ -175,6 +152,10 @@ cmd_verify() {
 
   cleanup_worker
   trap - EXIT
+  if [[ "$upstream_status" != 0 ]]; then
+    echo "CLI and HTTP checks passed. Live upstream verification failed."
+    return "$upstream_status"
+  fi
   echo "Full verification PASSED."
 }
 

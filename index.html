@@ -1,32 +1,21 @@
 <!doctype html>
-<html lang="en" data-theme="system" data-resolved-theme="dark">
+<html lang="en" data-theme="system" data-mb-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Undercurrent — the power and water behind US data centers</title>
-    <meta
-      name="description"
-      content="A live atlas of US data centers: verified and reported power capacity, water use, cooling, permits, and current grid, weather and river conditions, each figure labeled with its source."
-    />
-    <meta name="color-scheme" content="dark light" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='2.6' stroke-linecap='round'%3E%3Crect width='24' height='24' rx='5' fill='%2305080c'/%3E%3Cpath d='M4 10c2.4-4 4.8-4 8 0s5.600 4 8 0' stroke='%23ffb020'/%3E%3Cpath d='M4 15c2.400 4 4.800 4 8 0s5.600-4 8 0' stroke='%2338c8ff'/%3E%3C/svg%3E"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-    />
+    <title>Cloudpost · US data center atlas</title>
+    <meta name="description" content="Explore US data centers, from operating sites to proposals. Check the evidence behind power, water, permits and grid connections." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <link rel="preload" href="/src/client/styles/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/client/styles/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Resolve the theme before first paint. Default follows the OS setting.
       (function () {
         var mode = "system";
         try {
           var urlTheme = new URLSearchParams(window.location.search).get("theme");
-          var stored = window.localStorage.getItem("undercurrent:theme");
+          var stored = window.localStorage.getItem("cloudpost:theme");
           var valid = { light: 1, dark: 1, system: 1 };
           mode = valid[urlTheme] ? urlTheme : valid[stored] ? stored : "system";
         } catch (_err) {}
@@ -35,11 +24,11 @@
           window.matchMedia("(prefers-color-scheme: dark)").matches;
         var resolved = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
         document.documentElement.setAttribute("data-theme", mode);
-        document.documentElement.setAttribute("data-resolved-theme", resolved);
+        document.documentElement.setAttribute("data-mb-theme", resolved);
       })();
     </script>
   </head>
-  <body>
+  <body class="mb-feedback">
     <div id="root"></div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>

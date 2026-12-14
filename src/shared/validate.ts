@@ -22,6 +22,7 @@ export interface ValidationResult {
 
 const LIFECYCLE_STATUSES = new Set<LifecycleStatus>([
   "operational",
+  "unknown",
   "expanding",
   "under_construction",
   "permitted",
@@ -81,6 +82,7 @@ const WATERSHED_STRESS = new Set<WatershedStress>([
 ]);
 
 const INTERCONNECTION_STATUSES = new Set([
+  "unknown",
   "energized",
   "phased_energization",
   "interconnection_queue",
@@ -165,6 +167,11 @@ function validateScalarMetric(
   }
 }
 
+export function isCalendarDate(value: string): boolean {
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
 function validateMetric(
   facilityId: string,
   fieldPath: string,
@@ -187,6 +194,8 @@ function validateMetric(
   }
   if (!metric.asOf || typeof metric.asOf !== "string") {
     errors.push(`${facilityId}.${fieldPath}: missing asOf`);
+  } else if (!isCalendarDate(/^\d{4}-\d{2}$/.test(metric.asOf) ? `${metric.asOf}-01` : metric.asOf)) {
+    errors.push(`${facilityId}.${fieldPath}: invalid asOf date "${metric.asOf}" (expected YYYY-MM or YYYY-MM-DD)`);
   }
   if (!metric.basis || typeof metric.basis !== "string") {
     errors.push(`${facilityId}.${fieldPath}: missing basis`);

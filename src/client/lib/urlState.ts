@@ -1,3 +1,4 @@
+import { filterParams } from "./filters";
 import type {
   ActivityWindow,
   CatalogTier,
@@ -32,6 +33,7 @@ export interface ParsedUrlState {
   theme: ThemeMode;
   filters: FilterState;
   compareIds: string[];
+  comparing: boolean;
 }
 
 const ALLOWED_WINDOWS = new Set<ActivityWindow>(
@@ -89,6 +91,7 @@ export function readInitialUrlState(): ParsedUrlState {
       theme: "system",
       filters: DEFAULT_FILTERS,
       compareIds: [],
+      comparing: false,
     };
   }
 
@@ -99,7 +102,7 @@ export function readInitialUrlState(): ParsedUrlState {
 
   const lng = parseNumber(params.get("lng"), DEFAULT_VIEW.lng, -180, 180);
   const lat = parseNumber(params.get("lat"), DEFAULT_VIEW.lat, -85, 85);
-  const zoom = parseNumber(params.get("z"), DEFAULT_VIEW.zoom, 2, 19);
+  const zoom = parseNumber(params.get("z"), DEFAULT_VIEW.zoom, 1, 19);
   const pitch = parseNumber(params.get("pitch"), DEFAULT_VIEW.pitch, 0, 60);
 
   const rawBasemap = params.get("basemap");
@@ -119,7 +122,7 @@ export function readInitialUrlState(): ParsedUrlState {
 
   let storedTheme: ThemeMode = "system";
   try {
-    const val = window.localStorage.getItem("undercurrent:theme");
+    const val = window.localStorage.getItem("cloudpost:theme");
     if (val === "light" || val === "dark" || val === "system") storedTheme = val;
   } catch {
     // ignore storage errors
@@ -169,8 +172,10 @@ export function readInitialUrlState(): ParsedUrlState {
       q: params.get("q") || "",
       statuses,
       tiers,
+      hasWater: isTruthy(params.get("hasWater")),
+      hasPower: isTruthy(params.get("hasPower")),
       verifiedOnly: isTruthy(params.get("verifiedOnly")),
-      proposalsOnly: isTruthy(params.get("proposals")),
+      proposalsOnly: isTruthy(params.get("proposalsOnly") ?? params.get("proposals")),
       window: activityWindow,
       isos,
       states,
@@ -181,6 +186,7 @@ export function readInitialUrlState(): ParsedUrlState {
       sort,
     },
     compareIds,
+    comparing: params.get("panel") === "compare",
   };
 }
 
@@ -189,12 +195,13 @@ export function writeUrlState(state: {
   view: MapViewState;
   basemap: BasemapMode;
   lens: AnalyticalLens;
-  theme: ThemeMode;
   filters: FilterState;
   compareIds: string[];
+  comparing: boolean;
 }): void {
   if (typeof window === "undefined") return;
-  const params = new URLSearchParams();
+  const params = filterParams(state.filters);
+  params.delete("scope");
 
   if (state.facilityId) params.set("facility", state.facilityId);
   params.set("lat", state.view.lat.toFixed(4));
@@ -204,33 +211,10 @@ export function writeUrlState(state: {
   if (state.basemap !== "vector") params.set("basemap", state.basemap);
   if (state.lens !== "capacity") params.set("lens", state.lens);
 
-  if (state.filters.q.trim()) params.set("q", state.filters.q.trim());
-  if (state.filters.statuses.length > 0) {
-    params.set("status", state.filters.statuses.join(","));
-  }
-  if (state.filters.tiers.length > 0) {
-    params.set("tier", state.filters.tiers.join(","));
-  }
-  if (state.filters.verifiedOnly) params.set("verifiedOnly", "1");
-  if (state.filters.proposalsOnly) params.set("proposals", "1");
-  if (state.filters.window !== "all") params.set("window", state.filters.window);
-  if (state.filters.isos.length > 0) {
-    params.set("iso", state.filters.isos.join(","));
-  }
-  if (state.filters.states.length > 0) {
-    params.set("state", state.filters.states.join(","));
-  }
-  if (state.filters.coolings.length > 0) {
-    params.set("cooling", state.filters.coolings.join(","));
-  }
-  if (state.filters.contestedOnly) params.set("contested", "1");
-  if (state.filters.undisclosedWaterOnly) params.set("undisclosedWater", "1");
-  if (state.filters.minMw !== null && Number.isFinite(state.filters.minMw)) {
-    params.set("minMw", String(state.filters.minMw));
-  }
   if (state.filters.sort !== "planned_mw") params.set("sort", state.filters.sort);
   if (state.compareIds.length > 0) {
     params.set("compare", state.compareIds.join(","));
+    if (state.comparing) params.set("panel", "compare");
   }
 
   const nextQuery = params.toString();

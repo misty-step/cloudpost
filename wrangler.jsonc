@@ -1,10 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gridline",
+  "name": "cloudpost",
   "account_id": "b069014f6a46558ea9146fb6c4ff8f6c",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
+  "routes": [{ "pattern": "cloudpost.mistystep.io", "custom_domain": true }],
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
@@ -14,8 +15,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "gridline-observatory",
-      "database_id": "842da13b-2efb-4a08-922f-2bc5c680bdd9",
+      "database_name": "cloudpost-observatory",
+      "database_id": "abf83e62-65a0-42e0-8a3c-be6d5a9766ec",
       "migrations_dir": "migrations"
     }
   ],

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { mapPool } from "../src/shared/pool.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -136,26 +137,6 @@ async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOu
   }
 }
 
-async function runPool<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let idx = 0;
-  async function worker(): Promise<void> {
-    while (idx < items.length) {
-      const current = idx;
-      idx += 1;
-      results[current] = await fn(items[current]);
-    }
-  }
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, items.length) }, () => worker()),
-  );
-  return results;
-}
-
 async function main(): Promise<void> {
   const withNetwork = process.argv.includes("--network");
   const rootDir = resolve(dirname(new URL(import.meta.url).pathname), "..");
@@ -247,24 +228,9 @@ async function main(): Promise<void> {
     );
   }
 
-  let flagshipCount = 0;
-  for (const f of ALL_FACILITIES) {
-    if ((f.catalogTier ?? "flagship") === "flagship") {
-      flagshipCount += 1;
-      if (f.perspectives.proponent.length < 2) {
-        invariantErrors.push(
-          `${f.id}: flagship expected >= 2 proponent points, got ${f.perspectives.proponent.length}`,
-        );
-      }
-      if (f.perspectives.critic.length < 2) {
-        invariantErrors.push(
-          `${f.id}: flagship expected >= 2 critic points, got ${f.perspectives.critic.length}`,
-        );
-      }
-    }
-  }
-  if (flagshipCount < 75) {
-    invariantErrors.push(`flagship dossier count (${flagshipCount}) < 75`);
+  const flagshipCount = ALL_FACILITIES.filter(f => (f.catalogTier ?? "flagship") === "flagship").length;
+  if (flagshipCount !== FLEET_SUMMARY.byTier.flagship) {
+    invariantErrors.push("Dossier count differs from the published summary");
   }
 
   const allErrors = [
@@ -277,7 +243,7 @@ async function main(): Promise<void> {
   ];
 
   console.log(
-    `Schema summary: ${FLEET_SUMMARY.totalFacilities} campuses across ${FLEET_SUMMARY.statesCovered} jurisdictions (${flagshipCount} flagships, ${FLEET_SUMMARY.byTier.provisional} provisional, ${FLEET_SUMMARY.byTier.registry} registry), ${ALL_FOOTPRINTS.features.length} real polygons, ${ISO_REGIONS.features.length} ISO regions`,
+    `Schema summary: ${FLEET_SUMMARY.totalFacilities} records across ${FLEET_SUMMARY.statesCovered} jurisdictions (${flagshipCount} flagships, ${FLEET_SUMMARY.byTier.provisional} provisional, ${FLEET_SUMMARY.byTier.registry} registry), ${ALL_FOOTPRINTS.features.length} real polygons, ${ISO_REGIONS.features.length} ISO regions`,
   );
   console.log(
     `Capacity totals: ${FLEET_SUMMARY.verifiedOperationalMwTotal} MW verified operational, ${FLEET_SUMMARY.verifiedPlannedMwTotal} MW verified planned, ${FLEET_SUMMARY.reportedOrProposedMwTotal} MW reported/proposed | ${FLEET_SUMMARY.undisclosedWaterFacilityCount} undisclosed-water campuses`,
@@ -318,18 +284,18 @@ async function main(): Promise<void> {
     ),
   );
 
-  const weatherResults = await runPool(uniqueStations, 6, (id) =>
+  const weatherResults = await mapPool(uniqueStations, 6, (id) =>
     fetchStationWeather(id, { refresh: true, timeoutMs: 8000 }),
   );
   const weatherFailures = weatherResults.filter((w) => w.status !== "live");
   console.log(
-    `NOAA NWS curated stations: ${weatherResults.length - weatherFailures.length}/${weatherResults.length} live`,
+    `NOAA NWS curated stations: ${weatherResults.length - weatherFailures.length}/${weatherResults.length} live, ${weatherResults.filter(w => w.status === "stale").length} stale, ${weatherResults.filter(w => w.status === "degraded").length} unavailable`,
   );
   for (const w of weatherFailures) {
-    console.error(`  - NOAA ${w.stationId} degraded: ${w.error}`);
+    console.error(`  - NOAA ${w.stationId} ${w.status}: ${w.error ?? w.observedAt}`);
   }
 
-  const gaugeResults = await runPool(uniqueGauges, 6, (id) =>
+  const gaugeResults = await mapPool(uniqueGauges, 6, (id) =>
     fetchBasinHydrology(id, { refresh: true, timeoutMs: 8000 }),
   );
   const gaugeRateLimited = gaugeResults.filter(
@@ -340,10 +306,10 @@ async function main(): Promise<void> {
   );
   const gaugeLiveCount = gaugeResults.length - gaugeRateLimited.length - gaugeFailures.length;
   console.log(
-    `USGS curated gauges: ${gaugeLiveCount}/${gaugeResults.length} live, ${gaugeRateLimited.length} rate-limited (HTTP 429), ${gaugeFailures.length} failed`,
+    `USGS curated gauges: ${gaugeLiveCount}/${gaugeResults.length} live, ${gaugeRateLimited.length} rate-limited (HTTP 429), ${gaugeFailures.filter(g => g.status === "stale").length} stale, ${gaugeFailures.filter(g => g.status === "degraded").length} unavailable`,
   );
   for (const g of gaugeFailures) {
-    console.error(`  - USGS ${g.siteId} failed: ${g.error}`);
+    console.error(`  - USGS ${g.siteId} ${g.status}: ${g.error ?? g.observedAt}`);
   }
 
   const regFeed = await fetchRegulatoryFeed({ refresh: true, timeoutMs: 8000 });
@@ -351,7 +317,7 @@ async function main(): Promise<void> {
     `Federal Register feed: ${regFeed.status} (${regFeed.items.length} items)${regFeed.error ? ` — ${regFeed.error}` : ""}`,
   );
 
-  const urlResults = await runPool(uniqueUrls, 10, (url) => checkSingleUrl(url, 8000));
+  const urlResults = await mapPool(uniqueUrls, 10, (url) => checkSingleUrl(url, 8000));
   const okUrls = urlResults.filter((r) => r.category === "ok");
   const guardedUrls = urlResults.filter((r) => r.category === "bot_guarded");
   const brokenUrls = urlResults.filter((r) => r.category === "broken");

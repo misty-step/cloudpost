@@ -1,3 +1,4 @@
+import { assessObservation } from "../shared/freshness.ts";
 import type {
   GridFuelCategory,
   GridFuelMixItem,
@@ -15,9 +16,8 @@ import {
   writeCachedJson,
 } from "./http.ts";
 
-const GRID_CACHE_KEY = "https://undercurrent-cache.internal/v1/grid/live";
+const GRID_CACHE_KEY = "https://cloudpost-cache.internal/v1/grid/live";
 const GRID_CACHE_TTL_SECONDS = 1800; // 30 minutes (within <= 60 min Live Physics SLA)
-const GRID_SLA_MS = 60 * 60 * 1000;
 const GRID_FRESH_D1_MS = 30 * 60 * 1000;
 const PUBLIC_GRID_SOURCE_URL = "https://api.eia.gov/v2/electricity/rto/region-data/data/";
 
@@ -85,7 +85,7 @@ export function normalizeEiaPeriod(period: string | null | undefined): string | 
     return `${trimmed}:00:00Z`;
   }
   const ms = Date.parse(trimmed);
-  return Number.isFinite(ms) ? new Date(ms).toISOString() : trimmed;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
 function buildDegradedRegionSnapshot(
@@ -256,7 +256,7 @@ async function readGridSnapshotsFromD1(
       if (!ISO_TO_EIA_RESPONDENT[iso]) continue;
       try {
         const parsed = JSON.parse(row.payload_json) as LiveIsoGridSnapshot;
-        snapshots.set(iso, parsed);
+        snapshots.set(iso, assessObservation(parsed));
         const updatedMs = Date.parse(row.updated_at);
         if (Number.isFinite(updatedMs)) {
           oldestUpdatedAtMs =
@@ -305,26 +305,22 @@ async function writeGridSnapshotsToD1(
   }
 }
 
-function markFeedStaleIfNeeded(feed: LiveGridFeed, reason?: string): LiveGridFeed {
-  const staleRegions: Partial<Record<IsoRegion, LiveIsoGridSnapshot>> = {};
+function feedStatus(regions: LiveGridFeed["regions"]): LiveGridFeed["status"] {
+  const statuses = ALL_ISO_REGIONS.map(iso => regions[iso]?.status ?? "degraded");
+  if (statuses.every(status => status === "live")) return "live";
+  return statuses.some(status => status !== "degraded") ? "stale" : "degraded";
+}
+
+function cachedFeed(feed: LiveGridFeed, error?: string): LiveGridFeed {
+  const regions: LiveGridFeed["regions"] = {};
   for (const iso of ALL_ISO_REGIONS) {
-    const existing = feed.regions[iso];
-    if (existing && (existing.demandMw !== null || existing.fuelMix.length > 0)) {
-      staleRegions[iso] = {
-        ...existing,
-        status: "stale",
-        ...(reason ? { error: reason } : {}),
-      };
-    } else {
-      staleRegions[iso] = buildDegradedRegionSnapshot(iso, reason);
-    }
+    const saved = feed.regions[iso];
+    const region = saved ? assessObservation(saved) : buildDegradedRegionSnapshot(iso, error);
+    regions[iso] = error && region.status !== "degraded"
+      ? { ...region, status: "stale", error }
+      : region;
   }
-  return {
-    ...feed,
-    status: "stale",
-    regions: staleRegions,
-    ...(reason ? { error: reason } : {}),
-  };
+  return { ...feed, status: feedStatus(regions), regions, ...(error ? {error} : {}) };
 }
 
 export async function fetchLiveGridFeed(
@@ -333,13 +329,7 @@ export async function fetchLiveGridFeed(
 ): Promise<LiveGridFeed> {
   if (!opts.refresh) {
     const cached = await readCachedJson<LiveGridFeed>(GRID_CACHE_KEY);
-    if (cached) {
-      const ageMs = Date.now() - Date.parse(cached.fetchedAt);
-      if (Number.isFinite(ageMs) && ageMs <= GRID_SLA_MS) {
-        return cached;
-      }
-      return markFeedStaleIfNeeded(cached, "Cached EIA grid snapshot exceeded 60-minute SLA");
-    }
+    if (cached) return cachedFeed(cached);
 
     const d1Cached = await readGridSnapshotsFromD1(env);
     if (
@@ -353,7 +343,7 @@ export async function fetchLiveGridFeed(
       }
       return {
         fetchedAt: new Date(d1Cached.oldestUpdatedAtMs).toISOString(),
-        status: "live",
+        status: feedStatus(regions),
         sourceUrl: PUBLIC_GRID_SOURCE_URL,
         regions,
       };
@@ -406,110 +396,42 @@ export async function fetchLiveGridFeed(
   const hasAnyUpstreamData = regionRowsByIso.size > 0 || fuelRowsByIso.size > 0;
 
   if (!hasAnyUpstreamData) {
-    const staleCache = await readCachedJson<LiveGridFeed>(GRID_CACHE_KEY);
-    if (staleCache) {
-      return markFeedStaleIfNeeded(
-        staleCache,
-        combinedError || "EIA API v2 unavailable; serving stale edge cache",
-      );
-    }
-
-    const d1Fallback = await readGridSnapshotsFromD1(env);
-    if (d1Fallback.snapshots.size > 0) {
-      const regions: Partial<Record<IsoRegion, LiveIsoGridSnapshot>> = {};
-      for (const iso of ALL_ISO_REGIONS) {
-        const snap = d1Fallback.snapshots.get(iso);
-        if (snap) {
-          regions[iso] = {
-            ...snap,
-            status: "stale",
-            error: combinedError || "EIA API v2 unavailable; serving D1 snapshot",
-          };
-        } else {
-          regions[iso] = buildDegradedRegionSnapshot(iso, combinedError || "EIA API v2 unavailable");
-        }
-      }
-      return {
-        fetchedAt: new Date().toISOString(),
-        status: "stale",
-        sourceUrl: PUBLIC_GRID_SOURCE_URL,
-        regions,
-        error: combinedError || "EIA API v2 unavailable; serving D1 snapshots",
-      };
-    }
-
-    const degradedRegions: Partial<Record<IsoRegion, LiveIsoGridSnapshot>> = {};
-    for (const iso of ALL_ISO_REGIONS) {
-      degradedRegions[iso] = buildDegradedRegionSnapshot(
-        iso,
-        combinedError || "EIA API v2 returned no grid dispatch rows",
-      );
-    }
-    return {
-      fetchedAt: new Date().toISOString(),
-      status: "degraded",
+    const error = combinedError || "EIA API v2 returned no grid dispatch rows";
+    const previous = await readCachedJson<LiveGridFeed>(GRID_CACHE_KEY);
+    if (previous) return cachedFeed(previous, error);
+    const saved = await readGridSnapshotsFromD1(env);
+    return cachedFeed({
+      fetchedAt: new Date(saved.oldestUpdatedAtMs ?? Date.now()).toISOString(),
       sourceUrl: PUBLIC_GRID_SOURCE_URL,
-      regions: degradedRegions,
-      error: combinedError || "EIA API v2 returned no grid dispatch rows",
-    };
+      regions: Object.fromEntries(saved.snapshots),
+      status: "degraded",
+    }, error);
   }
 
   const d1Existing = await readGridSnapshotsFromD1(env);
   const nowIso = new Date().toISOString();
   const regions: Partial<Record<IsoRegion, LiveIsoGridSnapshot>> = {};
   const snapshotsToPersist: LiveIsoGridSnapshot[] = [];
-  let liveCount = 0;
-  let staleCount = 0;
 
   for (const iso of ALL_ISO_REGIONS) {
     const eiaRespondent = ISO_TO_EIA_RESPONDENT[iso];
     const rRows = regionRowsByIso.get(iso) ?? [];
     const fRows = fuelRowsByIso.get(iso) ?? [];
 
-    const byType = new Map<string, EiaApiRow[]>();
-    for (const row of rRows) {
-      const t = row.type?.trim().toUpperCase();
-      if (!t) continue;
-      const list = byType.get(t);
-      if (list) list.push(row);
-      else byType.set(t, [row]);
-    }
-    for (const list of byType.values()) {
-      list.sort((a, b) => comparePeriodDesc(a.period ?? "", b.period ?? ""));
-    }
-
-    const latestD = byType.get("D")?.[0];
-    const targetPeriod = latestD?.period?.trim() ?? null;
-
-    const pickForType = (typeCode: string): EiaApiRow | undefined => {
-      const list = byType.get(typeCode);
-      if (!list || list.length === 0) return undefined;
-      if (targetPeriod) {
-        const matched = list.find((r) => r.period?.trim() === targetPeriod);
-        if (matched) return matched;
-      }
-      return list[0];
-    };
-
-    const demandRow = latestD;
-    const netGenRow = pickForType("NG");
-    const interchangeRow = pickForType("TI");
-
-    const demandMw = parseNumericMw(demandRow?.value);
-    const netGenerationMw = parseNumericMw(netGenRow?.value);
-    const interchangeMw = parseNumericMw(interchangeRow?.value);
-    const { fuelMix, observedAt: fuelObservedAt } = buildFuelMixFromRows(fRows);
-
-    const periodCandidates = [
-      demandRow?.period,
-      netGenRow?.period,
-      interchangeRow?.period,
-    ]
-      .map((p) => p?.trim())
-      .filter((p): p is string => Boolean(p))
-      .sort(comparePeriodDesc);
-
-    const observedAt = normalizeEiaPeriod(periodCandidates[0]) ?? fuelObservedAt;
+    // A regional snapshot has one timestamp. Do not pass off an earlier
+    // generation mix or tie-line exchange as part of the latest hour.
+    const rows = rRows.filter(row => parseNumericMw(row.value) !== null)
+      .sort((a, b) => comparePeriodDesc(a.period ?? "", b.period ?? ""));
+    const anchor = rows.find(row => row.type === "D") ?? rows[0];
+    const observedAt = anchor ? normalizeEiaPeriod(anchor.period) : buildFuelMixFromRows(fRows).observedAt;
+    const current = rows.filter(row => normalizeEiaPeriod(row.period) === observedAt);
+    const value = (code: string) => parseNumericMw(current.find(row => row.type === code)?.value);
+    const demandMw = value("D");
+    const netGenerationMw = value("NG");
+    const interchangeMw = value("TI");
+    const { fuelMix } = buildFuelMixFromRows(
+      fRows.filter(row => normalizeEiaPeriod(row.period) === observedAt),
+    );
 
     if (
       demandMw !== null ||
@@ -517,7 +439,7 @@ export async function fetchLiveGridFeed(
       interchangeMw !== null ||
       fuelMix.length > 0
     ) {
-      const snap: LiveIsoGridSnapshot = {
+      const snap = assessObservation<LiveIsoGridSnapshot>({
         isoRegion: iso,
         eiaRespondent,
         observedAt,
@@ -528,19 +450,17 @@ export async function fetchLiveGridFeed(
         sourceUrl: `${PUBLIC_GRID_SOURCE_URL}?facets[respondent][]=${encodeURIComponent(eiaRespondent)}`,
         status: "live",
         ...(fuelRes.error && fuelMix.length === 0 ? { error: fuelRes.error } : {}),
-      };
+      });
       regions[iso] = snap;
-      snapshotsToPersist.push(snap);
-      liveCount += 1;
+      if (snap.status !== "degraded") snapshotsToPersist.push(snap);
     } else {
       const prev = d1Existing.snapshots.get(iso);
-      if (prev) {
+      if (prev && prev.status !== "degraded") {
         regions[iso] = {
           ...prev,
           status: "stale",
           error: combinedError || `No fresh EIA rows for ${eiaRespondent}`,
         };
-        staleCount += 1;
       } else {
         regions[iso] = buildDegradedRegionSnapshot(
           iso,
@@ -552,24 +472,15 @@ export async function fetchLiveGridFeed(
 
   await writeGridSnapshotsToD1(env, snapshotsToPersist, nowIso);
 
-  const feedStatus: LiveGridFeed["status"] =
-    liveCount === ALL_ISO_REGIONS.length && errors.length === 0
-      ? "live"
-      : liveCount > 0 || staleCount > 0
-        ? liveCount === ALL_ISO_REGIONS.length
-          ? "live"
-          : "stale"
-        : "degraded";
-
   const feed: LiveGridFeed = {
     fetchedAt: nowIso,
-    status: feedStatus,
+    status: feedStatus(regions),
     sourceUrl: PUBLIC_GRID_SOURCE_URL,
     regions,
     ...(combinedError ? { error: combinedError } : {}),
   };
 
-  if (liveCount > 0) {
+  if (snapshotsToPersist.length > 0) {
     await writeCachedJson(GRID_CACHE_KEY, feed, GRID_CACHE_TTL_SECONDS);
   }
 
@@ -581,39 +492,6 @@ export async function getGridSnapshotForIso(
   env: Env = {},
   opts: TelemetryFetchOptions = {},
 ): Promise<LiveIsoGridSnapshot | null> {
-  if (!opts.refresh) {
-    const cachedFeed = await readCachedJson<LiveGridFeed>(GRID_CACHE_KEY);
-    if (cachedFeed?.regions?.[isoRegion]) {
-      const ageMs = Date.now() - Date.parse(cachedFeed.fetchedAt);
-      if (Number.isFinite(ageMs) && ageMs <= GRID_SLA_MS) {
-        return cachedFeed.regions[isoRegion] ?? null;
-      }
-      return {
-        ...cachedFeed.regions[isoRegion]!,
-        status: "stale",
-      };
-    }
-
-    if (env.DB) {
-      try {
-        const row = await env.DB.prepare(
-          "SELECT payload_json, updated_at FROM grid_snapshots WHERE iso_region = ? LIMIT 1",
-        )
-          .bind(isoRegion)
-          .first<{ payload_json: string; updated_at: string }>();
-        if (row) {
-          const parsed = JSON.parse(row.payload_json) as LiveIsoGridSnapshot;
-          const ageMs = Date.now() - Date.parse(row.updated_at);
-          if (Number.isFinite(ageMs) && ageMs <= GRID_FRESH_D1_MS) {
-            return parsed;
-          }
-        }
-      } catch {
-        // Fall through to live fetch.
-      }
-    }
-  }
-
   const feed = await fetchLiveGridFeed(env, opts);
   return feed.regions[isoRegion] ?? null;
 }

@@ -1,9 +1,11 @@
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { assessObservation } from "../src/shared/freshness.ts";
 import type { D1Database, Fetcher } from "@cloudflare/workers-types";
 import type {
   CampusFootprintProps,
+  FacilityDetailApiResponse,
   FacilityIndexItem,
   FacilityRecord,
   FleetSummaryMetadata,
@@ -152,7 +154,7 @@ function buildTestDataset(): DatasetBundle {
   f2.regulatory.moratoriumOrLitigationActive = true;
 
   const f3 = makeFixtureFacility({
-    id: "pdb-us-sample",
+    id: "peeringdb-202-sample",
     name: "Boston Harbor Carrier Hotel",
     marketCluster: "Boston",
     city: "Boston",
@@ -277,7 +279,7 @@ function makeMockFetch(opts: MockFetchOptions = {}): typeof fetch {
       return new Response(
         JSON.stringify({
           properties: {
-            timestamp: "2026-11-17T01:00:00+00:00",
+            timestamp: "2026-11-17T05:00:00+00:00",
             temperature: { value: 25, unitCode: "wmoUnit:degC" },
             relativeHumidity: { value: 60, unitCode: "wmoUnit:percent" },
           },
@@ -304,7 +306,7 @@ function makeMockFetch(opts: MockFetchOptions = {}): typeof fetch {
               monitoring_location_id: id,
               monitoring_location_name: `Gauge ${id}`,
               statistic_id: "00011",
-              time: "2026-11-17T00:50:00+00:00",
+              time: "2026-11-17T05:00:00+00:00",
               value: String(1600 + idx * 10),
             },
           })),
@@ -449,6 +451,61 @@ function makeMockFetch(opts: MockFetchOptions = {}): typeof fetch {
 }
 
 describe("Worker API endpoints", () => {
+  beforeEach(() => { setSystemTime(new Date("2026-11-17T05:45:00Z")); });
+  afterEach(() => { setSystemTime(); });
+
+  test("one hour is inclusive and an invalid clock can never make a reading live", () => {
+    const status = (observedAt: string | null) => assessObservation({ status: "live", observedAt }).status;
+    expect(status("2026-11-17T04:45:00Z")).toBe("live");
+    expect(status("2026-11-17T04:44:59Z")).toBe("stale");
+    for (const time of [null, "not-a-date", "2026-11-17T05:45:01Z"]) {
+      expect(status(time)).toBe("degraded");
+    }
+  });
+
+  test("a fresh download, edge hit and recent D1 write cannot renew an old observation", async () => {
+    const { db } = createTestD1Database();
+    const dataset = buildTestDataset();
+    const fetchUrls: string[] = [];
+    const runtime = { dataset, fetchFn: makeMockFetch({ fetchUrls }) };
+    const site = new Request("https://example.com/api/facilities/ashburn-va");
+    const values = new Map<string, Response>();
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "caches");
+    Object.defineProperty(globalThis, "caches", {
+      configurable: true, value: { default: {
+        match: (request: Request) => values.get(request.url)?.clone(),
+        put: (request: Request, response: Response) => values.set(request.url, response),
+      } },
+    });
+    try {
+      setSystemTime(new Date("2026-11-17T05:55:00Z"));
+      const live = await (await handleRequest(site, { DB: db }, runtime)).json() as FacilityDetailApiResponse;
+      expect(live.gridSnapshot?.status).toBe("live");
+      const requests = fetchUrls.length;
+      setSystemTime(new Date("2026-11-17T06:05:00Z"));
+      const cached = await (await handleRequest(site, { DB: db }, runtime)).json() as FacilityDetailApiResponse;
+      expect(cached.telemetry.weather.status).toBe("stale");
+      expect(cached.telemetry.hydrology.status).toBe("stale");
+      expect(cached.gridSnapshot?.status).toBe("stale");
+      expect(fetchUrls).toHaveLength(requests);
+
+      values.clear();
+      const grid = await (await handleRequest(new Request("https://example.com/api/grid/live"), { DB: db }, runtime)).json() as LiveGridFeed;
+      expect(grid.status).toBe("stale");
+      expect(grid.regions.PJM?.demandMw).toBe(20000);
+      expect(fetchUrls).toHaveLength(requests);
+
+      const fresh = await (await handleRequest(new Request(site.url + "?refresh=1"), {}, runtime)).json() as FacilityDetailApiResponse;
+      expect(fresh.gridSnapshot?.status).toBe("stale");
+      expect(fresh.telemetry.weather.status).toBe("stale");
+      expect(fresh.telemetry.hydrology.status).toBe("stale");
+      expect(fresh.telemetry.hydrology.dischargeCfs).toBe(1600);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "caches", previous);
+      else Reflect.deleteProperty(globalThis, "caches");
+    }
+  });
+
   test("GET /api/health returns separated verified vs reported MW, statesCovered, d1Bound, and CORS", async () => {
     const dataset = buildTestDataset();
     const { db } = createTestD1Database();
@@ -471,7 +528,7 @@ describe("Worker API endpoints", () => {
       d1Bound: boolean;
     };
     expect(body.status).toBe("ok");
-    expect(body.release).toBe("2.0.0");
+    expect(body.release).toBe("3.0.0");
     expect(body.facilityCount).toBe(4);
     expect(body.statesCovered).toBe(4);
     expect(body.verifiedOperationalMwTotal).toBe(200);
@@ -523,7 +580,7 @@ describe("Worker API endpoints", () => {
     expect(verifiedJson.facilities.map((f) => f.id)).toEqual([
       "ashburn-va",
       "peculiar-mo",
-      "pdb-us-sample",
+      "peeringdb-202-sample",
     ]);
     expect(verifiedJson.summary.reportedOrProposedMwTotal).toBe(0);
 
@@ -535,7 +592,7 @@ describe("Worker API endpoints", () => {
     );
     const tierJson = (await tierRes.json()) as { facilities: FacilityIndexItem[] };
     expect(tierJson.facilities.map((f) => f.id)).toEqual([
-      "pdb-us-sample",
+      "peeringdb-202-sample",
       "proposed-tx-ai",
     ]);
 
@@ -548,7 +605,7 @@ describe("Worker API endpoints", () => {
     const windowJson = (await windowRes.json()) as { facilities: FacilityIndexItem[] };
     expect(windowJson.facilities.map((f) => f.id)).toEqual([
       "ashburn-va",
-      "pdb-us-sample",
+      "peeringdb-202-sample",
     ]);
 
     // Legacy view preserves FacilitiesApiResponse
@@ -792,7 +849,7 @@ describe("Worker API endpoints", () => {
       { dataset, fetchFn: makeMockFetch({ secObservedUa }) },
     );
     expect(pulseRes.status).toBe(200);
-    expect(secObservedUa[0]).toBe("Undercurrent/1.1 (ops@mistystep.io)");
+    expect(secObservedUa[0]).toBe("Cloudpost/3.0 (ops@mistystep.io)");
 
     const pulseFeed = (await pulseRes.json()) as LivePulseFeed;
     expect(pulseFeed.status).toBe("live");
@@ -816,7 +873,7 @@ describe("Worker API endpoints", () => {
     expect(pdbItem?.epistemic).toBe("disclosed");
     expect(pdbItem?.url).toBe("https://www.peeringdb.com/fac/202");
     expect(pdbItem?.peeringDbFacId).toBe(202);
-    expect(pdbItem?.matchedFacilityIds).toContain("pdb-us-sample");
+    expect(pdbItem?.matchedFacilityIds).toContain("peeringdb-202-sample");
 
     // D1 persisted signals across all 3 streams (including older PeeringDB row)
     const dbCount = sqlite
@@ -977,14 +1034,14 @@ describe("Worker API endpoints", () => {
           features: [
             {
               properties: {
-                timestamp: "2026-11-17T06:55:00+00:00",
+                timestamp: "2026-11-17T05:40:00+00:00",
                 temperature: { value: null, unitCode: "wmoUnit:degC" },
                 relativeHumidity: { value: null },
               },
             },
             {
               properties: {
-                timestamp: "2026-11-17T06:50:00+00:00",
+                timestamp: "2026-11-17T05:35:00+00:00",
                 temperature: { value: 18.5, unitCode: "wmoUnit:degC" },
                 relativeHumidity: { value: 64.2 },
               },
@@ -1010,7 +1067,7 @@ describe("Worker API endpoints", () => {
     expect(json.weather.status).toBe("live");
     expect(json.weather.tempC).toBe(18.5);
     expect(json.weather.relativeHumidityPct).toBe(64.2);
-    expect(json.weather.observedAt).toBe("2026-11-17T06:50:00+00:00");
+    expect(json.weather.observedAt).toBe("2026-11-17T05:35:00+00:00");
   });
 
   test("pulse facility matching rejects generic 'Data Center' names and bare city/state HQ matches", async () => {

@@ -1,3 +1,5 @@
+import { mapPool } from "../shared/pool.ts";
+import { assessObservation } from "../shared/freshness.ts";
 import type {
   FacilityIndexItem,
   FacilityRecord,
@@ -139,11 +141,11 @@ export async function fetchStationWeather(
 ): Promise<LiveStationWeather> {
   const normalized = stationId.trim().toUpperCase();
   const sourceUrl = `https://api.weather.gov/stations/${encodeURIComponent(normalized)}/observations?limit=5`;
-  const cacheKey = `https://undercurrent-cache.internal/v1/weather/${encodeURIComponent(normalized)}`;
+  const cacheKey = `https://cloudpost-cache.internal/v1/weather/${encodeURIComponent(normalized)}`;
 
   if (!opts.refresh) {
     const cached = await readCachedJson<LiveStationWeather>(cacheKey);
-    if (cached) return cached;
+    if (cached) return assessObservation(cached);
   }
 
   const fetchFn = opts.fetchFn ?? fetch;
@@ -211,7 +213,7 @@ export async function fetchStationWeather(
       };
     }
 
-    const result: LiveStationWeather = {
+    const result = assessObservation<LiveStationWeather>({
       stationId: normalized,
       observedAt: complete.observedAt,
       tempC: complete.tempC,
@@ -222,9 +224,9 @@ export async function fetchStationWeather(
       thermalRegime: complete.thermalRegime,
       sourceUrl,
       status: "live",
-    };
+    });
 
-    await writeCachedJson(cacheKey, result, CACHE_TTL_SECONDS);
+    if (result.status !== "degraded") await writeCachedJson(cacheKey, result, CACHE_TTL_SECONDS);
     return result;
   } catch (err) {
     const message =
@@ -315,7 +317,7 @@ function parseUsgsFeatureToHydrology(
     );
   }
 
-  return {
+  return assessObservation<LiveBasinHydrology>({
     siteId,
     siteName,
     observedAt,
@@ -323,7 +325,7 @@ function parseUsgsFeatureToHydrology(
     unit: "ft3/s",
     sourceUrl: buildUsgsSingleSourceUrl(siteId),
     status: "live",
-  };
+  });
 }
 
 export async function fetchBasinHydrology(
@@ -332,11 +334,11 @@ export async function fetchBasinHydrology(
 ): Promise<LiveBasinHydrology> {
   const normalized = siteId.trim();
   const sourceUrl = buildUsgsSingleSourceUrl(normalized);
-  const cacheKey = `https://undercurrent-cache.internal/v1/hydrology/${encodeURIComponent(normalized)}`;
+  const cacheKey = `https://cloudpost-cache.internal/v1/hydrology/${encodeURIComponent(normalized)}`;
 
   if (!opts.refresh) {
     const cached = await readCachedJson<LiveBasinHydrology>(cacheKey);
-    if (cached) return cached;
+    if (cached) return assessObservation(cached);
   }
 
   const fetchFn = opts.fetchFn ?? fetch;
@@ -368,7 +370,7 @@ export async function fetchBasinHydrology(
       body?.features?.[0]?.properties,
     );
 
-    if (result.status === "live") {
+    if (result.status !== "degraded") {
       await writeCachedJson(cacheKey, result, CACHE_TTL_SECONDS);
     }
     return result;
@@ -395,13 +397,13 @@ async function fetchBatchedBasinHydrology(
   if (!opts.refresh) {
     const cachedEntries = await Promise.all(
       siteIds.map(async (siteId) => {
-        const cacheKey = `https://undercurrent-cache.internal/v1/hydrology/${encodeURIComponent(siteId)}`;
+        const cacheKey = `https://cloudpost-cache.internal/v1/hydrology/${encodeURIComponent(siteId)}`;
         return { siteId, cached: await readCachedJson<LiveBasinHydrology>(cacheKey) };
       }),
     );
     for (const entry of cachedEntries) {
       if (entry.cached) {
-        gauges[entry.siteId] = entry.cached;
+        gauges[entry.siteId] = assessObservation(entry.cached);
       } else {
         uncached.push(entry.siteId);
       }
@@ -471,8 +473,8 @@ async function fetchBatchedBasinHydrology(
       uncached.map(async (siteId) => {
         const parsed = parseUsgsFeatureToHydrology(siteId, bySite.get(siteId));
         gauges[siteId] = parsed;
-        if (parsed.status === "live") {
-          const cacheKey = `https://undercurrent-cache.internal/v1/hydrology/${encodeURIComponent(siteId)}`;
+        if (parsed.status !== "degraded") {
+          const cacheKey = `https://cloudpost-cache.internal/v1/hydrology/${encodeURIComponent(siteId)}`;
           await writeCachedJson(cacheKey, parsed, CACHE_TTL_SECONDS);
         }
       }),
@@ -509,35 +511,6 @@ export async function fetchFacilityTelemetry(
     weather,
     hydrology,
   };
-}
-
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  concurrency: number,
-  worker: (item: T) => Promise<R>,
-): Promise<PromiseSettledResult<R>[]> {
-  const results = new Array<PromiseSettledResult<R>>(items.length);
-  let cursor = 0;
-
-  async function runNext(): Promise<void> {
-    while (cursor < items.length) {
-      const idx = cursor;
-      cursor += 1;
-      try {
-        const value = await worker(items[idx]);
-        results[idx] = { status: "fulfilled", value };
-      } catch (reason) {
-        results[idx] = { status: "rejected", reason };
-      }
-    }
-  }
-
-  const runners = Array.from(
-    { length: Math.min(concurrency, items.length) },
-    () => runNext(),
-  );
-  await Promise.all(runners);
-  return results;
 }
 
 function rankPriorityAnchors(facilities: TelemetryFacilityLike[]): {
@@ -587,37 +560,12 @@ export async function fetchTelemetrySummary(
 ): Promise<TelemetrySummaryApiResponse> {
   const { topStations, topGauges } = rankPriorityAnchors(facilities);
 
-  const [stationSettled, gauges] = await Promise.all([
-    mapWithConcurrency(topStations, SUMMARY_CONCURRENCY, (stationId) =>
-      fetchStationWeather(stationId, opts),
-    ),
+  const [readings, gauges] = await Promise.all([
+    mapPool(topStations, SUMMARY_CONCURRENCY, (stationId) => fetchStationWeather(stationId, opts)),
     fetchBatchedBasinHydrology(topGauges, opts),
   ]);
 
-  const stations: Record<string, LiveStationWeather> = {};
-  topStations.forEach((stationId, idx) => {
-    const entry = stationSettled[idx];
-    if (entry.status === "fulfilled") {
-      stations[stationId] = entry.value;
-    } else {
-      stations[stationId] = {
-        stationId,
-        observedAt: null,
-        tempC: null,
-        tempF: null,
-        relativeHumidityPct: null,
-        wetBulbC: null,
-        wetBulbF: null,
-        thermalRegime: "unavailable",
-        sourceUrl: `https://api.weather.gov/stations/${encodeURIComponent(stationId)}/observations?limit=5`,
-        status: "degraded",
-        error:
-          entry.reason instanceof Error
-            ? entry.reason.message
-            : "Failed to fetch station",
-      };
-    }
-  });
+  const stations = Object.fromEntries(readings.map(reading => [reading.stationId, reading]));
 
   return {
     fetchedAt: new Date().toISOString(),

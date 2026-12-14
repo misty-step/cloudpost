@@ -134,7 +134,7 @@ function hydrateRegistryRecord(item: FacilityIndexItem): FacilityRecord {
     catalogTier: item.catalogTier,
     footprintCoverage: item.footprintCoverage,
     registryMetadata: meta,
-    summary: `Registry-verified ${item.city}, ${item.state} facility${addressSuffix} fused from ${provenanceList}.${interconnectionSummary}${epaSummary}`.trim(),
+    summary: `${provenanceList} lists a site in ${item.city}, ${item.state}${addressSuffix}.${interconnectionSummary}${epaSummary}`.trim(),
     parcel: {
       acreage: {
         value: null,
@@ -198,12 +198,12 @@ function hydrateRegistryRecord(item: FacilityIndexItem): FacilityRecord {
       },
       utilityProvider: item.utilityProvider,
       interconnectionStatus: item.interconnectionStatus,
-      substationVoltage: "Regional Utility Feed",
+      substationVoltage: "Unknown",
       backupGeneratorsPermitted: null,
       backupFuelNote: meta.airIds
         ? `EPA ECHO Air Program ID(s): ${meta.airIds}`
         : "Backup generator permit counts not reported in open registry census.",
-      cleanPowerAndTariffSummary: `Operates within ${item.isoRegion} regional electric balancing authority.`,
+      cleanPowerAndTariffSummary: `Grid region: ${item.isoRegion}. The registry does not establish a utility connection.`,
     },
     waterAndCooling: {
       coolingArchitecture: item.coolingArchitecture,

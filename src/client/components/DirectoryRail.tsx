@@ -1,777 +1,165 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  ChevronLeft,
-  Crosshair,
-  FileCode2,
-  FileSpreadsheet,
-  Filter,
-  GitCompareArrows,
-  RotateCcw,
-} from "lucide-react";
-import type { ActivityWindow, FacilityIndexItem } from "@shared/types";
-import {
-  ACTIVITY_WINDOW_OPTIONS,
-  CATALOG_TIER_ORDER,
-  COOLING_ORDER,
-  ISO_ORDER,
-  LIFECYCLE_ORDER,
-  SORT_OPTIONS,
-  US_JURISDICTIONS,
-} from "../lib/constants";
-import {
-  buildFacilityExportUrl,
-  hasActiveFilters,
-  isUndisclosedWater,
-  toggleArrayItem,
-} from "../lib/filters";
-import {
-  CATALOG_TIER_SHORT_LABELS,
-  COOLING_SHORT_LABELS,
-  formatGwOrMw,
-  formatMw,
-  formatNumber,
-  formatWaterSummary,
-  LIFECYCLE_LABELS,
-} from "../lib/format";
-import type { FilterState, SortKey, ViewportMetrics } from "../lib/types";
-import { StatusPill, TierBadge } from "./EpistemicBadge";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
+import { STATE_NAMES } from "@shared/query";
+import type { FacilityIndexItem } from "@shared/types";
+import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
+import { filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
+import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, LIFECYCLE_LABELS } from "../lib/format";
+import type { FilterState, SortKey } from "../lib/types";
+import { siteStage } from "./Evidence";
 
-const CARD_PITCH_PX = 94;
-const DEFAULT_OVERSCAN = 8;
-const MAX_MOUNTED_ROWS = 26;
-
-interface DirectoryRailProps {
-  loading: boolean;
-  onCollapse: () => void;
-  visibleFacilities: FacilityIndexItem[];
-  totalFilteredCount: number;
-  viewportMetrics: ViewportMetrics;
+interface DirectoryProps {
+  sites: FacilityIndexItem[];
   filters: FilterState;
-  onFiltersChange: (next: FilterState) => void;
-  onResetFilters: () => void;
-  selectedFacilityId: string | null;
-  onSelectFacility: (facility: FacilityIndexItem) => void;
-  compareIds: string[];
-  onToggleCompare: (facilityId: string) => void;
-  onFitFilteredBounds: () => void;
+  onFilter: (filters: FilterState) => void;
+  onFilters: () => void;
+  onCoverage: () => void;
+  onSelect: (id: string) => void;
+  pins: string[];
+  onPin: (id: string) => void;
 }
 
-/**
- * Totals for the campuses in the current map view. Verified capacity and
- * reported (unverified) capacity are never summed into one figure: the bar
- * draws reported capacity hatched, beside the verified segments.
- */
-function ViewLedger({ metrics }: { metrics: ViewportMetrics }) {
-  const op = metrics.verifiedOperationalMw;
-  const planned = Math.max(metrics.verifiedPlannedMw, op);
-  const reported = metrics.reportedOrProposedMw;
-  const total = planned + reported;
-  const pct = (mw: number) => (total > 0 ? `${(mw / total) * 100}%` : "0%");
-
-  return (
-    <section className="ledger" aria-label="Totals for campuses in view">
-      <dl className="ledger-figures">
-        <div className="ledger-figure ledger-figure--op">
-          <dd className="mono">{formatGwOrMw(op)}</dd>
-          <dt>operating</dt>
-        </div>
-        <div className="ledger-figure ledger-figure--plan">
-          <dd className="mono">{formatGwOrMw(planned)}</dd>
-          <dt>verified planned</dt>
-        </div>
-        <div className="ledger-figure ledger-figure--reported">
-          <dd className="mono">+{formatGwOrMw(reported)}</dd>
-          <dt>reported only</dt>
-        </div>
-      </dl>
-
-      <div className="ledger-bar" aria-hidden="true">
-        <span className="ledger-bar-op" style={{ width: pct(op) }} />
-        <span className="ledger-bar-plan" style={{ width: pct(planned - op) }} />
-        <span className="ledger-bar-reported" style={{ width: pct(reported) }} />
-      </div>
-
-      <p className="ledger-line">
-        <span className="ledger-water mono">
-          {formatNumber(metrics.disclosedPeakWaterMgd, 1)} MGD
-        </span>{" "}
-        peak water disclosed
-        {metrics.undisclosedWaterCount > 0 && (
-          <>
-            {" · "}
-            <span className="ledger-undisclosed">
-              <span className="mono">{formatNumber(metrics.undisclosedWaterCount)}</span>{" "}
-              undisclosed
-            </span>
-          </>
-        )}
-      </p>
-      <p className="ledger-line">
-        <span className="mono">{metrics.statesCovered}</span>{" "}
-        {metrics.statesCovered === 1 ? "state" : "states"}
-        {metrics.contestedOrMoratoriumCount > 0 && (
-          <>
-            {" · "}
-            <span className="ledger-contested">
-              <span className="mono">{metrics.contestedOrMoratoriumCount}</span> contested
-              or under moratorium
-            </span>
-          </>
-        )}
-      </p>
-    </section>
-  );
+export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage, onSelect, pins, onPin }: DirectoryProps) {
+  const [limit, setLimit] = useState(50);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setLimit(50);
+    list.current?.scrollTo(0, 0);
+  }, [sites]);
+  const power = sites.filter(s => s.operationalMw !== null || s.totalPlannedMw !== null).length;
+  const water = sites.filter(s => !isUndisclosedWater(s)).length;
+  const active = hasActiveFilters({ ...filters, q: "" });
+  return <>
+    <div className="search-tools">
+      <label className="search">
+        <Search size={18} />
+        <input type="search" aria-label="Search sites" placeholder="Search data centers" value={filters.q}
+          onChange={e => onFilter({ ...filters, q: e.target.value })} />
+        {!filters.q && <kbd>/</kbd>}
+      </label>
+      <button className="pill" aria-pressed={active} onClick={onFilters}><SlidersHorizontal size={16} />Filters</button>
+    </div>
+    <div className="results-bar">
+      <h1 aria-live="polite">{sites.length.toLocaleString("en-US")} {sites.length === 1 ? "site" : "sites"}</h1>
+      {active && <button className="clear" onClick={() => onFilter(DEFAULT_FILTERS)}>Reset <X size={13}/></button>}
+      <label className="sort">
+        <ArrowDownWideNarrow size={15}/>
+        {SORT_OPTIONS.find(item => item.id === filters.sort)?.label}
+        <select aria-label="Sort sites" value={filters.sort} onChange={e => onFilter({ ...filters, sort: e.target.value as SortKey })}>
+          {SORT_OPTIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>
+    </div>
+    <button className="coverage" onClick={onCoverage} aria-label="Data coverage and totals">
+      Power figures for {power.toLocaleString("en-US")} · Water for {water.toLocaleString("en-US")} <CircleHelp size={14}/>
+    </button>
+    <div ref={list} className="results">
+      {sites.length === 0 && <div className="empty">
+        <p>No sites match this search.</p>
+        <button className="pill primary" onClick={() => onFilter(DEFAULT_FILTERS)}>Clear search and filters</button>
+      </div>}
+      {sites.slice(0, limit).map(site => {
+        const pinned = pins.includes(site.id);
+        return <div className="site-row" key={site.id}>
+          <button className="site-link" onClick={() => onSelect(site.id)}>
+            <span><strong>{site.name}</strong><small>{site.city}, {site.state} · {siteStage(site)}</small></span>
+            <ResultFigure site={site} sort={filters.sort} />
+          </button>
+          <button className="pin" title={pinned ? "Remove from comparison" : "Add to comparison"}
+            aria-label={`${pinned ? "Remove" : "Compare"} ${site.name}`} aria-pressed={pinned}
+            disabled={!pinned && pins.length === 3} onClick={() => onPin(site.id)}>
+            {pinned ? <Check size={16}/> : <Plus size={16}/>}
+          </button>
+        </div>;
+      })}
+      {sites.length > limit && <button className="pill more" onClick={() => setLimit(limit + 50)}>Show more sites</button>}
+    </div>
+  </>;
 }
 
-export function DirectoryRail({
-  loading,
-  onCollapse,
-  visibleFacilities,
-  totalFilteredCount,
-  viewportMetrics,
-  filters,
-  onFiltersChange,
-  onResetFilters,
-  selectedFacilityId,
-  onSelectFacility,
-  compareIds,
-  onToggleCompare,
-  onFitFilteredBounds,
-}: DirectoryRailProps) {
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const filterWrapRef = useRef<HTMLDivElement>(null);
-  const filterBtnRef = useRef<HTMLButtonElement>(null);
-  const listScrollRef = useRef<HTMLDivElement>(null);
+function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
+  if (sort === "updated") return <span className="figure">{formatDate(site.lastUpdated)}</span>;
+  if (sort === "water_mgd") {
+    const { peakOrAvgWaterMgd: day, annualWaterMgy: year } = site;
+    return <span className="figure">{day !== null ? day + " M gal/day" : year !== null ? year + " M gal/yr" : "—"}
+      <small>{site.waterProjection ? "Projection" : EPISTEMIC_LABELS[site.waterEpistemic]}</small></span>;
+  }
+  const operational = sort === "operational_mw" || site.totalPlannedMw === null;
+  const value = operational ? site.operationalMw : site.totalPlannedMw;
+  const evidence = operational ? site.operationalMwEpistemic : site.totalPlannedMwEpistemic;
+  const proposal = isProposalFacilityItem(site);
+  const label = value === null ? "Undisclosed" : proposal && evidence !== "reported" ? "Proposed" :
+    operational && evidence === "measured" ? "Operating" : EPISTEMIC_LABELS[evidence];
+  return <span className="figure" title={operational ? "Operating capacity" : "Full build-out"} data-reported={proposal || evidence === "reported"}>
+    {value === null ? "—" : formatMw(value)}<small>{label}</small>
+  </span>;
+}
 
-  const [listViewportHeight, setListViewportHeight] = useState(640);
-  const [scrollTop, setScrollTop] = useState(0);
+export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: string }) {
+  const totals = computeFleetSummary(sites, date);
+  const capacity = sites.map(classifyFacilityMwSplit);
+  const figures = [
+    ["Operating", totals.verifiedOperationalMwTotal, "verifiedOperationalMw"],
+    ["Full build-out", totals.verifiedPlannedMwTotal, "verifiedPlannedMw"],
+    ["Reported or proposed", totals.reportedOrProposedMwTotal, "reportedOrProposedMw"],
+  ] as const;
+  return <section className="coverage-detail">
+    <p>These totals cover your {sites.length.toLocaleString("en-US")} results. The atlas includes registry listings and individual buildings. Some share a campus.</p>
+    {figures.map(([label, total, field]) => {
+      const count = capacity.filter(row => row[field] !== null).length;
+      return <div key={label}>
+      <span>{label}<small>{count} {count === 1 ? "site" : "sites"}</small></span>
+      <strong>{count ? formatMw(total) : "Unknown"}</strong>
+    </div>;
+    })}
+    <p>Full build-out can include operating capacity. Both figures include estimates. Reported figures and proposals are separate. Adding these numbers would double-count some projects.</p>
+    <p>Water figures exist for {totals.disclosedWaterFacilityCount} sites. A permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
+    <small>National inventory · {formatDate(date)}<br/>Individual records show their own review dates.</small>
+  </section>;
+}
 
-  const chipFilterCount =
-    filters.statuses.length +
-    filters.tiers.length +
-    filters.isos.length +
-    filters.states.length +
-    filters.coolings.length +
-    (filters.window !== "all" ? 1 : 0);
-  const anyFilters = hasActiveFilters(filters);
-
-  useEffect(() => {
-    if (!filtersOpen) return;
-    function handleOutside(e: MouseEvent) {
-      if (filterWrapRef.current && !filterWrapRef.current.contains(e.target as Node)) {
-        setFiltersOpen(false);
-      }
-    }
-    function handleEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setFiltersOpen(false);
-        filterBtnRef.current?.focus();
-      }
-    }
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc, { capture: true });
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc, { capture: true });
-    };
-  }, [filtersOpen]);
-
-  // Observe virtual scroll container height
-  useEffect(() => {
-    const el = listScrollRef.current;
-    if (!el) return;
-    const updateHeight = () => {
-      const next = el.clientHeight || 640;
-      setListViewportHeight(next);
-    };
-    updateHeight();
-    const ro = new ResizeObserver(updateHeight);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Clamp scrollTop cleanly when visibleFacilities shrinks
-  useEffect(() => {
-    const el = listScrollRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(
-      0,
-      visibleFacilities.length * CARD_PITCH_PX - listViewportHeight,
-    );
-    if (el.scrollTop > maxScroll) {
-      el.scrollTop = 0;
-      setScrollTop(0);
-    }
-  }, [visibleFacilities.length, listViewportHeight]);
-
-  // Bring newly selected facility into virtual scroll window when selected from map
-  useEffect(() => {
-    if (!selectedFacilityId) return;
-    const el = listScrollRef.current;
-    if (!el) return;
-    const idx = visibleFacilities.findIndex((f) => f.id === selectedFacilityId);
-    if (idx < 0) return;
-    const itemTop = idx * CARD_PITCH_PX;
-    const itemBottom = itemTop + CARD_PITCH_PX;
-    const viewTop = el.scrollTop;
-    const viewBottom = viewTop + el.clientHeight;
-    if (itemTop < viewTop || itemBottom > viewBottom) {
-      el.scrollTop = Math.max(0, itemTop - CARD_PITCH_PX);
-      setScrollTop(el.scrollTop);
-    }
-  }, [selectedFacilityId, visibleFacilities]);
-
-  const { startIndex, endIndex } = useMemo(() => {
-    const total = visibleFacilities.length;
-    if (total === 0) return { startIndex: 0, endIndex: 0 };
-    const firstVisible = Math.floor(scrollTop / CARD_PITCH_PX);
-    const visibleCount = Math.max(1, Math.ceil(listViewportHeight / CARD_PITCH_PX));
-    const maxOverscan = Math.max(
-      1,
-      Math.min(DEFAULT_OVERSCAN, Math.floor((MAX_MOUNTED_ROWS - visibleCount) / 2)),
-    );
-    const start = Math.max(0, firstVisible - maxOverscan);
-    const end = Math.min(total, start + MAX_MOUNTED_ROWS, firstVisible + visibleCount + maxOverscan);
-    return { startIndex: start, endIndex: end };
-  }, [visibleFacilities.length, scrollTop, listViewportHeight]);
-
-  const mountedItems = useMemo(
-    () => visibleFacilities.slice(startIndex, endIndex),
-    [visibleFacilities, startIndex, endIndex],
-  );
-
-  const selectedStateValue = filters.states.length === 1 ? filters.states[0] : "";
-  const csvUrl = buildFacilityExportUrl("csv", filters);
-  const geojsonUrl = buildFacilityExportUrl("geojson", filters);
-
-  return (
-    <aside className="rail glass-sheet" aria-label="Facility directory and filters">
-      <div className="rail-header">
-        <h2 className="rail-title">
-          {loading && visibleFacilities.length === 0 ? (
-            <span>Loading US campuses…</span>
-          ) : (
-            <>
-              <span className="mono">{formatNumber(visibleFacilities.length)}</span>{" "}
-              {visibleFacilities.length === 1 ? "campus" : "campuses"} in view
-              {visibleFacilities.length !== totalFilteredCount && (
-                <span className="rail-title-of mono">
-                  {" "}
-                  of {formatNumber(totalFilteredCount)}
-                </span>
-              )}
-            </>
-          )}
-        </h2>
-        <div className="rail-header-actions">
-          {anyFilters && (
-            <button
-              type="button"
-              className="rail-reset-btn"
-              onClick={onResetFilters}
-              title="Reset all filters"
-            >
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>Reset</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className="rail-collapse-btn"
-            onClick={onCollapse}
-            aria-label="Collapse directory"
-            title="Collapse directory"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      <ViewLedger metrics={viewportMetrics} />
-
-      <div className="rail-controls">
-        <div className="rail-quick-row">
-          <button
-            type="button"
-            className={`filter-toggle-chip${
-              filters.verifiedOnly ? " filter-toggle-chip--verified" : ""
-            }`}
-            aria-pressed={filters.verifiedOnly}
-            aria-label="Show verified registries and filings only (exclude reported and unpermitted proposals)"
-            title="Show verified registries & filings only (exclude reported/unpermitted proposals)"
-            onClick={() =>
-              onFiltersChange({
-                ...filters,
-                verifiedOnly: !filters.verifiedOnly,
-                proposalsOnly: !filters.verifiedOnly ? false : filters.proposalsOnly,
-              })
-            }
-          >
-            Verified only
-          </button>
-          <button
-            type="button"
-            className={`filter-toggle-chip${
-              filters.proposalsOnly ? " filter-toggle-chip--proposal" : ""
-            }`}
-            aria-pressed={filters.proposalsOnly}
-            onClick={() =>
-              onFiltersChange({
-                ...filters,
-                proposalsOnly: !filters.proposalsOnly,
-                verifiedOnly: !filters.proposalsOnly ? false : filters.verifiedOnly,
-              })
-            }
-          >
-            Proposals
-          </button>
-          <button
-            type="button"
-            className={`filter-toggle-chip${
-              filters.contestedOnly ? " filter-toggle-chip--warn" : ""
-            }`}
-            aria-pressed={filters.contestedOnly}
-            onClick={() =>
-              onFiltersChange({ ...filters, contestedOnly: !filters.contestedOnly })
-            }
-          >
-            Contested
-          </button>
-          <button
-            type="button"
-            className={`filter-toggle-chip${
-              filters.undisclosedWaterOnly ? " filter-toggle-chip--undisclosed" : ""
-            }`}
-            aria-pressed={filters.undisclosedWaterOnly}
-            onClick={() =>
-              onFiltersChange({
-                ...filters,
-                undisclosedWaterOnly: !filters.undisclosedWaterOnly,
-              })
-            }
-          >
-            Water undisclosed
-          </button>
-        </div>
-
-        <div className="rail-sort-row" ref={filterWrapRef}>
-          <button
-            ref={filterBtnRef}
-            type="button"
-            className={`filter-drawer-btn${
-              filtersOpen || chipFilterCount > 0 ? " filter-drawer-btn--active" : ""
-            }`}
-            aria-expanded={filtersOpen}
-            aria-haspopup="dialog"
-            onClick={() => setFiltersOpen((prev) => !prev)}
-          >
-            <Filter size={12} aria-hidden="true" />
-            <span>Filters</span>
-            {chipFilterCount > 0 && (
-              <span className="filter-badge mono">{chipFilterCount}</span>
-            )}
-          </button>
-
-          <label className="sort-label">
-            <span className="sr-only">Sort facilities</span>
-            <select
-              className="sort-select"
-              value={filters.sort}
-              onChange={(e) =>
-                onFiltersChange({ ...filters, sort: e.target.value as SortKey })
-              }
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  Sort: {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {filtersOpen && (
-            <div
-              className="filter-popover"
-              role="dialog"
-              aria-label="Multi-facet facility filters"
-            >
-              <div className="filter-group">
-                <div className="filter-group-label">Catalog Tier</div>
-                <div className="filter-chips">
-                  {CATALOG_TIER_ORDER.map((tier) => {
-                    const active = filters.tiers.includes(tier);
-                    return (
-                      <button
-                        key={tier}
-                        type="button"
-                        className={`chip-btn${active ? " chip-btn--active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            tiers: toggleArrayItem(filters.tiers, tier),
-                          })
-                        }
-                      >
-                        {CATALOG_TIER_SHORT_LABELS[tier]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">State / Jurisdiction</div>
-                <select
-                  className="filter-state-select"
-                  aria-label="Filter by US state or DC"
-                  value={selectedStateValue}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    onFiltersChange({
-                      ...filters,
-                      states: val ? [val] : [],
-                    });
-                  }}
-                >
-                  <option value="">All States &amp; DC (51)</option>
-                  {US_JURISDICTIONS.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">Activity Window</div>
-                <div className="filter-chips">
-                  {ACTIVITY_WINDOW_OPTIONS.map((opt) => {
-                    const active = filters.window === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`chip-btn mono${active ? " chip-btn--active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            window: opt.id as ActivityWindow,
-                          })
-                        }
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">Lifecycle</div>
-                <div className="filter-chips">
-                  {LIFECYCLE_ORDER.map((st) => {
-                    const active = filters.statuses.includes(st);
-                    return (
-                      <button
-                        key={st}
-                        type="button"
-                        className={`chip-btn${active ? " chip-btn--active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            statuses: toggleArrayItem(filters.statuses, st),
-                          })
-                        }
-                      >
-                        {LIFECYCLE_LABELS[st]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">ISO / RTO</div>
-                <div className="filter-chips">
-                  {ISO_ORDER.map((iso) => {
-                    const active = filters.isos.includes(iso);
-                    return (
-                      <button
-                        key={iso}
-                        type="button"
-                        className={`chip-btn mono${active ? " chip-btn--active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            isos: toggleArrayItem(filters.isos, iso),
-                          })
-                        }
-                      >
-                        {iso}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">Cooling Architecture</div>
-                <div className="filter-chips">
-                  {COOLING_ORDER.map((cool) => {
-                    const active = filters.coolings.includes(cool);
-                    return (
-                      <button
-                        key={cool}
-                        type="button"
-                        className={`chip-btn${active ? " chip-btn--active" : ""}`}
-                        aria-pressed={active}
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            coolings: toggleArrayItem(filters.coolings, cool),
-                          })
-                        }
-                      >
-                        {COOLING_SHORT_LABELS[cool]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-group">
-                <div className="filter-group-label">Export filtered view</div>
-                <div className="filter-export-row">
-                  <a
-                    href={csvUrl}
-                    download="undercurrent-campuses.csv"
-                    className="filter-export-btn"
-                  >
-                    <FileSpreadsheet size={12} aria-hidden="true" />
-                    <span>CSV</span>
-                  </a>
-                  <a
-                    href={geojsonUrl}
-                    download="undercurrent-campuses.geojson"
-                    className="filter-export-btn"
-                  >
-                    <FileCode2 size={12} aria-hidden="true" />
-                    <span>GeoJSON</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div
-        ref={listScrollRef}
-        className="rail-list"
-        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-      >
-        {loading && visibleFacilities.length === 0 ? (
-          <div className="rail-empty">
-            <p className="rail-empty-title">Indexing 2,266 US campuses…</p>
-            <p className="rail-empty-sub">
-              Fetching verified footprints, grid regions, and regulatory signals.
-            </p>
-          </div>
-        ) : visibleFacilities.length === 0 ? (
-          <div className="rail-empty">
-            {totalFilteredCount === 0 ? (
-              <>
-                <p className="rail-empty-title">
-                  {filters.q.trim()
-                    ? `No campuses match "${filters.q.trim()}"`
-                    : "No campuses match the active filters"}
-                </p>
-                <p className="rail-empty-sub">
-                  Clear or relax your search query and facet filters to restore results.
-                </p>
-                <button
-                  type="button"
-                  className="rail-empty-action"
-                  onClick={onResetFilters}
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                  <span>Reset all filters</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="rail-empty-title">
-                  0 of {formatNumber(totalFilteredCount)} matching campuses in view
-                </p>
-                <p className="rail-empty-sub">
-                  Matching sites lie outside the current map bounds.
-                </p>
-                <button
-                  type="button"
-                  className="rail-empty-action"
-                  onClick={onFitFilteredBounds}
-                >
-                  <Crosshair size={13} aria-hidden="true" />
-                  <span>Zoom to {formatNumber(totalFilteredCount)} matching sites</span>
-                </button>
-              </>
-            )}
-          </div>
-        ) : (
-          <div
-            className="rail-virtual-spacer"
-            role="list"
-            style={{ height: `${visibleFacilities.length * CARD_PITCH_PX}px` }}
-          >
-            {mountedItems.map((f, offset) => {
-              const idx = startIndex + offset;
-              const isSelected = selectedFacilityId === f.id;
-              const isPinned = compareIds.includes(f.id);
-              const compareFull = compareIds.length >= 3 && !isPinned;
-              const opMw = f.operationalMw ?? 0;
-              const planMw = f.totalPlannedMw ?? opMw;
-              const opRatio =
-                planMw > 0 ? Math.min(100, Math.round((opMw / planMw) * 100)) : 0;
-              const undisclosedWater = isUndisclosedWater(f);
-
-              return (
-                <article
-                  key={f.id}
-                  role="listitem"
-                  style={{
-                    position: "absolute",
-                    top: `${idx * CARD_PITCH_PX}px`,
-                    left: 0,
-                    right: 0,
-                    height: `${CARD_PITCH_PX}px`,
-                  }}
-                  className={`facility-card${
-                    isSelected ? " facility-card--selected" : ""
-                  }${
-                    f.catalogTier === "provisional"
-                      ? " facility-card--provisional"
-                      : ""
-                  }`}
-                >
-                  <button
-                    type="button"
-                    className="facility-card-main"
-                    onClick={() => onSelectFacility(f)}
-                    onKeyDown={(e) => {
-                      if (
-                        (e.key === "c" || e.key === "C") &&
-                        !e.metaKey &&
-                        !e.ctrlKey &&
-                        !e.altKey &&
-                        !compareFull
-                      ) {
-                        e.preventDefault();
-                        onToggleCompare(f.id);
-                      }
-                    }}
-                    aria-current={isSelected ? "true" : undefined}
-                  >
-                    <div className="facility-card-top">
-                      <h3 className="facility-card-name">{f.name}</h3>
-                      <StatusPill status={f.lifecycleStatus} compact />
-                    </div>
-
-                    <div className="facility-card-meta">
-                      <TierBadge tier={f.catalogTier} compact />
-                      <span className="meta-dot" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="facility-card-loc">
-                        {f.city}, {f.state}
-                      </span>
-                      <span className="meta-dot" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="mono">{f.isoRegion}</span>
-                    </div>
-
-                    <div className="facility-card-metrics">
-                      {f.operationalMw === null && f.totalPlannedMw === null ? (
-                        <div className="facility-readout-none">Capacity not public</div>
-                      ) : (
-                        <div className="facility-mw-readout mono">
-                          <span className="mw-op">
-                            {f.operationalMw !== null ? `${Math.round(opMw)}` : "—"}
-                          </span>
-                          <span className="mw-sep">/</span>
-                          <span
-                            className={`mw-plan${
-                              f.totalPlannedMwEpistemic === "reported"
-                                ? " mw-plan--reported"
-                                : ""
-                            }`}
-                          >
-                            {formatMw(f.totalPlannedMw)}
-                          </span>
-                        </div>
-                      )}
-
-                      {undisclosedWater ? (
-                        <div className="facility-readout-none">Water undisclosed</div>
-                      ) : (
-                        <div className="facility-water-readout mono">
-                          {formatWaterSummary(
-                            f.peakOrAvgWaterMgd,
-                            f.annualWaterMgy,
-                            f.waterEpistemic,
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mw-bar" aria-hidden="true">
-                      <div
-                        className="mw-bar-fill"
-                        style={{ width: `${opRatio}%` }}
-                      />
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    className={`card-pin-btn${isPinned ? " card-pin-btn--pinned" : ""}`}
-                    disabled={compareFull}
-                    onClick={() => onToggleCompare(f.id)}
-                    aria-label={
-                      compareFull
-                        ? `Compare limit reached for ${f.name}`
-                        : isPinned
-                          ? `Unpin ${f.name} from comparison`
-                          : `Pin ${f.name} for comparison`
-                    }
-                    title={
-                      compareFull
-                        ? "Maximum 3 facilities pinned"
-                        : isPinned
-                          ? "Remove from comparison (C)"
-                          : "Pin to comparison (C)"
-                    }
-                  >
-                    {isPinned ? (
-                      <Check size={12} aria-hidden="true" />
-                    ) : (
-                      <GitCompareArrows size={12} aria-hidden="true" />
-                    )}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </aside>
-  );
+export function Filters({ initial, onApply, sites }: { initial: FilterState; onApply: (f: FilterState) => void; sites: FacilityIndexItem[] }) {
+  const [draft, setDraft] = useState(initial);
+  const update = (patch: Partial<FilterState>) => setDraft({ ...draft, ...patch });
+  return <form className="filters" onSubmit={e => { e.preventDefault(); onApply(draft); }}>
+    <label>State<select value={draft.states.join(",")} onChange={e => update({ states: e.target.value ? e.target.value.split(",") : [] })}>
+      <option value="">All states</option>
+      {draft.states.length > 1 && <option>{draft.states.join(",")}</option>}
+      {Object.entries(STATE_NAMES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+    </select></label>
+    <label>Grid region<select value={draft.isos.join(",")} onChange={e => update({ isos: e.target.value ? e.target.value.split(",") as FilterState["isos"] : [] })}>
+      <option value="">All regions</option>
+      {draft.isos.length > 1 && <option>{draft.isos.join(",")}</option>}
+      {ISO_ORDER.map(iso => <option key={iso}>{iso}</option>)}
+    </select></label>
+    <fieldset><legend>Project stage</legend>
+      {LIFECYCLE_ORDER.map(stage => <button type="button" key={stage} aria-pressed={draft.statuses.includes(stage)}
+        onClick={() => update({ statuses: draft.statuses.includes(stage) ? draft.statuses.filter(s => s !== stage) : [...draft.statuses, stage] })}>
+        {LIFECYCLE_LABELS[stage]}</button>)}
+    </fieldset>
+    <label>Minimum MW<input type="number" min="0" step="any" placeholder="Any" value={draft.minMw ?? ""}
+      onChange={e => update({minMw: e.target.value ? Number(e.target.value) : null})}/></label>
+    <label>Updated within<select value={draft.window} onChange={e => update({ window: e.target.value as FilterState["window"] })}>
+      {ACTIVITY_WINDOW_OPTIONS.map(w => <option key={w.id} value={w.id}>{w.id === "all" ? "All dates" : w.label}</option>)}
+    </select></label>
+    <label>Cooling<select value={draft.coolings.join(",")} onChange={e => update({ coolings: e.target.value ? e.target.value.split(",") as FilterState["coolings"] : [] })}>
+      <option value="">Any method</option>
+      {draft.coolings.length > 1 && <option>{draft.coolings.join(",")}</option>}
+      {COOLING_ORDER.map(c => <option key={c} value={c}>{COOLING_LABELS[c]}</option>)}
+    </select></label>
+    <label>Water figures<select value={draft.hasWater ? "yes" : draft.undisclosedWaterOnly ? "no" : ""}
+      onChange={e => update({hasWater: e.target.value === "yes", undisclosedWaterOnly: e.target.value === "no"})}>
+      <option value="">Any</option><option value="yes">Available</option><option value="no">Undisclosed</option>
+    </select></label>
+    <fieldset className="checks">
+      <label><input type="checkbox" checked={draft.hasPower} onChange={e => update({hasPower: e.target.checked})}/>Power figures available</label>
+      <label><input type="checkbox" checked={draft.contestedOnly} onChange={e => update({contestedOnly: e.target.checked})}/>Disputes or moratoriums</label>
+      <label><input type="checkbox" checked={draft.verifiedOnly} onChange={e => update({verifiedOnly: e.target.checked, proposalsOnly: false})}/>Exclude unknown stages, proposals and press figures</label>
+    </fieldset>
+    <div className="apply">
+      <button type="button" onClick={() => setDraft({ ...DEFAULT_FILTERS, q: initial.q, sort: initial.sort })}>Clear filters</button>
+      <button className="pill primary">Show {filterFacilities(sites, draft).length.toLocaleString("en-US")} sites</button>
+    </div>
+  </form>;
 }

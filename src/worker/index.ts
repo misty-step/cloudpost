@@ -4,9 +4,7 @@ import type {
   ScheduledController,
 } from "@cloudflare/workers-types";
 import type {
-  ActivityWindow,
   CampusFootprintProps,
-  CatalogTier,
   FacilitiesApiResponse,
   FacilitiesIndexApiResponse,
   FacilityDetailApiResponse,
@@ -28,13 +26,13 @@ import {
   countFootprintsByFacility,
   getFacilityRecordById,
   getFootprintsForFacility,
-  isProposalFacilityItem,
   isVerifiedFacilityItem,
   recordToIndexItem,
 } from "./dataset.ts";
 import type { DatasetBundle, Env, TelemetryFetchOptions } from "./env.ts";
 import { fetchLiveGridFeed, getGridSnapshotForIso } from "./grid.ts";
-import { isWithinActivityWindow, parseActivityWindow } from "./http.ts";
+import { filterFacilityIndex, isTruthyParam, parseActivityWindow } from "../shared/query.ts";
+export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
 import { fetchRegulatoryFeed } from "./regulatory.ts";
 import {
@@ -50,12 +48,6 @@ export interface WorkerRuntimeOptions extends TelemetryFetchOptions {
 }
 
 const VALID_PULSE_STREAMS = new Set<string>(["all", ...ALL_PULSE_STREAMS]);
-const VALID_CATALOG_TIERS = new Set<CatalogTier>([
-  "flagship",
-  "registry",
-  "provisional",
-]);
-
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -71,19 +63,6 @@ function jsonResponse(data: unknown, status = 200): Response {
       ...CORS_HEADERS,
     },
   });
-}
-
-function splitCsvParam(raw: string | null): Set<string> | null {
-  if (!raw) return null;
-  const parts = raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return parts.length > 0 ? new Set(parts) : null;
-}
-
-function isTruthyParam(raw: string | null): boolean {
-  return raw === "1" || raw === "true";
 }
 
 function escapeCsvCell(value: unknown): string {
@@ -122,6 +101,7 @@ function toFacilitiesCsv(
     "peakOrAvgWaterMgd",
     "annualWaterMgy",
     "waterEpistemic",
+    "waterProjection",
     "watershedStress",
     "usgsGaugeSiteId",
     "nwsStationId",
@@ -163,6 +143,7 @@ function toFacilitiesCsv(
       item.peakOrAvgWaterMgd,
       item.annualWaterMgy,
       item.waterEpistemic,
+      item.waterProjection,
       item.watershedStress,
       item.usgsGaugeSiteId,
       item.nwsStationId,
@@ -221,6 +202,7 @@ function toFacilitiesGeoJson(
           peakOrAvgWaterMgd: item.peakOrAvgWaterMgd,
           annualWaterMgy: item.annualWaterMgy,
           waterEpistemic: item.waterEpistemic,
+          waterProjection: item.waterProjection,
           watershedStress: item.watershedStress,
           moratoriumOrLitigationActive: item.moratoriumOrLitigationActive,
           usgsGaugeSiteId: item.usgsGaugeSiteId,
@@ -238,191 +220,6 @@ function toFacilitiesGeoJson(
       };
     }),
   };
-}
-
-function buildSearchHaystack(
-  item: FacilityIndexItem,
-  rec?: FacilityRecord,
-): string {
-  const parts: Array<string | number | undefined | null> = [
-    item.id,
-    item.name,
-    item.marketCluster,
-    item.city,
-    item.county,
-    item.state,
-    item.isoRegion,
-    item.developer,
-    item.operator,
-    item.utilityProvider,
-    ...item.sourceTags,
-  ];
-  if (rec) {
-    parts.push(
-      rec.waterAndCooling.watershedName,
-      rec.registryMetadata?.clli,
-      rec.registryMetadata?.epaRegistryId,
-      rec.registryMetadata?.airIds,
-      rec.registryMetadata?.npdesIds,
-      rec.registryMetadata?.peeringDbFacId,
-      ...rec.stakeholders.anchorTenants.map((t) => t.name),
-      ...rec.regulatory.permits.map(
-        (p) => `${p.docketOrPermitId} ${p.agency} ${p.title}`,
-      ),
-    );
-  }
-  return parts
-    .filter((v) => v !== null && v !== undefined && v !== "")
-    .join(" ")
-    .toLowerCase();
-}
-
-export function filterFacilityIndex(
-  items: FacilityIndexItem[],
-  params: URLSearchParams,
-  resolveRecord?: (id: string) => FacilityRecord | undefined,
-): { items: FacilityIndexItem[]; hasFilters: boolean; error?: string } {
-  const statusFilter = splitCsvParam(params.get("status"));
-  const tierRaw = splitCsvParam(params.get("tier"));
-  let tierFilter: Set<CatalogTier> | null = null;
-  if (tierRaw) {
-    const parsedTiers = new Set<CatalogTier>();
-    for (const raw of tierRaw) {
-      const normalized = raw.toLowerCase() as CatalogTier;
-      if (!VALID_CATALOG_TIERS.has(normalized)) {
-        return {
-          items: [],
-          hasFilters: false,
-          error: `Invalid tier "${raw}"; expected flagship, registry, or provisional`,
-        };
-      }
-      parsedTiers.add(normalized);
-    }
-    tierFilter = parsedTiers;
-  }
-
-  const verifiedOnly = isTruthyParam(params.get("verifiedOnly"));
-  const proposalsOnly = isTruthyParam(params.get("proposalsOnly"));
-  const windowRaw = params.get("window");
-  let activityWindow: ActivityWindow | null = null;
-  if (windowRaw !== null && windowRaw.trim() !== "") {
-    const parsedWindow = parseActivityWindow(windowRaw);
-    if (!parsedWindow) {
-      return {
-        items: [],
-        hasFilters: false,
-        error: `Invalid window "${windowRaw}"; expected 24h, 7d, 30d, 90d, or all`,
-      };
-    }
-    activityWindow = parsedWindow;
-  }
-
-  const isoFilter = splitCsvParam(params.get("iso"));
-  const stateRaw = splitCsvParam(params.get("state"));
-  const stateFilter = stateRaw
-    ? new Set(Array.from(stateRaw).map((s) => s.toUpperCase()))
-    : null;
-  const coolingFilter = splitCsvParam(params.get("cooling"));
-  const contestedOnly = isTruthyParam(params.get("contested"));
-  const undisclosedWaterOnly = isTruthyParam(params.get("undisclosedWater"));
-  const q = params.get("q")?.trim().toLowerCase() ?? "";
-
-  const minMwRaw = params.get("minMw");
-  let minMw: number | null = null;
-  if (minMwRaw !== null && minMwRaw.trim() !== "") {
-    const parsed = Number(minMwRaw);
-    if (!Number.isFinite(parsed) || parsed < 0) {
-      return {
-        items: [],
-        hasFilters: false,
-        error: `Invalid minMw "${minMwRaw}"`,
-      };
-    }
-    minMw = parsed;
-  }
-
-  const bboxRaw = params.get("bbox");
-  let bbox: [number, number, number, number] | null = null;
-  if (bboxRaw !== null && bboxRaw.trim() !== "") {
-    const nums = bboxRaw.split(",").map((part) => Number(part.trim()));
-    if (nums.length !== 4 || nums.some((n) => !Number.isFinite(n))) {
-      return {
-        items: [],
-        hasFilters: false,
-        error: `Invalid bbox "${bboxRaw}"; expected minLon,minLat,maxLon,maxLat`,
-      };
-    }
-    bbox = [nums[0], nums[1], nums[2], nums[3]];
-  }
-
-  const hasFilters = Boolean(
-    statusFilter ||
-      tierFilter ||
-      verifiedOnly ||
-      proposalsOnly ||
-      (activityWindow && activityWindow !== "all") ||
-      isoFilter ||
-      stateFilter ||
-      coolingFilter ||
-      contestedOnly ||
-      undisclosedWaterOnly ||
-      minMw !== null ||
-      bbox ||
-      q,
-  );
-
-  const nowMs = Date.now();
-  const filtered = items.filter((item) => {
-    if (statusFilter && !statusFilter.has(item.lifecycleStatus)) return false;
-    if (tierFilter && !tierFilter.has(item.catalogTier)) return false;
-    if (verifiedOnly && !isVerifiedFacilityItem(item)) return false;
-    if (proposalsOnly && !isProposalFacilityItem(item)) return false;
-    if (activityWindow && activityWindow !== "all") {
-      if (!isWithinActivityWindow(item.lastUpdated || item.lastVerified, activityWindow, nowMs)) {
-        return false;
-      }
-    }
-    if (isoFilter && !isoFilter.has(item.isoRegion)) return false;
-    if (stateFilter && !stateFilter.has(item.state.toUpperCase())) return false;
-    if (coolingFilter && !coolingFilter.has(item.coolingArchitecture)) return false;
-    if (
-      contestedOnly &&
-      item.lifecycleStatus !== "contested" &&
-      item.lifecycleStatus !== "moratorium" &&
-      !item.moratoriumOrLitigationActive
-    ) {
-      return false;
-    }
-    if (
-      undisclosedWaterOnly &&
-      item.waterEpistemic !== "undisclosed" &&
-      (item.peakOrAvgWaterMgd !== null || item.annualWaterMgy !== null)
-    ) {
-      return false;
-    }
-    if (minMw !== null) {
-      const mw = item.totalPlannedMw ?? item.operationalMw ?? 0;
-      if (mw < minMw) return false;
-    }
-    if (bbox) {
-      const [lon, lat] = item.coordinates;
-      const [minLon, minLat, maxLon, maxLat] = bbox;
-      const lonMatch =
-        minLon <= maxLon
-          ? lon >= minLon && lon <= maxLon
-          : lon >= minLon || lon <= maxLon;
-      if (!lonMatch || lat < minLat || lat > maxLat) {
-        return false;
-      }
-    }
-    if (q) {
-      const rec = resolveRecord?.(item.id);
-      if (!buildSearchHaystack(item, rec).includes(q)) return false;
-    }
-    return true;
-  });
-
-  return { items: filtered, hasFilters };
 }
 
 export function filterFacilities(
@@ -529,9 +326,10 @@ export async function handleRequest(
     const summary = ctx.baseSummary;
     return jsonResponse({
       status: "ok",
-      service: "undercurrent",
+      service: "cloudpost",
       environment: env.ENVIRONMENT ?? "production",
-      release: env.RELEASE ?? "2.0.0",
+      release: env.RELEASE ?? "3.0.0",
+      censusGeneratedAt: summary.censusGeneratedAt,
       facilityCount: summary.totalFacilities,
       statesCovered: summary.statesCovered,
       verifiedOperationalMwTotal: summary.verifiedOperationalMwTotal,
@@ -560,7 +358,7 @@ export async function handleRequest(
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="undercurrent-campuses.csv"',
+          "Content-Disposition": 'attachment; filename="cloudpost-campuses.csv"',
           "Cache-Control": "no-store",
           ...CORS_HEADERS,
         },
@@ -573,7 +371,7 @@ export async function handleRequest(
           status: 200,
           headers: {
             "Content-Type": "application/geo+json; charset=utf-8",
-            "Content-Disposition": 'attachment; filename="undercurrent-campuses.geojson"',
+            "Content-Disposition": 'attachment; filename="cloudpost-campuses.geojson"',
             "Cache-Control": "no-store",
             ...CORS_HEADERS,
           },
@@ -767,10 +565,14 @@ export async function runScheduledIngest(
     ? Object.values(telemetrySummary.gauges).filter((g) => g.status === "live").length
     : 0;
 
+  const stationCount = Object.keys(telemetrySummary?.stations ?? {}).length;
+  const gaugeCount = Object.keys(telemetrySummary?.gauges ?? {}).length;
+  const allCurrent = stationCount > 0 && gaugeCount > 0 &&
+    stationsLive === stationCount && gaugesLive === gaugeCount;
   const overallStatus =
-    gridFeed?.status === "live" && pulseFeed?.status === "live"
+    allCurrent && gridFeed?.status === "live" && pulseFeed?.status === "live"
       ? "live"
-      : gridRegionsLive > 0 || (pulseFeed?.items.length ?? 0) > 0 || stationsLive > 0
+      : gridRegionsLive > 0 || (pulseFeed?.items.length ?? 0) > 0 || stationsLive > 0 || gaugesLive > 0
         ? "partial"
         : "degraded";
 
@@ -780,13 +582,9 @@ export async function runScheduledIngest(
     pulseStatus: pulseFeed?.status ?? "degraded",
     pulseItemsCount: pulseFeed?.items.length ?? 0,
     pulseStreamStatus: pulseFeed?.streamStatus ?? null,
-    telemetryStationsCount: telemetrySummary
-      ? Object.keys(telemetrySummary.stations).length
-      : 0,
+    telemetryStationsCount: stationCount,
     telemetryStationsLive: stationsLive,
-    telemetryGaugesCount: telemetrySummary
-      ? Object.keys(telemetrySummary.gauges).length
-      : 0,
+    telemetryGaugesCount: gaugeCount,
     telemetryGaugesLive: gaugesLive,
   };
 

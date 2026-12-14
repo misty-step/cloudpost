@@ -13,6 +13,7 @@ import type {
  */
 export function isVerifiedFacilityItem(item: FacilityIndexItem): boolean {
   return (
+    item.lifecycleStatus !== "unknown" &&
     item.catalogTier !== "provisional" &&
     item.lifecycleStatus !== "proposed" &&
     item.operationalMwEpistemic !== "reported" &&
@@ -28,45 +29,19 @@ export function isProposalFacilityItem(item: FacilityIndexItem): boolean {
   return item.catalogTier === "provisional" || item.lifecycleStatus === "proposed";
 }
 
-/**
- * Splits a campus's capacity into strictly verified operational MW, verified
- * planned MW, and reported/proposed MW so hybrid campuses (e.g. verified
- * operational MW paired with a press-reported expansion) never cross-contaminate.
- */
-export function classifyFacilityMwSplit(item: FacilityIndexItem): {
-  verifiedOperationalMw: number;
-  verifiedPlannedMw: number;
-  reportedOrProposedMw: number;
-} {
-  let verifiedOperationalMw = 0;
-  let verifiedPlannedMw = 0;
-  let reportedOrProposedMw = 0;
-
-  const isSpeculativeStatus = isProposalFacilityItem(item);
-
-  if (
-    typeof item.operationalMw === "number" &&
-    Number.isFinite(item.operationalMw)
-  ) {
-    if (!isSpeculativeStatus && item.operationalMwEpistemic !== "reported") {
-      verifiedOperationalMw += item.operationalMw;
-    } else if (item.totalPlannedMw === null) {
-      reportedOrProposedMw += item.operationalMw;
-    }
-  }
-
-  if (
-    typeof item.totalPlannedMw === "number" &&
-    Number.isFinite(item.totalPlannedMw)
-  ) {
-    if (isSpeculativeStatus || item.totalPlannedMwEpistemic === "reported") {
-      reportedOrProposedMw += item.totalPlannedMw;
-    } else {
-      verifiedPlannedMw += item.totalPlannedMw;
-    }
-  }
-
-  return { verifiedOperationalMw, verifiedPlannedMw, reportedOrProposedMw };
+// Full build-out can include operating power. Only use a reported operating
+// value for the pipeline when no build-out value has been published.
+export function classifyFacilityMwSplit(item: FacilityIndexItem) {
+  const proposal = isProposalFacilityItem(item);
+  const operating = Number.isFinite(item.operationalMw) ? item.operationalMw : null;
+  const planned = Number.isFinite(item.totalPlannedMw) ? item.totalPlannedMw : null;
+  const speculativeOperating = proposal || item.operationalMwEpistemic === "reported";
+  const speculativePlan = proposal || item.totalPlannedMwEpistemic === "reported";
+  return {
+    verifiedOperationalMw: speculativeOperating ? null : operating,
+    verifiedPlannedMw: speculativePlan ? null : planned,
+    reportedOrProposedMw: planned === null && speculativeOperating ? operating : speculativePlan ? planned : null,
+  };
 }
 
 /**
@@ -106,9 +81,9 @@ export function computeFleetSummary(
     byStatus[item.lifecycleStatus] = (byStatus[item.lifecycleStatus] ?? 0) + 1;
 
     const split = classifyFacilityMwSplit(item);
-    verifiedOperationalMwTotal += split.verifiedOperationalMw;
-    verifiedPlannedMwTotal += split.verifiedPlannedMw;
-    reportedOrProposedMwTotal += split.reportedOrProposedMw;
+    if (split.verifiedOperationalMw !== null) verifiedOperationalMwTotal += split.verifiedOperationalMw;
+    if (split.verifiedPlannedMw !== null) verifiedPlannedMwTotal += split.verifiedPlannedMw;
+    if (split.reportedOrProposedMw !== null) reportedOrProposedMwTotal += split.reportedOrProposedMw;
 
     if (
       item.waterEpistemic !== "undisclosed" &&

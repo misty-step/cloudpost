@@ -8,7 +8,8 @@ import type {
   PulseStream,
 } from "../shared/types.ts";
 import { isSafeHttpUrl } from "../shared/validate.ts";
-import { ALL_INDEX_ITEMS } from "./dataset.ts";
+import { ALL_INDEX_ITEMS, getFacilityRecordById } from "./dataset.ts";
+import { STATE_NAMES } from "../shared/query.ts";
 import type { Env, TelemetryFetchOptions } from "./env.ts";
 import { ALL_ISO_REGIONS } from "./grid.ts";
 import {
@@ -22,7 +23,7 @@ import {
 } from "./http.ts";
 import { fetchRegulatoryFeed, stripHtmlTags } from "./regulatory.ts";
 
-const PULSE_CACHE_KEY = "https://undercurrent-cache.internal/v2/pulse/live";
+const PULSE_CACHE_KEY = "https://cloudpost-cache.internal/v2/pulse/live";
 const PULSE_CACHE_TTL_SECONDS = 1800; // 30 minutes
 const PULSE_SLA_MS = 24 * 60 * 60 * 1000;
 const PULSE_FRESH_D1_MS = 30 * 60 * 1000;
@@ -33,28 +34,10 @@ export const ALL_PULSE_STREAMS: PulseStream[] = [
   "peeringdb",
 ];
 
-const US_STATE_CODES = new Set([
-  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
-  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
-  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
-  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
-  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
-  "DC",
-]);
-
-const STATE_NAME_TO_CODE: Record<string, string> = {
-  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA",
-  colorado: "CO", connecticut: "CT", delaware: "DE", florida: "FL", georgia: "GA",
-  hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
-  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
-  massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS", missouri: "MO",
-  montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH", "new jersey": "NJ",
-  "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND",
-  ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA", "rhode island": "RI",
-  "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX",
-  utah: "UT", vermont: "VT", virginia: "VA", washington: "WA", "west virginia": "WV",
-  wisconsin: "WI", wyoming: "WY", "district of columbia": "DC",
-};
+const US_STATE_CODES = new Set(Object.keys(STATE_NAMES));
+const STATE_NAME_TO_CODE = Object.fromEntries(
+  Object.entries(STATE_NAMES).map(([code, name]) => [name.toLowerCase(), code]),
+);
 
 const STATE_TO_DEFAULT_ISO: Partial<Record<string, IsoRegion>> = {
   TX: "ERCOT", CA: "CAISO", NY: "NYISO",
@@ -78,10 +61,6 @@ interface CachedPulseBundle {
   items: LivePulseSignal[];
   error?: string;
 }
-
-const STATE_CODE_TO_NAME: Record<string, string> = Object.fromEntries(
-  Object.entries(STATE_NAME_TO_CODE).map(([name, code]) => [code, name]),
-);
 
 const GENERIC_FACILITY_NAME_RE =
   /^(data\s*cent(er|re)s?|colocation|telecom|server\s*farm|carrier\s*hotel|facility|building|campus)(\s+\d+|\s*\(\d+\))?$/i;
@@ -201,7 +180,7 @@ function inferMetadataFromText(
       continue;
     }
 
-    const stateName = STATE_CODE_TO_NAME[stateCode];
+    const stateName = STATE_NAMES[stateCode];
     const hasState =
       stateSet.has(stateCode) ||
       new RegExp(`\\b${escapeRegex(stateCode)}\\b`).test(text) ||
@@ -418,7 +397,6 @@ interface PeeringDbFacResponse {
 
 async function fetchPeeringDbSignals(
   opts: TelemetryFetchOptions,
-  facilities: Array<FacilityIndexItem | FacilityRecord>,
 ): Promise<{ ok: boolean; items: LivePulseSignal[]; error?: string }> {
   const url =
     "https://www.peeringdb.com/api/fac?country=US&fields=id,name,org_name,city,state,updated,net_count,ix_count";
@@ -468,11 +446,8 @@ async function fetchPeeringDbSignals(
       const ixCount = typeof row.ix_count === "number" ? row.ix_count : 0;
       const locationLabel = [city, state].filter(Boolean).join(", ");
       const summary = `${orgName} colocation registry record${locationLabel ? ` in ${locationLabel}` : ""}: ${netCount} interconnected networks, ${ixCount} IXPs.`;
-      const meta = inferMetadataFromText(
-        `${name} ${orgName} ${locationLabel}`,
-        state ? [state] : [],
-        facilities,
-      );
+      const code = STATE_NAME_TO_CODE[state.toLowerCase()] ?? state;
+      const region = STATE_TO_DEFAULT_ISO[code];
 
       items.push({
         id: `pdb:${row.id}`,
@@ -483,9 +458,9 @@ async function fetchPeeringDbSignals(
         summary,
         url: facUrl,
         pdfUrl: null,
-        isoRegions: meta.isoRegions,
-        states: meta.states,
-        matchedFacilityIds: meta.matchedFacilityIds,
+        isoRegions: region ? [region] : [],
+        states: US_STATE_CODES.has(code) ? [code] : [],
+        matchedFacilityIds: [],
         epistemic: "disclosed",
         peeringDbFacId: row.id,
       });
@@ -686,6 +661,7 @@ function filterPulseBundle(
   bundle: CachedPulseBundle,
   streamFilter: PulseStream | "all",
   window: ActivityWindow,
+  facilities: Array<FacilityRecord | FacilityIndexItem>,
 ): LivePulseFeed {
   const filteredItems = bundle.items
     .filter((item) => {
@@ -693,6 +669,23 @@ function filterPulseBundle(
       return isWithinActivityWindow(item.publishedAt, window);
     })
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  // Derive the links from the current catalog even for old cache and D1 rows.
+  // An operator can own multiple buildings in one city.
+  if (filteredItems.some(item => item.stream === "peeringdb")) {
+    const byRegistry = new Map<number, string[]>();
+    for (const site of facilities) {
+      const record = "stakeholders" in site ? site : getFacilityRecordById(site.id);
+      const id = record?.registryMetadata?.peeringDbFacId ??
+        Number(/^peeringdb-(\d+)-/.exec(site.id)?.[1]);
+      if (Number.isInteger(id)) byRegistry.set(id, [...(byRegistry.get(id) ?? []), site.id]);
+    }
+    for (const item of filteredItems) {
+      if (item.stream === "peeringdb") {
+        item.matchedFacilityIds = item.peeringDbFacId ? byRegistry.get(item.peeringDbFacId) ?? [] : [];
+      }
+    }
+  }
 
   const statuses = Object.values(bundle.streamStatus);
   const allLive = statuses.every((s) => s === "live");
@@ -726,7 +719,7 @@ export async function fetchLivePulseFeed(
     if (cached) {
       const ageMs = Date.now() - Date.parse(cached.fetchedAt);
       if (Number.isFinite(ageMs) && ageMs <= PULSE_SLA_MS) {
-        return filterPulseBundle(cached, streamFilter, window);
+        return filterPulseBundle(cached, streamFilter, window, facilities);
       }
       return filterPulseBundle(
         {
@@ -740,6 +733,7 @@ export async function fetchLivePulseFeed(
         },
         streamFilter,
         window,
+        facilities,
       );
     }
 
@@ -770,6 +764,7 @@ export async function fetchLivePulseFeed(
           },
           streamFilter,
           window,
+          facilities,
         );
       }
     }
@@ -778,7 +773,7 @@ export async function fetchLivePulseFeed(
   const [frRes, secRes, pdbRes] = await Promise.all([
     fetchFederalRegisterSignals(opts, facilities),
     fetchSecEdgarSignals(opts, facilities),
-    fetchPeeringDbSignals(opts, facilities),
+    fetchPeeringDbSignals(opts),
   ]);
 
   const nowIso = new Date().toISOString();
@@ -844,5 +839,5 @@ export async function fetchLivePulseFeed(
     await writeCachedJson(PULSE_CACHE_KEY, bundle, PULSE_CACHE_TTL_SECONDS);
   }
 
-  return filterPulseBundle(bundle, streamFilter, window);
+  return filterPulseBundle(bundle, streamFilter, window, facilities);
 }

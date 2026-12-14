@@ -1,0 +1,93 @@
+.atlas-map,
+.atlas-surface {
+  position: absolute;
+  inset: 0;
+}
+.atlas-map {
+  container-type: size;
+  background-color: color-mix(in srgb, var(--mb-canvas), var(--mb-ink) 6%);
+  background-image: radial-gradient(color-mix(in srgb, var(--mb-ink) 9%, transparent) 0.6px, transparent 0.95px);
+  background-size: 6px 6px;
+}
+.atlas-credits {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 10px 14px;
+  width: max-content;
+  background: var(--mb-surface);
+  color: var(--mb-ink);
+  border: var(--mb-hairline);
+  border-radius: 12px;
+  font: 13px/1.7 var(--mb-sans);
+}
+.atlas-nav, .atlas-nearby {
+  display: flex;
+  position: absolute;
+  background: var(--mb-surface);
+  border: var(--mb-hairline);
+  border-radius: 100px;
+  padding: 2px;
+  bottom: 18px;
+  right: 18px;
+}
+.atlas-nav button, .atlas-nearby button {
+  color: var(--mb-ink);
+  font: 500 12px var(--mb-mono);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 100px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.atlas-nav button[hidden] { display: none }
+.atlas-nav button:hover, .atlas-nearby button:hover {
+  background: var(--mb-canvas);
+  color: var(--mb-accent-text);
+}
+.atlas-nearby {
+  z-index: 2;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(290px, 80%);
+  max-height: 65%;
+  overflow: auto;
+  flex-direction: column;
+  border-radius: var(--mb-card-radius);
+  box-shadow: 0 4px 20px #0002;
+}
+.atlas-nearby button {
+  font: 500 14px/1.35 var(--mb-sans);
+  padding: 10px;
+  flex-shrink: 0;
+}
+.atlas-unavailable { display: grid; place-items: center }
+.atlas-notice {
+  position: absolute;
+  pointer-events: none;
+  margin: 0;
+  top: 65px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  background: var(--mb-surface);
+  color: var(--mb-ink);
+  font: 500 13px var(--mb-sans);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+.site-tip { pointer-events: none }
+.site-tip .maplibregl-popup-content {
+  background: var(--mb-ink);
+  color: var(--mb-surface);
+  font: 500 13px/1.4 var(--mb-sans);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.site-tip .maplibregl-popup-tip { display: none }
+@container (width < 620px) {
+  .atlas-nav button:nth-child(-n + 2) { display: none }
+  .atlas-nav { bottom: 10px; right: 10px }
+}

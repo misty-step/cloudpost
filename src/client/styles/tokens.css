@@ -1,377 +1,125 @@
-/*
- * Undercurrent design tokens. The only place colors, type, radii, spacing,
- * layout sizes and z-index are defined. DESIGN.md mirrors this file 1:1
- * (`./scripts/check doctor` enforces it).
- *
- * Two hues carry the product: amber is electric power, cyan is water.
- * Everything else is neutral or a semantic status.
- */
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('./fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('./fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* These roles follow the system before JS runs, except for a head-bootstrapped
+   explicit preference. There is deliberately no palette transition on the root. */
 :root {
-  /* Typography */
-  --font-display: "Archivo", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, "Liberation Mono", monospace;
+  color-scheme: light dark;
+  --mb-canvas: light-dark(#ECE7DB, #0E1115);
+  --mb-surface: light-dark(#F3EFE5, #13171C);
+  --mb-ink: light-dark(#1B1A16, #ECE8DE);
+  --mb-muted: light-dark(#5E5A4F, #9AA2AB);
+  --mb-line: light-dark(#1B1A1626, #ECE8DE1F);
+  --mb-accent: light-dark(#D23F1E, #E85B3A);
+  /* The accent for small text: 4.5:1 on paper and slate. --mb-accent is for marks, rules and large type. */
+  --mb-accent-text: light-dark(#BB381B, #E85B3A);
+  --mb-accent-secondary: light-dark(#D23F1E, #7EA2FF);
+  --mb-cta-bg: light-dark(#1B1A16, #ECE8DE);
+  --mb-cta-fg: light-dark(#F3EFE5, #0E1115);
 
-  --text-2xs: 10px;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 26px;
+  --mb-display: 'Instrument Serif', serif;
+  --mb-sans: 'IBM Plex Sans', sans-serif;
+  --mb-mono: 'IBM Plex Mono', monospace;
+  --mb-display-weight: 400;
+  --mb-display-leading: 0.96;
+  --mb-display-tracking: -0.015em;
+  --mb-body-weight: 400;
+  --mb-body-leading: 1.55;
+  --mb-mono-weight: 400;
+  --mb-mono-leading: 1.45;
+  --mb-figures: tabular-nums;
+  --mb-type-scale: 1;
+  /* Per-role size and tracking on top of the overall scale. */
+  --mb-display-scale: 1;
+  --mb-body-scale: 1;
+  --mb-meta-scale: 1;
+  --mb-body-tracking: 0em;
+  --mb-meta-tracking: 0em;
 
-  --leading-tight: 1.2;
-  --leading-snug: 1.35;
-  --leading-normal: 1.5;
+  --mb-space-1: 4px;
+  --mb-space-2: 8px;
+  --mb-space-3: 12px;
+  --mb-space-4: 16px;
+  --mb-space-5: 20px;
+  --mb-space-6: 24px;
+  --mb-space-8: 32px;
+  --mb-space-12: 48px;
+  --mb-gutter: clamp(var(--mb-space-5), 3.4vw, var(--mb-space-12));
+  --mb-card-radius: 16px;
+  --mb-drawer-radius: 20px;
+  --mb-pill-radius: 9999px;
+  --mb-measure: 68ch;
+  --mb-pad: 20px;
+  --mb-row: 44px;
+  --mb-stroke: 1px;
+  --mb-hairline: var(--mb-stroke) solid var(--mb-line);
+  --mb-shadow: none;
+  --mb-tap: 44px;
+  --mb-press-scale: 0.97;
+  --mb-field-intensity: 0.8;
+  --mb-field-cell: 12px;
+  --mb-field-dot: 0.7;
 
-  /* Radii */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
-  --radius-2xl: 26px;
-  --radius-full: 999px;
-
-  /* Spacing */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-
-  /* Layout */
-  --capsule-height: 48px;
-  --dock-height: 40px;
-  --sheet-inset: 12px;
-  --rail-width: 348px;
-  --drawer-width: 432px;
-
-  /* Motion */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 120ms;
-  --duration-base: 180ms;
-  --duration-slow: 280ms;
-
-  /* Z-index */
-  --z-map: 0;
-  --z-hud: 10;
-  --z-controls: 20;
-  --z-rail: 30;
-  --z-drawer: 40;
-  --z-topbar: 50;
-  --z-popover: 60;
-  --z-modal: 70;
-  --z-tooltip: 80;
-
-  /* Light theme: chart paper & optical glass */
-  --bg-canvas: #e6e9ed;
-  --bg-surface: #f5f6f8;
-  --bg-surface-elevated: #ffffff;
-  --bg-surface-glass: rgba(248, 250, 252, 0.86);
-  --bg-surface-hover: #ebeef2;
-  --bg-surface-active: #dfe4ea;
-  --bg-inset: #eceef2;
-
-  /* Liquid Glass surfaces */
-  --glass-bg: rgba(250, 251, 253, 0.72);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.84);
-  --glass-bg-hover: rgba(255, 255, 255, 0.9);
-  --glass-bg-active: rgba(255, 255, 255, 0.96);
-  --glass-border: rgba(16, 24, 40, 0.14);
-  --glass-specular: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 10px 30px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.08);
-  --glass-shadow-hover: 0 14px 36px rgba(16, 24, 40, 0.18), 0 3px 10px rgba(16, 24, 40, 0.1);
-  --glass-thumb-bg: rgba(255, 255, 255, 0.92);
-  --glass-thumb-border: rgba(16, 24, 40, 0.14);
-  --glass-blur: 22px;
-  --glass-saturate: 185%;
-
-  --border-subtle: rgba(16, 24, 40, 0.1);
-  --border-default: rgba(16, 24, 40, 0.2);
-  --border-strong: rgba(16, 24, 40, 0.52);
-  --border-focus: #a85d00;
-
-  --text-primary: #0d1420;
-  --text-secondary: #333d4b;
-  --text-muted: #5a6675;
-  --text-inverse: #ffffff;
-
-  --accent-primary: #a85d00;
-  --accent-primary-hover: #8a4b00;
-  --accent-primary-muted: rgba(168, 93, 0, 0.12);
-  --accent-primary-text: #8f4e00;
-
-  /* The two currents */
-  --power: #8f4e00;
-  --water: #0b6a94;
-
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08);
-  --shadow-md: 0 4px 14px rgba(16, 24, 40, 0.12), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 18px 44px rgba(16, 24, 40, 0.2), 0 4px 12px rgba(16, 24, 40, 0.1);
-
-  /* Map HUD: always dark so it reads over paper, dark vector and imagery */
-  --hud-bg: rgba(8, 12, 17, 0.9);
-  --hud-border: rgba(160, 188, 220, 0.26);
-  --hud-text: #e9eef5;
-  --hud-text-muted: #a9b6c6;
-  --hud-power: #ffb020;
-  --hud-water: #38c8ff;
-  --hud-ok: #3ddc97;
-  --hud-proposed: #b79cff;
-  --hud-warn: #ff8a3d;
-  --hud-crit: #ff5a5f;
-
-  /* Lifecycle status */
-  --status-operational: #07663f;
-  --status-operational-bg: rgba(7, 102, 63, 0.1);
-  --status-operational-border: rgba(7, 102, 63, 0.36);
-
-  --status-expanding: #07655d;
-  --status-expanding-bg: rgba(7, 101, 93, 0.1);
-  --status-expanding-border: rgba(7, 101, 93, 0.36);
-
-  --status-under-construction: #1d5fc4;
-  --status-under-construction-bg: rgba(29, 95, 196, 0.1);
-  --status-under-construction-border: rgba(29, 95, 196, 0.36);
-
-  --status-permitted: #4347c9;
-  --status-permitted-bg: rgba(67, 71, 201, 0.1);
-  --status-permitted-border: rgba(67, 71, 201, 0.36);
-
-  --status-proposed: #6b4fc0;
-  --status-proposed-bg: rgba(107, 79, 192, 0.1);
-  --status-proposed-border: rgba(107, 79, 192, 0.36);
-
-  --status-contested: #9c3f0e;
-  --status-contested-bg: rgba(156, 63, 14, 0.11);
-  --status-contested-border: rgba(156, 63, 14, 0.42);
-
-  --status-moratorium: #c02626;
-  --status-moratorium-bg: rgba(192, 38, 38, 0.11);
-  --status-moratorium-border: rgba(192, 38, 38, 0.42);
-
-  /* Epistemic provenance */
-  --epistemic-measured: #07663f;
-  --epistemic-measured-bg: rgba(7, 102, 63, 0.1);
-  --epistemic-permitted: #1d5fc4;
-  --epistemic-permitted-bg: rgba(29, 95, 196, 0.1);
-  --epistemic-filed: #4347c9;
-  --epistemic-filed-bg: rgba(67, 71, 201, 0.1);
-  --epistemic-disclosed: #07655d;
-  --epistemic-disclosed-bg: rgba(7, 101, 93, 0.1);
-  --epistemic-estimated: #7a5c00;
-  --epistemic-estimated-bg: rgba(122, 92, 0, 0.12);
-  --epistemic-reported: #9c3f0e;
-  --epistemic-reported-bg: rgba(156, 63, 14, 0.11);
-  --epistemic-reported-border: rgba(156, 63, 14, 0.42);
-  --epistemic-undisclosed: #c02626;
-  --epistemic-undisclosed-bg: rgba(192, 38, 38, 0.11);
-
-  /* Live thermal regime */
-  --thermal-free: #07663f;
-  --thermal-free-bg: rgba(7, 102, 63, 0.1);
-  --thermal-adiabatic: #7a5c00;
-  --thermal-adiabatic-bg: rgba(122, 92, 0, 0.12);
-  --thermal-peak: #c02626;
-  --thermal-peak-bg: rgba(192, 38, 38, 0.11);
-  --thermal-unavailable: #5a6675;
-  --thermal-unavailable-bg: rgba(90, 102, 117, 0.12);
-
-  /* Watershed baseline stress */
-  --stress-low: #07663f;
-  --stress-low-medium: #07655d;
-  --stress-medium-high: #7a5c00;
-  --stress-high: #9c3f0e;
-  --stress-extremely-high: #c02626;
-
-  /* Grid interconnection */
-  --grid-energized: #07663f;
-  --grid-phased: #07655d;
-  --grid-queue: #1d5fc4;
-  --grid-contested: #c02626;
-  --grid-upgrade: #7a5c00;
-
-  /* Parcel footprint zones */
-  --zone-boundary: #a85d00;
-  --zone-operational: #07663f;
-  --zone-expansion: #6b4fc0;
-  --zone-substation: #7a5c00;
-  --zone-cooling: #0b6a94;
-
-  /* Catalog tier */
-  --tier-flagship: #8f4e00;
-  --tier-registry: #333d4b;
-  --tier-provisional: #6b4fc0;
-
-  /* Fuel mix */
-  --fuel-nuclear: #6b4fc0;
-  --fuel-gas: #9c3f0e;
-  --fuel-coal: #4a5563;
-  --fuel-wind: #07663f;
-  --fuel-solar: #8a6a00;
-  --fuel-hydro: #0b6a94;
-
-  /* Semantic hazard stripes */
-  --hazard-stripe-amber: repeating-linear-gradient(
-    -45deg,
-    rgba(156, 63, 14, 0.13) 0 6px,
-    rgba(156, 63, 14, 0.03) 6px 12px
-  );
-  --hazard-stripe-crimson: repeating-linear-gradient(
-    -45deg,
-    rgba(192, 38, 38, 0.13) 0 6px,
-    rgba(192, 38, 38, 0.03) 6px 12px
-  );
-  /* Hatch that marks reported, unverified capacity wherever it is drawn */
-  --hatch-reported: repeating-linear-gradient(
-    -45deg,
-    var(--status-proposed) 0 2px,
-    transparent 2px 5px
-  );
+  --mb-tint-time: 120ms;
+  --mb-press-time: 160ms;
+  --mb-lift-time: 220ms;
+  --mb-drawer-time: 280ms;
+  --mb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mb-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --mb-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
-
-/* Dark theme: deepwater & obsidian optical glass */
-:root[data-resolved-theme="dark"] {
-  --bg-canvas: #05080c;
-  --bg-surface: #0a0f15;
-  --bg-surface-elevated: #101721;
-  --bg-surface-glass: rgba(9, 14, 21, 0.84);
-  --bg-surface-hover: #162030;
-  --bg-surface-active: #1c2a3d;
-  --bg-inset: #070b10;
-
-  --glass-bg: rgba(11, 17, 25, 0.68);
-  --glass-bg-elevated: rgba(15, 23, 34, 0.82);
-  --glass-bg-hover: rgba(24, 35, 50, 0.82);
-  --glass-bg-active: rgba(31, 45, 64, 0.92);
-  --glass-border: rgba(200, 222, 246, 0.16);
-  --glass-specular: rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.38);
-  --glass-shadow-hover: 0 20px 46px rgba(0, 0, 0, 0.66), 0 4px 12px rgba(0, 0, 0, 0.44);
-  --glass-thumb-bg: rgba(255, 255, 255, 0.12);
-  --glass-thumb-border: rgba(220, 236, 255, 0.24);
-
-  --border-subtle: rgba(160, 188, 220, 0.1);
-  --border-default: rgba(160, 188, 220, 0.18);
-  --border-strong: rgba(160, 188, 220, 0.52);
-  --border-focus: #ffb020;
-
-  --text-primary: #e9eef5;
-  --text-secondary: #b4c0cf;
-  --text-muted: #8492a5;
-  --text-inverse: #05080c;
-
-  --accent-primary: #ffb020;
-  --accent-primary-hover: #ffc247;
-  --accent-primary-muted: rgba(255, 176, 32, 0.14);
-  --accent-primary-text: #ffbe45;
-
-  --power: #ffb020;
-  --water: #38c8ff;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(160, 188, 220, 0.08);
-
-  --status-operational: #3ddc97;
-  --status-operational-bg: rgba(61, 220, 151, 0.12);
-  --status-operational-border: rgba(61, 220, 151, 0.36);
-
-  --status-expanding: #2dd4bf;
-  --status-expanding-bg: rgba(45, 212, 191, 0.12);
-  --status-expanding-border: rgba(45, 212, 191, 0.36);
-
-  --status-under-construction: #6cb2ff;
-  --status-under-construction-bg: rgba(108, 178, 255, 0.13);
-  --status-under-construction-border: rgba(108, 178, 255, 0.38);
-
-  --status-permitted: #8f9bff;
-  --status-permitted-bg: rgba(143, 155, 255, 0.14);
-  --status-permitted-border: rgba(143, 155, 255, 0.4);
-
-  --status-proposed: #b79cff;
-  --status-proposed-bg: rgba(183, 156, 255, 0.14);
-  --status-proposed-border: rgba(183, 156, 255, 0.4);
-
-  --status-contested: #ff8a3d;
-  --status-contested-bg: rgba(255, 138, 61, 0.14);
-  --status-contested-border: rgba(255, 138, 61, 0.46);
-
-  --status-moratorium: #ff5a5f;
-  --status-moratorium-bg: rgba(255, 90, 95, 0.14);
-  --status-moratorium-border: rgba(255, 90, 95, 0.46);
-
-  --epistemic-measured: #3ddc97;
-  --epistemic-measured-bg: rgba(61, 220, 151, 0.12);
-  --epistemic-permitted: #6cb2ff;
-  --epistemic-permitted-bg: rgba(108, 178, 255, 0.13);
-  --epistemic-filed: #8f9bff;
-  --epistemic-filed-bg: rgba(143, 155, 255, 0.14);
-  --epistemic-disclosed: #2dd4bf;
-  --epistemic-disclosed-bg: rgba(45, 212, 191, 0.12);
-  --epistemic-estimated: #e6c84a;
-  --epistemic-estimated-bg: rgba(230, 200, 74, 0.13);
-  --epistemic-reported: #ff8a3d;
-  --epistemic-reported-bg: rgba(255, 138, 61, 0.14);
-  --epistemic-reported-border: rgba(255, 138, 61, 0.46);
-  --epistemic-undisclosed: #ff5a5f;
-  --epistemic-undisclosed-bg: rgba(255, 90, 95, 0.14);
-
-  --thermal-free: #3ddc97;
-  --thermal-free-bg: rgba(61, 220, 151, 0.12);
-  --thermal-adiabatic: #e6c84a;
-  --thermal-adiabatic-bg: rgba(230, 200, 74, 0.13);
-  --thermal-peak: #ff5a5f;
-  --thermal-peak-bg: rgba(255, 90, 95, 0.14);
-  --thermal-unavailable: #8492a5;
-  --thermal-unavailable-bg: rgba(132, 146, 165, 0.14);
-
-  --stress-low: #3ddc97;
-  --stress-low-medium: #2dd4bf;
-  --stress-medium-high: #e6c84a;
-  --stress-high: #ff8a3d;
-  --stress-extremely-high: #ff5a5f;
-
-  --grid-energized: #3ddc97;
-  --grid-phased: #2dd4bf;
-  --grid-queue: #6cb2ff;
-  --grid-contested: #ff5a5f;
-  --grid-upgrade: #e6c84a;
-
-  --zone-boundary: #ffb020;
-  --zone-operational: #3ddc97;
-  --zone-expansion: #b79cff;
-  --zone-substation: #e6c84a;
-  --zone-cooling: #38c8ff;
-
-  --tier-flagship: #ffbe45;
-  --tier-registry: #b4c0cf;
-  --tier-provisional: #b79cff;
-
-  --fuel-nuclear: #b79cff;
-  --fuel-gas: #ff8a3d;
-  --fuel-coal: #7b8696;
-  --fuel-wind: #3ddc97;
-  --fuel-solar: #ffd23f;
-  --fuel-hydro: #38c8ff;
-
-  --hazard-stripe-amber: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 138, 61, 0.2) 0 6px,
-    rgba(255, 138, 61, 0.04) 6px 12px
-  );
-  --hazard-stripe-crimson: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 90, 95, 0.22) 0 6px,
-    rgba(255, 90, 95, 0.04) 6px 12px
-  );
-}
+:root[data-mb-theme='light'] { color-scheme: light; }
+:root[data-mb-theme='dark'] { color-scheme: dark; }

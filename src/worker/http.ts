@@ -1,7 +1,7 @@
-import type { ActivityWindow } from "../shared/types.ts";
+export { isWithinActivityWindow, parseActivityWindow } from "../shared/query.ts";
 
-export const OBSERVATORY_USER_AGENT = "Undercurrent/1.1 (ops@mistystep.io)";
-export const ATLAS_USER_AGENT = "(Undercurrent, contact@mistystep.io)";
+export const OBSERVATORY_USER_AGENT = "Cloudpost/3.0 (ops@mistystep.io)";
+export const ATLAS_USER_AGENT = "(Cloudpost, contact@mistystep.io)";
 export const DEFAULT_TIMEOUT_MS = 4500;
 
 interface CfCacheStorage {
@@ -61,43 +61,6 @@ export async function fetchWithTimeout(
   } finally {
     clearTimeout(timer);
   }
-}
-
-const WINDOW_MS: Record<Exclude<ActivityWindow, "all">, number> = {
-  "24h": 24 * 60 * 60 * 1000,
-  "7d": 7 * 24 * 60 * 60 * 1000,
-  "30d": 30 * 24 * 60 * 60 * 1000,
-  "90d": 90 * 24 * 60 * 60 * 1000,
-};
-
-export const VALID_ACTIVITY_WINDOWS = new Set<ActivityWindow>([
-  "24h",
-  "7d",
-  "30d",
-  "90d",
-  "all",
-]);
-
-export function parseActivityWindow(raw: string | null | undefined): ActivityWindow | null {
-  if (!raw || !raw.trim()) return "90d";
-  const normalized = raw.trim().toLowerCase() as ActivityWindow;
-  return VALID_ACTIVITY_WINDOWS.has(normalized) ? normalized : null;
-}
-
-export function isWithinActivityWindow(
-  isoOrDate: string | null | undefined,
-  window: ActivityWindow,
-  nowMs = Date.now(),
-): boolean {
-  if (window === "all") return true;
-  if (!isoOrDate) return false;
-  const trimmed = isoOrDate.trim();
-  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
-    ? `${trimmed}T00:00:00Z`
-    : trimmed;
-  const parsed = Date.parse(normalized);
-  if (!Number.isFinite(parsed)) return false;
-  return parsed >= nowMs - WINDOW_MS[window];
 }
 
 export function normalizeDateIso(raw: string | null | undefined): string {

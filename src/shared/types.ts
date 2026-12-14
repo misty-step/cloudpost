@@ -1,4 +1,7 @@
+import type { ObservationStatus } from "./freshness.ts";
+
 export type LifecycleStatus =
+  | "unknown"
   | "operational"
   | "expanding"
   | "under_construction"
@@ -49,6 +52,7 @@ export type WatershedStress =
   | "extremely_high";
 
 export interface MetricValue {
+  projection?: boolean;
   value: number | null;
   unit: string;
   epistemic: EpistemicStatus;
@@ -146,6 +150,7 @@ export interface FacilityRecord {
     totalPlannedMw: MetricValue;
     utilityProvider: string;
     interconnectionStatus:
+      | "unknown"
       | "energized"
       | "phased_energization"
       | "interconnection_queue"
@@ -206,6 +211,7 @@ export interface FacilityIndexItem {
   peakOrAvgWaterMgd: number | null;
   annualWaterMgy: number | null;
   waterEpistemic: EpistemicStatus;
+  waterProjection?: boolean;
   watershedStress: WatershedStress;
   moratoriumOrLitigationActive: boolean;
   usgsGaugeSiteId: string;
@@ -271,7 +277,7 @@ export interface LiveStationWeather {
     | "peak_chiller_evap"
     | "unavailable";
   sourceUrl: string;
-  status: "live" | "degraded";
+  status: ObservationStatus;
   error?: string;
 }
 
@@ -282,7 +288,7 @@ export interface LiveBasinHydrology {
   dischargeCfs: number | null;
   unit: "ft3/s";
   sourceUrl: string;
-  status: "live" | "degraded";
+  status: ObservationStatus;
   error?: string;
 }
 
@@ -318,7 +324,7 @@ export interface LiveIsoGridSnapshot {
   interchangeMw: number | null;
   fuelMix: GridFuelMixItem[];
   sourceUrl: string;
-  status: "live" | "stale" | "degraded";
+  status: ObservationStatus;
   error?: string;
 }
 

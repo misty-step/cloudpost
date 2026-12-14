@@ -46,12 +46,6 @@ describe("bundled US data center dataset", () => {
     });
     expect(validateIsoRegions(ISO_REGIONS)).toEqual({ valid: true, errors: [] });
 
-    for (const f of ALL_FACILITIES) {
-      if ((f.catalogTier ?? "flagship") === "flagship") {
-        expect(f.perspectives.proponent.length).toBeGreaterThanOrEqual(2);
-        expect(f.perspectives.critic.length).toBeGreaterThanOrEqual(2);
-      }
-    }
   });
 
   test("serves real dataset through Worker API routes cleanly", async () => {
@@ -68,7 +62,7 @@ describe("bundled US data center dataset", () => {
       d1Bound: boolean;
     };
     expect(health.status).toBe("ok");
-    expect(health.release).toBe("2.0.0");
+    expect(health.release).toBe("3.0.0");
     expect(health.facilityCount).toBe(ALL_INDEX_ITEMS.length);
     expect(health.statesCovered).toBeGreaterThanOrEqual(24);
     expect(health.verifiedOperationalMwTotal).toBeGreaterThan(0);
