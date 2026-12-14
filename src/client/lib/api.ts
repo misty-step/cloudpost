@@ -27,7 +27,8 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export function getResearch(signal: AbortSignal) {
   return getJson<{ run: string; day: string; status: string; counts: Record<string, number>;
-    findings?: Array<{ id: string; name: string; metric: string; reviewed: string; projection?: boolean;
+    findings?: Array<{ id: string; name: string; county: string; state: string; metric: string;
+      reviewed: string; asOf: string; value: number; projection?: boolean;
       source: { url: string; publisher: string } }>;
   }>("/api/research", signal);
 }

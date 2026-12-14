@@ -142,8 +142,13 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
         <summary>Published findings and sources ({report.findings.length})</summary>
         {report.findings.slice().reverse().sort((a,b) => b.reviewed.localeCompare(a.reviewed)).map(f =>
           <article key={f.id + f.metric}>
-            <button onClick={() => onSelect(f.id)}>{f.name}</button>
-            <small>{f.metric.includes("Water") ? "Water" : "Electricity"}{f.projection ? " projection" : ""} · <Source url={f.source.url}>{f.source.publisher}</Source></small>
+            <button onClick={() => onSelect(f.id)}>{f.name}
+              {f.name === f.source.publisher && f.county && <> · {f.county}, {f.state}</>}
+            </button>
+            <small>{f.metric === "annualWaterMgy" && !f.projection
+              ? f.value.toLocaleString("en-US", {maximumFractionDigits: 6}) + " M gal · " + annualPeriod(f.asOf)
+              : (f.metric.includes("Water") ? "Water" : "Electricity") + (f.projection ? " projection" : "")}
+              {" · "}<Source url={f.source.url}>{f.source.publisher}</Source></small>
           </article>)}
       </details>}
     </>}

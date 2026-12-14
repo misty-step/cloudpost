@@ -101,7 +101,10 @@ async function load(db: D1Database) {
   return { records, index, report: { day, counts, run: "https://github.com/misty-step/cloudpost/actions/runs/" + run,
     updatedRatings: snapshot.confirmed.filter(r => records.has(r.id)).map(r => r.id),
     findings: (snapshot.findings ?? []).filter(f => records.get(f.id)?.sources.some(s => s.id === "nightly-" + f.metric))
-      .map(f => ({ ...f, name: records.get(f.id)!.name })), review: snapshot.review ?? [] } };
+      .map(f => {
+        const { name, county, state } = records.get(f.id)!;
+        return { ...f, name, county, state };
+      }), review: snapshot.review ?? [] } };
 }
 
 // Cache data only, never a pending operation from another Worker request.
