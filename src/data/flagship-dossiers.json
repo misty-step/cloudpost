@@ -674,7 +674,7 @@
       38.806071
     ],
     "lifecycleStatus": "contested",
-    "summary": "Proposed 2,139-acre data center corridor along Pageland Lane adjacent to Manassas National Battlefield Park; Virginia Court of Appeals voided all three rezonings in March 2026 over defective public notice, and QTS dropped its final VA Supreme Court appeal in July 2026.",
+    "summary": "The July 29 court order voided the rezonings. The county says the comprehensive plan amendment remains in effect. Development would require new zoning applications and public hearings.",
     "parcel": {
       "acreage": {
         "value": 2139,
@@ -698,7 +698,7 @@
     },
     "stakeholders": {
       "developer": "QTS Realty Trust & Compass Datacenters",
-      "operator": "Project Halted (Rezonings Voided)",
+      "operator": "Undisclosed",
       "anchorTenants": [
         {
           "name": "QTS Realty Trust (Proposed Developer — Appeal Withdrawn Jul 2026)",
@@ -716,27 +716,27 @@
     },
     "power": {
       "operationalMw": {
-        "value": 0,
+        "value": null,
         "unit": "MW",
-        "epistemic": "disclosed",
-        "asOf": "2026-07-02",
-        "basis": "Zero energized MW; all rezoning approvals were ruled void ab initio before construction",
-        "sourceId": "src-fox5-pwc"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "The planning record provides no operating meter reading for this project.",
+        "sourceId": "src-pwc-gw"
       },
       "totalPlannedMw": {
-        "value": 2500,
+        "value": null,
         "unit": "MW",
-        "epistemic": "estimated",
-        "asOf": "2025-01-01",
-        "basis": "Estimated 2,000–3,000 MW peak corridor demand projected across full 2,139-acre buildout prior to court termination",
-        "sourceId": "src-pec-pwc"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "Rezonings voided. The record establishes no current capacity for the proposed campus.",
+        "sourceId": "src-pwc-gw"
       },
       "utilityProvider": "Dominion Energy Virginia / NOVEC",
-      "interconnectionStatus": "ferc_or_puc_contested",
+      "interconnectionStatus": "unknown",
       "substationVoltage": "500 kV / 230 kV proposed corridor substations (unbuilt)",
       "backupGeneratorsPermitted": 0,
       "backupFuelNote": "Zero generator air permits issued; project halted at zoning stage.",
-      "cleanPowerAndTariffSummary": "Multi-gigawatt corridor load projections spurred major PJM/Dominion cost-allocation disputes and rural transmission opposition."
+      "cleanPowerAndTariffSummary": "The court order concerns zoning. It does not establish a grid connection."
     },
     "waterAndCooling": {
       "coolingArchitecture": "undisclosed",
@@ -771,25 +771,17 @@
       "nwsStationId": "KIAD"
     },
     "regulatory": {
-      "permittingStage": "Terminated / Voided — VA Court of Appeals ruled rezonings void (Mar 31, 2026); QTS withdrew Supreme Court petition (Jul 2, 2026)",
+      "permittingStage": "Rezonings voided",
       "moratoriumOrLitigationActive": true,
-      "communityAndLegalSummary": "Following a 4-3 marathon vote in Dec 2023, Oak Valley HOA, local residents, and the American Battlefield Trust won Circuit Court and unanimous VA Court of Appeals rulings voiding the rezonings for statutory public-notice violations (Va. Code § 15.2-2204).",
+      "communityAndLegalSummary": "The July 29 court order voided the rezonings. The county says the comprehensive plan amendment remains in effect. Development would require new zoning applications and public hearings.",
       "permits": [
         {
-          "title": "Digital Gateway Comprehensive Plan Amendment & Rezonings",
-          "agency": "Prince William County Board of Supervisors / VA Court of Appeals",
-          "docketOrPermitId": "CPA2021-00004 / REZ2022-00022",
-          "date": "2026-03-31",
-          "status": "Voided by Court of Appeals",
+          "title": "Digital Gateway rezoning cases",
+          "date": "2026-07-29",
+          "docketOrPermitId": "Digital Gateway",
+          "status": "Prior zoning restored",
+          "agency": "Prince William County Planning Office",
           "url": "https://www.pwcva.gov/department/planning-office/pw-digital-gateway"
-        },
-        {
-          "title": "QTS Withdrawal of Supreme Court of Virginia Petition",
-          "agency": "Supreme Court of Virginia",
-          "docketOrPermitId": "VA-SCV-PWDG-2026",
-          "date": "2026-07-02",
-          "status": "Appeal Withdrawn / Closed",
-          "url": "https://www.fox5dc.com/news/qts-drops-appeal-ending-plans-massive-prince-william-county-data-center"
         }
       ]
     },
@@ -822,9 +814,9 @@
     "sources": [
       {
         "id": "src-pwc-gw",
-        "title": "Prince William Digital Gateway Planning & Case Record",
+        "title": "Digital Gateway zoning update",
         "publisher": "Prince William County Planning Office",
-        "date": "2026-04-01",
+        "date": "2026-08-05",
         "kind": "municipal_or_court_record",
         "url": "https://www.pwcva.gov/department/planning-office/pw-digital-gateway"
       },
@@ -853,9 +845,9 @@
         "url": "https://www.pecva.org/region/regional-state-national-region/prince-william/massive-digital-gateway-data-center-project-has-been-halted/"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -4027,7 +4019,7 @@
   },
   {
     "id": "chesterton-moratorium",
-    "name": "Chesterton Proposed Data Center (Porter County)",
+    "name": "Chesterton · Brassie Golf Course (withdrawn)",
     "marketCluster": "Northern Indiana",
     "city": "Chesterton",
     "county": "Porter",
@@ -4038,7 +4030,7 @@
       41.600617
     ],
     "lifecycleStatus": "moratorium",
-    "summary": "Cancelled $1.3B, 8-building Provident Realty Advisors data center proposal on the former Brassie Golf Club site (1110 Pearson Rd, 1.9 miles from Indiana Dunes National Park), withdrawn amid fierce citizen backlash alongside Porter County and neighboring Valparaiso (Ord. 16-2026) data center moratoria.",
+    "summary": "Provident withdrew the development and annexation petitions for the Brassie Golf Course site. The town recorded the withdrawal on June 10, 2024. Neighboring towns have separate zoning rules.",
     "parcel": {
       "acreage": {
         "value": 220,
@@ -4062,7 +4054,7 @@
     },
     "stakeholders": {
       "developer": "Provident Realty Advisors (Withdrawn June 2024)",
-      "operator": "None (Withdrawn / Regional Moratorium Active)",
+      "operator": "Undisclosed",
       "anchorTenants": [
         {
           "name": "Undisclosed Hyperscale End-User (Withdrawn)",
@@ -4074,27 +4066,27 @@
     },
     "power": {
       "operationalMw": {
-        "value": 0,
+        "value": null,
         "unit": "MW",
-        "epistemic": "measured",
-        "asOf": "2026-11-01",
-        "basis": "Zero operational capacity; Chesterton and neighboring Union Township proposals withdrawn under community and zoning opposition",
-        "sourceId": "src-porter-gov"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "The planning record provides no operating meter reading for this project.",
+        "sourceId": "src-chesterton-gov"
       },
       "totalPlannedMw": {
-        "value": 250,
+        "value": null,
         "unit": "MW",
-        "epistemic": "estimated",
-        "asOf": "2024-06-01",
-        "basis": "Estimated >50–250 MW hyperscale load profile targeted prior to June 2024 withdrawal and local moratoriums",
-        "sourceId": "src-inside-in"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "Development and annexation petitions withdrawn. The record establishes no current capacity for the proposed campus.",
+        "sourceId": "src-chesterton-gov"
       },
       "utilityProvider": "NIPSCO (Northern Indiana Public Service Company — MISO)",
-      "interconnectionStatus": "ferc_or_puc_contested",
+      "interconnectionStatus": "unknown",
       "substationVoltage": "138 kV NIPSCO regional corridor (unbuilt)",
       "backupGeneratorsPermitted": 0,
       "backupFuelNote": "Zero generator permits issued; neighboring Portage ordinance caps hyperscale projects at 55 dB noise and 500-ft setbacks.",
-      "cleanPowerAndTariffSummary": "NIPSCO (MISO) large-load expansion in Northwest Indiana prompted Citizens Action Coalition and municipal leaders to freeze speculative rezoning."
+      "cleanPowerAndTariffSummary": "The withdrawal applies to the Brassie proposal in Chesterton."
     },
     "waterAndCooling": {
       "coolingArchitecture": "undisclosed",
@@ -4129,25 +4121,17 @@
       "nwsStationId": "KVPZ"
     },
     "regulatory": {
-      "permittingStage": "Chesterton proposal withdrawn (Jun 2024); Porter County UDO restrictions & neighboring Valparaiso Ord. 16-2026 moratorium enacted",
+      "permittingStage": "Development and annexation petitions withdrawn",
       "moratoriumOrLitigationActive": true,
-      "communityAndLegalSummary": "Massive citizen opposition in Chesterton and Union Township (Porter County Expo Center hearings) forced both Provident Realty ($1.3B) and QTS ($2B) to withdraw, while Valparaiso enacted Ordinance 16-2026 halting new data center filings pending UDO overhaul.",
+      "communityAndLegalSummary": "Provident withdrew the development and annexation petitions for the Brassie Golf Course site. The town recorded the withdrawal on June 10, 2024. Neighboring towns have separate zoning rules.",
       "permits": [
         {
-          "title": "Ordinance 16-2026 Data Center Moratorium",
-          "agency": "City of Valparaiso / Porter County Municipalities",
-          "docketOrPermitId": "VALPO-ORD-16-2026",
-          "date": "2026-04-01",
-          "status": "Moratorium Enacted",
-          "url": "https://www.inkfreenews.com/2026/07/15/valparaiso-advances-data-center-moratorium/"
-        },
-        {
-          "title": "Porter County Data Center Zoning & UDO Notice",
-          "agency": "Porter County Government",
-          "docketOrPermitId": "PORTER-UDO-DC",
-          "date": "2025-06-01",
-          "status": "Withdrawn / Restricted",
-          "url": "https://www.portercountyin.gov/2138/Union-Township-Data-Center"
+          "title": "Former Brassie Golf Course proposal",
+          "date": "2024-06-10",
+          "docketOrPermitId": "June 10 council minutes",
+          "status": "Withdrawn",
+          "url": "https://www.chestertonin.org/DocumentCenter/View/15057/Town-Council-Meeting-Minutes-6102024",
+          "agency": "Chesterton Town Council"
         }
       ]
     },
@@ -4204,11 +4188,11 @@
       },
       {
         "id": "src-chesterton-gov",
-        "title": "Town of Chesterton Official Municipal Portal",
-        "publisher": "Town of Chesterton",
-        "date": "2026-01-01",
+        "title": "Town Council minutes on the former Brassie Golf Course",
+        "publisher": "Chesterton Town Council",
+        "date": "2024-06-10",
         "kind": "municipal_or_court_record",
-        "url": "https://www.chestertonin.org/"
+        "url": "https://www.chestertonin.org/DocumentCenter/View/15057/Town-Council-Meeting-Minutes-6102024"
       },
       {
         "id": "src-inside-in",
@@ -4227,9 +4211,9 @@
         "url": "https://www.citact.org/sites/default/files/Data-Centers-in-Indiana-CAC-Webinar-slides-Aug-2025-1.pdf"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -6287,7 +6271,7 @@
       38.7166
     ],
     "lifecycleStatus": "contested",
-    "summary": "Contested $1.5B, 508-acre hyperscale proposal (Harper Road Technology Park / Project Klein by Black & Veatch subsidiary Diode Ventures) halted by organized resident opposition over rezoning, NDAs, water draw, and Evergy rate impacts.",
+    "summary": "Diode Ventures proposed a campus near Harper Road. The board voted 6–0 in October 2024 to remove data centers from the uses allowed in light industrial districts. The Kansas City Star reported in June 2026 that the project did not advance.",
     "parcel": {
       "acreage": {
         "value": 508,
@@ -6311,7 +6295,7 @@
     },
     "stakeholders": {
       "developer": "Diode Ventures (Black & Veatch)",
-      "operator": "Undisclosed Hyperscale Tenant (Project Klein NDA)",
+      "operator": "Undisclosed",
       "anchorTenants": [
         {
           "name": "Confidential Hyperscale End-User (\"Project Klein\")",
@@ -6323,27 +6307,27 @@
     },
     "power": {
       "operationalMw": {
-        "value": 0,
+        "value": null,
         "unit": "MW",
-        "epistemic": "disclosed",
-        "asOf": "2025-11",
-        "basis": "0 MW energized; proposal rejected/halted following municipal zoning backlash.",
-        "sourceId": "src-uky"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "The planning record provides no operating meter reading for this project.",
+        "sourceId": "src-peculiar-vote"
       },
       "totalPlannedMw": {
-        "value": 350,
+        "value": null,
         "unit": "MW",
-        "epistemic": "estimated",
-        "asOf": "2025-11",
-        "basis": "Estimated 7-building hyperscale peak demand well above Evergy Missouri West's 75 MW large-load tariff threshold.",
-        "sourceId": "src-mo-psc"
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "Data centers removed from permitted uses. The record establishes no current capacity for the proposed campus.",
+        "sourceId": "src-peculiar-vote"
       },
       "utilityProvider": "Evergy Missouri West (SPP)",
-      "interconnectionStatus": "ferc_or_puc_contested",
+      "interconnectionStatus": "unknown",
       "substationVoltage": "161 kV / 345 kV proposed",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Proposed generator enclosures drew heavy local opposition over low-frequency noise and diesel emissions.",
-      "cleanPowerAndTariffSummary": "Missouri PSC Case EO-2025-0154 (following SB 4) now mandates 12-year minimum contracts, 80% minimum demand bills, and 2-year collateral for >=75 MW Evergy data centers."
+      "cleanPowerAndTariffSummary": "The utility’s pricing rules for large customers give no site-specific demand for this project."
     },
     "waterAndCooling": {
       "coolingArchitecture": "undisclosed",
@@ -6378,25 +6362,17 @@
       "nwsStationId": "KLRY"
     },
     "regulatory": {
-      "permittingStage": "Rezoning Blocked / Evergy Large-Load Tariff Enacted",
+      "permittingStage": "Data centers removed from permitted uses",
       "moratoriumOrLitigationActive": true,
-      "communityAndLegalSummary": "Packed municipal hearings led by grassroots opponents ('Don't Dump Data in Peculiar') halted the 508-acre rezoning over NDA secrecy, noise, and utility cost-shift fears.",
+      "communityAndLegalSummary": "Diode Ventures proposed a campus near Harper Road. The board voted 6–0 in October 2024 to remove data centers from the uses allowed in light industrial districts. The Kansas City Star reported in June 2026 that the project did not advance.",
       "permits": [
         {
-          "title": "City of Peculiar Planning Commission Rezoning Packet (Harper Rd)",
-          "agency": "City of Peculiar",
-          "docketOrPermitId": "PC-2024-0411",
-          "date": "2024-04-11",
-          "status": "Blocked / Withdrawn",
-          "url": "https://files.municipalone.com/peculiar-mo/PlanningCommissionPacket04-11-24112235040824AM1722.pdf"
-        },
-        {
-          "title": "Missouri PSC Large Load Tariff Framework (Case EO-2025-0154)",
-          "agency": "Missouri Public Service Commission",
-          "docketOrPermitId": "EO-2025-0154",
-          "date": "2025-11-01",
-          "status": "Approved Tariff Guardrails",
-          "url": "https://psc.mo.gov/General/Utility_Tariffs_for_Large_Load_Customers"
+          "title": "Light industrial zoning amendment",
+          "date": "2024-10-21",
+          "docketOrPermitId": "Bill 2024-17",
+          "status": "Adopted by a vote of 6–0",
+          "url": "https://files.municipalone.com/peculiar-mo/BoardofAldermenMinutes10-21-24094154110524AM1725.pdf",
+          "agency": "City of Peculiar Board of Aldermen"
         }
       ]
     },
@@ -6428,6 +6404,14 @@
     },
     "sources": [
       {
+        "id": "src-peculiar-vote",
+        "title": "Board meeting minutes on Bill 2024-17, pages 4–6",
+        "publisher": "City of Peculiar Board of Aldermen",
+        "date": "2024-10-21",
+        "kind": "municipal_or_court_record",
+        "url": "https://files.municipalone.com/peculiar-mo/BoardofAldermenMinutes10-21-24094154110524AM1725.pdf"
+      },
+      {
         "id": "src-peculiar-pdf",
         "title": "Peculiar Planning Commission Packet: Harper Road Technology Park",
         "publisher": "City of Peculiar",
@@ -6458,11 +6442,19 @@
         "date": "2025-11-01",
         "kind": "utility_iso_record",
         "url": "https://www.evergy.com/landing/data-center-customer-protections"
+      },
+      {
+        "id": "src-peculiar-star",
+        "title": "How Peculiar blocked a proposed data center",
+        "publisher": "The Kansas City Star",
+        "kind": "public_reporting",
+        "date": "2026-06-23",
+        "url": "https://www.kansascity.com/news/local/article316153095.html"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
