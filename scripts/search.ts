@@ -57,7 +57,8 @@ export function figures(text: string) {
   return Array.from(flat.matchAll(re), m => flat.slice(Math.max(0, m.index - 85), m.index + 115)).slice(0, 5);
 }
 
-export async function investigate(assignments: Assignment[]) {
+export interface Original { url: string; body: string; published?: string }
+export async function investigate(assignments: Assignment[], originals = new Map<string, Original[]>()) {
   const tasks = assignments.slice();
   const results = new Map<string, { hits: ReturnType<typeof extractLeads>; error?: string }>();
   const worker = async () => {
@@ -74,7 +75,10 @@ export async function investigate(assignments: Assignment[]) {
     }
   };
   await Promise.all([worker(), worker()]);
-  const urls = [...new Set([...results.values()].flatMap(r => r.hits.slice(0, 1).map(h => h.url)))];
+  const selected = (hits: ReturnType<typeof extractLeads>) => hits.filter((h, i) =>
+    i === 0 || (h.url.startsWith("https:") && new URL(h.url).hostname.endsWith(".gov")));
+  const urls = [...new Set([...results.values()].flatMap(r => selected(r.hits).map(h => h.url)))];
+  const bodies = new Map<string, string>();
   const documents = new Map<string, { excerpts?: string[]; error?: string }>();
   for (let i = 0; i < urls.length; i += 4) {
     const batch = urls.slice(i, i + 4);
@@ -82,13 +86,23 @@ export async function investigate(assignments: Assignment[]) {
       const text = await exa("web_fetch_exa", { urls: batch, maxCharacters: 9500 });
       for (const doc of text.split(/\n(?=# [^\n]+\nURL: )/)) {
         const url = doc.match(/^URL: (\S+)/m)?.[1];
-        if (url && batch.includes(url) && doc.length > 300) documents.set(url, { excerpts: figures(doc) });
+        if (url && batch.includes(url) && doc.length > 300) {
+          documents.set(url, { excerpts: figures(doc) });
+          bodies.set(url, doc);
+        }
       }
     } catch { /* Mark each missing document below. */ }
     for (const url of batch) if (!documents.has(url)) documents.set(url, { error: "Document unavailable or incomplete" });
   }
   return assignments.map(task => {
     const { hits, error } = results.get(task.id)!;
-    return { ...task, hits, error, document: hits.length ? { url: hits[0].url, ...documents.get(hits[0].url) } : undefined };
+    const pages = selected(hits).map(({ url }) => ({ url, ...documents.get(url) }));
+    const site = task.id.replace(/-gap$/, "");
+    const retrieved = selected(hits).flatMap(({ url, published }) => {
+      const body = bodies.get(url);
+      return body ? [{ url, published, body }] : [];
+    });
+    originals.set(site, [...(originals.get(site) ?? []), ...retrieved]);
+    return { ...task, hits, error, pages };
   });
 }

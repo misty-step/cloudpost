@@ -74,6 +74,16 @@ function escapeCsvCell(value: unknown): string {
   return str;
 }
 
+function citations(site?: FacilityRecord) {
+  const link = (id?: string) => site?.sources.find(source => source.id === id)?.url ?? "";
+  return {
+    ratingSource: link(site?.power.ratedMw?.sourceId),
+    electricitySource: link(site?.power.annualElectricityMwh?.sourceId),
+    annualWaterSource: site?.waterAndCooling.annualWaterMgy.value != null ? link(site.waterAndCooling.annualWaterMgy.sourceId) : "",
+    dailyWaterSource: site?.waterAndCooling.peakOrAvgWaterMgd.value != null ? link(site.waterAndCooling.peakOrAvgWaterMgd.sourceId) : "",
+  };
+}
+
 function toFacilitiesCsv(
   items: FacilityIndexItem[],
   resolveRecord?: (id: string) => FacilityRecord | undefined,
@@ -126,6 +136,7 @@ function toFacilitiesCsv(
     "epaRegistryId",
     "lastVerified",
     "lastUpdated",
+    ...Object.keys(citations()),
   ];
 
   const rows = items.map((item) => {
@@ -178,6 +189,7 @@ function toFacilitiesCsv(
       rec?.registryMetadata?.epaRegistryId ?? "",
       item.lastVerified,
       item.lastUpdated,
+      ...Object.values(citations(rec)),
     ]
       .map(escapeCsvCell)
       .join(",");
@@ -247,6 +259,7 @@ function toFacilitiesGeoJson(
           epaRegistryId: rec?.registryMetadata?.epaRegistryId ?? null,
           lastVerified: item.lastVerified,
           lastUpdated: item.lastUpdated,
+          ...citations(rec),
         },
       };
     }),
@@ -346,18 +359,19 @@ export async function handleRequest(
   }
 
   const ctx = resolveDatasetContext(runtimeOpts);
-  const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path.startsWith("/api/facilities"))
+  const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path === "/api/health" || path.startsWith("/api/facilities"))
     ? await liveResearch(env.DB) : undefined;
   if (path === "/api/research") {
     if (!research) return jsonResponse({ error: "no_receipt" }, 503);
     const { day, counts } = research.report;
     const stale = Date.now() - Date.parse(day) > 48 * 3600000;
-    const partial = counts.benchmarkFailures || counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3;
+    const partial = counts.discoveryFailures || counts.rejected || counts.benchmarkFailures || counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3;
     return jsonResponse({ ...research.report, status: stale ? "stale" : partial ? "partial" : "current" });
   }
   if (research?.records.size) {
     ctx.indexItems = ctx.indexItems.map(site => research.index.get(site.id) ?? site);
     ctx.resolveRecord = id => research.records.get(id) ?? getFacilityRecordById(id);
+    ctx.baseSummary = computeFleetSummary(ctx.indexItems, ctx.baseSummary.censusGeneratedAt);
   }
   const refresh = isTruthyParam(url.searchParams.get("refresh"));
   const fetchOpts: TelemetryFetchOptions = {

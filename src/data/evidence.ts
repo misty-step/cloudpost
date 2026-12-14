@@ -17,9 +17,9 @@ export interface SiteEvidence {
 }
 
 // Enrich one registry record without changing its identity, status or source links.
-export function addEvidence(site: FacilityRecord, row: SiteEvidence) {
+export function addEvidence(site: FacilityRecord, row: SiteEvidence, origin: "bundle" | "nightly" = "bundle") {
   const { id, metric, scope, value, epistemic, basis, asOf, reviewed, source } = row;
-  const sourceId = "evidence-" + metric;
+  const sourceId = (origin === "bundle" ? "evidence-" : "nightly-") + metric;
   if (id !== site.id || !Object.hasOwn(units, metric) || !Number.isFinite(value) || value < 0 ||
       !basis.trim() || !isCalendarDate(reviewed) || !isCalendarDate(source.date) ||
       !source.publisher.trim() || !source.title.trim() || !isSafeHttpUrl(source.url) ||
@@ -33,7 +33,7 @@ export function addEvidence(site: FacilityRecord, row: SiteEvidence) {
   } else if (metric === "annualElectricityMwh") {
     site.power.annualElectricityMwh = claim;
   } else {
-    if (site.waterAndCooling[metric].value !== null) throw new Error("Conflicting water claim for " + id);
+    if (origin === "bundle" && site.waterAndCooling[metric].value !== null) throw new Error("Conflicting water claim for " + id);
     site.waterAndCooling[metric] = claim;
   }
   site.sources.push({ ...source, id: sourceId });

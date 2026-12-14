@@ -53,6 +53,13 @@ to each building or infer water use from capacity or cooling equipment.
 Run the research in the cloud every night with no personal computer or login
 session required. Check operator inventories and public benchmarks at scale,
 then look for gaps in filings and original documents via Exa. Keep a dated
-receipt of matches, failures and leads. Only refresh a published number
-automatically when its site, source, units and meaning remain unambiguous.
-Route new, ambiguous or conflicting claims to review.
+receipt of new coverage, citations, failures and unresolved cases. Prioritize
+sites without water figures, including those missing both quantities.
+Discover new matches outside the set of already published claims. Independently
+verify the original evidence, location, reporting period, quantity, units and
+scope before publishing a new finding or newer observation automatically.
+Repeated visits to one page do not establish the identity of a site. Keep
+billed supply, withdrawals, consumption and projected or permitted values
+distinct. Only flag genuine conflicts or uncertain attribution for review.
+Missing evidence stays in the search rotation and failed requests can retry.
+Show newly covered sites and their citations in the live atlas.

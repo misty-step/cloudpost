@@ -1,0 +1,135 @@
+import { addEvidence, type SiteEvidence } from "./evidence.ts";
+import { getFacilityRecordById } from "./index.ts";
+import type { FacilityRecord } from "../shared/types.ts";
+import { isCalendarDate, isSafeHttpUrl } from "../shared/validate.ts";
+
+const cities = ["data.cityofchicago.org", "data.lacity.org", "data.cityofnewyork.us", "cos-data.seattle.gov", "data.kcmo.org", "data.sanjoseca.gov"];
+const bills = ["www.datacenterwaterleaks.com"];
+const hosts = {
+  bills, cities,
+  benchmarks: [...cities, ...bills, "www.energy.ca.gov"],
+  reports: ["efiling.energy.ca.gov", "files.ceqanet.lci.ca.gov", "www.elpasotexas.gov"],
+  operator: ["www.digitalrealty.com"],
+  web: [],
+};
+
+export interface Finding extends SiteEvidence {
+  method: keyof typeof hosts;
+  identity: string;
+  corroboration?: string;
+}
+export interface Ambiguity { id: string; reason: string; url: string }
+
+function trusted(url: string) {
+  if (typeof url !== "string" || url.length > 1500 || !isSafeHttpUrl(url)) return "";
+  const parsed = new URL(url);
+  return parsed.protocol === "https:" && !parsed.port && !parsed.username && !parsed.password ? parsed.hostname : "";
+}
+
+function text(value: unknown) {
+  return typeof value === "string" && !!value.trim() && value.length <= 1200;
+}
+
+// The publisher and the Worker both check the data contract. The collection
+// job verifies the physical match and the original units before creating it.
+export function validFinding(f: Finding, day: string) {
+  if (!f || !getFacilityRecordById(f.id) || !f.source || !Object.hasOwn(hosts, f.method) ||
+      ![f.basis, f.identity, f.source.title, f.source.publisher].every(text) ||
+      ![f.reviewed, f.asOf, f.source.date].every(d => isCalendarDate(d) && d <= f.reviewed) ||
+      f.reviewed > day || !Number.isFinite(f.value) || f.value < 0 ||
+      (f.projection !== undefined && typeof f.projection !== "boolean")) return false;
+  const host = trusted(f.source.url);
+  if (f.method === "web") {
+    const other = trusted(f.corroboration ?? "");
+    return host.endsWith(".gov") && other.endsWith(".gov") && host.split(".").slice(-2).join(".") !== other.split(".").slice(-2).join(".") &&
+      f.metric === "annualWaterMgy" && f.value > 0 && f.epistemic === "reported" && !f.projection &&
+      f.source.kind === "municipal_or_court_record" && !f.scope && f.asOf.endsWith("-12-31");
+  }
+  if (!(hosts[f.method] as string[]).includes(host) || f.corroboration) return false;
+  if (f.method === "operator") return f.metric === "ratedMw" && f.value > 0 && f.scope === "utility" &&
+    !f.projection && f.epistemic === "disclosed" && f.source.kind === "operator_disclosure" &&
+    f.source.url.startsWith("https://www.digitalrealty.com/data-centers/");
+  if (f.scope || !["annualWaterMgy", "peakOrAvgWaterMgd", "annualElectricityMwh"].includes(f.metric)) return false;
+  if (f.method === "reports") return ["filed", "permitted", "disclosed"].includes(f.epistemic) &&
+    ["regulatory_filing", "environmental_permit", "municipal_or_court_record"].includes(f.source.kind);
+  if (f.projection || f.metric === "peakOrAvgWaterMgd") return false;
+  if (bills.includes(host)) return f.source.url === "https://www.datacenterwaterleaks.com/data/wateruse.csv" &&
+    f.epistemic === "reported" && f.metric === "annualWaterMgy" && f.source.kind === "public_reporting";
+  return f.asOf.endsWith("-12-31") && ["filed", "reported", "measured"].includes(f.epistemic) &&
+    ["regulatory_filing", "municipal_or_court_record"].includes(f.source.kind);
+}
+
+function metricOf(site: FacilityRecord, metric: Finding["metric"]) {
+  return metric === "ratedMw" || metric === "annualElectricityMwh" ? site.power[metric] : site.waterAndCooling[metric];
+}
+
+const key = (f: Finding) => f.id + "/" + f.metric;
+const same = (a: Finding, b: Finding) => a.value === b.value && !!a.projection === !!b.projection && a.scope === b.scope;
+
+export function publish(day: string, prior: Finding[], candidates: Finding[], disputed: Ambiguity[] = []) {
+  const current = new Map<string, Finding>();
+  const groups = new Map<string, Finding[]>();
+  const review = new Map<string, Ambiguity>();
+  const changes: Finding[] = [];
+  let rejected = 0;
+  function flag(issue: Ambiguity) {
+    if (getFacilityRecordById(issue.id) && text(issue.reason) && trusted(issue.url))
+      review.set(issue.id + "/" + issue.reason, issue);
+  }
+  disputed.forEach(flag);
+  for (const f of prior) {
+    if (!validFinding(f, day)) throw new Error("Invalid prior finding");
+    current.set(key(f), f);
+  }
+  for (const f of candidates) {
+    if (!validFinding(f, day)) { rejected++; continue; }
+    const rows = groups.get(key(f)) ?? [];
+    rows.push(f);
+    groups.set(key(f), rows);
+  }
+  for (const [k, rows] of groups) {
+    // Prefer a completed observation over any forecast. Never resolve
+    // conflicting claims for the same period by input order.
+    rows.sort((a,b) => Number(!!a.projection) - Number(!!b.projection) || b.asOf.localeCompare(a.asOf));
+    const f = rows[0];
+    const conflict = (reason: string) => flag({ id: f.id, reason, url: f.source.url });
+    const site = getFacilityRecordById(f.id)!;
+    const base = metricOf(site, f.metric);
+    const old = current.get(k);
+    const before = old ?? base;
+    if (before?.value != null && !before.projection && (f.projection || before.asOf > f.asOf)) continue;
+    if (rows.some(r => r.asOf === f.asOf && !same(r, f))) {
+      conflict("Sources disagree on the quantity or scope for " + f.asOf);
+      continue;
+    }
+    if (before?.value != null && !!before.projection === !!f.projection) {
+      if (before.asOf > f.asOf) continue;
+      if (before.asOf === f.asOf) {
+        if (before.value !== f.value) conflict("A published figure differs for " + f.asOf);
+        continue;
+      }
+      const previousUrl = old?.source.url ?? site.sources.find(s => s.id === base?.sourceId)?.url;
+      if (trusted(previousUrl ?? "") !== trusted(f.source.url) || f.metric === "ratedMw") {
+        if (before.value !== f.value) conflict("The source or rating changed for a published figure");
+        continue;
+      }
+    }
+    current.set(k, f);
+    changes.push(f);
+  }
+  return { findings: [...current.values()], changes, review: [...review.values()], rejected };
+}
+
+export function applyFindings(findings: Finding[], records = new Map<string, FacilityRecord>()) {
+  for (const f of findings) {
+    const site = records.get(f.id) ?? structuredClone(getFacilityRecordById(f.id)!);
+    const base = metricOf(site, f.metric);
+    if (base?.value != null && !base.projection && (f.projection || base.asOf >= f.asOf)) continue;
+    addEvidence(site, { ...f, basis: f.basis + " " + f.identity }, "nightly");
+    if (f.corroboration) site.sources.push({ id: "confirmation-" + f.metric,
+      title: "Independent water report", publisher: trusted(f.corroboration),
+      url: f.corroboration, date: f.reviewed, kind: "municipal_or_court_record" });
+    records.set(f.id, site);
+  }
+  return records;
+}

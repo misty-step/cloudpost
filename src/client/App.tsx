@@ -209,7 +209,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
     </main>
     {panel && <Dialog panel={panel} close={() => setPanel(null)}>
       {panel === "filters" && <Filters initial={filters} sites={data.facilities} onApply={next => { setFilters(next); setPanel(null); }}/>}
-      {panel === "coverage" && <Coverage sites={results} date={data.summary.censusGeneratedAt}/>}
+      {panel === "coverage" && <Coverage onSelect={select} sites={results} date={data.summary.censusGeneratedAt}/>}
       {panel === "compare" && <ComparisonModal facilities={compare} onSelect={select} onRemove={id => {
         togglePin(id);
         if (pins.length === 2) setPanel(null);

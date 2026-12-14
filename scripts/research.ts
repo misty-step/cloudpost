@@ -87,12 +87,12 @@ if (import.meta.main) {
   }
 }
 
-export function worklist(date: string) {
+export function worklist(date: string, index = ALL_INDEX_ITEMS) {
   const day = calendarDate(date) / 86400000;
   const states = Object.keys(STATE_NAMES).sort();
   const cycle = Math.ceil(states.length / 3);
   const discover = states.filter((_, i) => i % cycle === day % cycle);
-  const sites = nightlySites(ALL_INDEX_ITEMS, day).map(site => ({
+  const sites = nightlySites(index, day).map(site => ({
     id: site.id,
     query: `${site.name} ${site.city} ${STATE_NAMES[site.state]} data center permit power water`,
     status: site.lifecycleStatus,
@@ -100,11 +100,11 @@ export function worklist(date: string) {
     sources: getFacilityRecordById(site.id)!.sources.map(source => source.url),
   }));
   // Sites with one quantity get a separate search for the missing one every two weeks.
-  const gaps = indexGaps(ALL_INDEX_ITEMS, day).map(site => {
+  const gaps = [...indexGaps(index, day), ...waterSweep(index, day)].map(site => {
     const need = hasWaterFigure(site) ? "annual electricity MWh or site power capacity MW" :
       "water utility bills, annual water use in gallons, water permit or withdrawal";
     const address = getFacilityRecordById(site.id)!.parcel.parcelNote;
-    return { id: site.id + "-gap", query: `${site.name} ${address} data center ${need}` };
+    return { id: site.id + "-gap", query: `${site.name} ${address} ${site.city} ${site.state} data center ${need}` };
   });
   return { date, discover, sites, gaps };
 }
@@ -112,4 +112,11 @@ export function worklist(date: string) {
 export function indexGaps(index: FacilityIndexItem[], day: number) {
   return index.filter(site => hasPowerFigure(site) !== hasWaterFigure(site) &&
     createHash("sha256").update("gap/" + site.id).digest().readUInt32BE() % 14 === day % 14);
+}
+
+
+// Every site missing both resources gets a dedicated water search each cycle.
+export function waterSweep(index: FacilityIndexItem[], day: number) {
+  return index.filter(site => !hasWaterFigure(site) && !hasPowerFigure(site) &&
+    createHash("sha256").update("water/" + site.id).digest().readUInt32BE() % 45 === day % 45);
 }

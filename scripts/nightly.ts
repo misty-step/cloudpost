@@ -1,68 +1,108 @@
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
-import { FLEET_SUMMARY } from "../src/data/index.ts";
+import { ALL_INDEX_ITEMS } from "../src/data/index.ts";
+import { applyFindings, publish, type Ambiguity, type Finding } from "../src/data/publication.ts";
+import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
+import { hasPowerFigure, hasWaterFigure } from "../src/shared/fleet.ts";
+import { validateFacilities, validateFacilityIndex } from "../src/shared/validate.ts";
 import { STATE_NAMES } from "../src/shared/query.ts";
 import { fetchLivePulseFeed } from "../src/worker/pulse.ts";
 import { worklist } from "./research.ts";
-import { investigate } from "./search.ts";
+import { investigate, type Original } from "./search.ts";
+import { webWater } from "./web-water.ts";
 import { checkOperators } from "./operators.ts";
+import { discoverOperator } from "./discover_operator.ts";
+
+const dir = "out/research";
+mkdirSync(dir, { recursive: true });
+function save(name: string, value: unknown) {
+  writeFileSync(dir + "/" + name + ".json", JSON.stringify(value, null, 2) + "\n");
+}
+
+function inventory(findings: Finding[]) {
+  const records = applyFindings(findings);
+  const index = ALL_INDEX_ITEMS.map(base => {
+    const site = records.get(base.id);
+    return site ? recordToIndexItem(site) : base;
+  });
+  const validation = [validateFacilities([...records.values()]), validateFacilityIndex(index)];
+  for (const v of validation) if (!v.valid && records.size) throw new Error(v.errors.join("\n"));
+  return index;
+}
 
 const day = new Date().toISOString().slice(0, 10);
-const plan = worklist(day);
+const previous = process.env.PREVIOUS_RECEIPT ? await Bun.file(process.env.PREVIOUS_RECEIPT).json() : {};
+const prior: Finding[] = previous.findings ?? [];
+const before = inventory(prior);
+const plan = worklist(day, before);
 const assignments = [
   ...plan.sites.map(({ id, query }) => ({ id, query })),
   ...plan.gaps,
   ...plan.discover.map(state => ({ id: "state-" + state,
     query: `Recent data center proposals, approvals, cancellations and water utility hearings in ${STATE_NAMES[state]}, United States` })),
 ];
-const dir = "out/research";
-mkdirSync(dir, { recursive: true });
-function save(name: string, value: unknown) {
-  writeFileSync(dir + "/" + name + ".json", JSON.stringify(value, null, 2) + "\n");
-}
 save("worklist", plan);
-const [searches, operators, pulse] = await Promise.all([
-  investigate(assignments),
+const originals = new Map<string, Original[]>();
+const [searches, operators, pulse, directory] = await Promise.all([
+  investigate(assignments, originals),
   checkOperators(),
   fetchLivePulseFeed({}, { refresh: true, window: "30d" }).catch(() => null),
+  discoverOperator(day).catch(e => ({claims: [], review: [], failures: [String(e)]})),
 ]);
 save("search", searches);
 save("operators", operators);
 save("pulse", pulse);
+save("directory", directory);
+const web = webWater(originals, day);
+save("web-water", web);
 const file = Bun.file(dir + "/benchmarks.json");
-const benchmarks = process.env.BENCHMARK_RESULT && await file.exists() ? await file.json() : undefined;
+const benchmarks = process.env.DISCOVERY_RESULT && await file.exists() ? await file.json() : undefined;
+const discovery: {claims: Finding[]; review: Ambiguity[]; failures: string[]} = process.env.DISCOVERY_RESULT === "success"
+  ? await Bun.file(dir + "/discovery.json").json() : { claims: [], review: [], failures: ["Public datasets unavailable"] };
+
+const ratings = operators.flatMap(o => o.value == null ? [] : [{ id: o.id, url: o.url, scope: o.scope, value: o.value }]);
+const unusual = operators.flatMap(o => o.value != null && Math.abs(o.value / o.baseline - 1) > 0.25 ?
+  [{ id: o.id, url: o.url, reason: "The operator rating differs by more than 25% from the published baseline" }] : []);
+const candidates = [...discovery.claims, ...web.claims, ...directory.claims];
+const { findings, review, changes, rejected } = publish(day, prior, candidates,
+  [...discovery.review, ...web.review, ...directory.review, ...unusual]);
+const after = inventory(findings);
+const addWater = after.filter((s,i) => !hasWaterFigure(before[i]) && hasWaterFigure(s));
+const addPower = after.filter((s,i) => !hasPowerFigure(before[i]) && hasPowerFigure(s));
+const pages = searches.flatMap(s => s.pages);
 const counts = {
   gapSearches: plan.gaps.length,
   benchmarks: benchmarks?.checked.length ?? 0,
   benchmarkCandidates: benchmarks?.candidates.length ?? 0,
-  benchmarkFailures: benchmarks?.failures.length ?? Number(process.env.BENCHMARK_RESULT === "failure"),
+  benchmarkFailures: benchmarks?.failures.length ?? 1,
+  discoveryFailures: discovery.failures.length + directory.failures.length,
+  verified: candidates.length - rejected, rejected, published: changes.length, review: review.length,
+  addedWater: addWater.length, addedPower: addPower.length,
+  addedWaterProjections: addWater.filter(s => s.waterProjection).length,
+  water: after.filter(hasWaterFigure).length, power: after.filter(hasPowerFigure).length,
+  both: after.filter(s => hasWaterFigure(s) && hasPowerFigure(s)).length,
   assigned: assignments.length,
   searched: searches.filter(s => !s.error).length,
-  documents: new Set(searches.flatMap(s => s.document?.excerpts ? [s.document.url] : [])).size,
-  withFigures: new Set(searches.flatMap(s => s.document?.excerpts?.length ? [s.document.url] : [])).size,
-  inventory: operators.length,
-  matched: operators.filter(o => o.value != null).length,
+  documents: new Set(pages.filter(p => p.excerpts).map(p => p.url)).size,
+  withFigures: new Set(pages.filter(p => p.excerpts?.length).map(p => p.url)).size,
+  inventory: operators.length, matched: ratings.length,
   differences: operators.filter(o => o.value != null && o.value !== o.baseline).length,
   filings: pulse?.items.length ?? 0,
   liveFeeds: Object.values(pulse?.streamStatus ?? {}).filter(status => status === "live").length,
 };
 const summary = [
   "## Cloudpost · " + day,
-  `Checked ${counts.searched} of ${counts.assigned} searches. Covered ${plan.sites.length} scheduled sites, ${plan.discover.length} states and ${plan.gaps.length} targeted gaps.`,
-  `Rechecked ${counts.benchmarks} building reports. Found ${counts.benchmarkCandidates} candidates and ${counts.benchmarkFailures} failures.`,
-  `Read ${counts.documents} original pages. Found quantities on ${counts.withFigures}. All web matches require review.`,
-  `Matched ${counts.matched} of ${counts.inventory} operator records. Found ${counts.differences} differences.`,
-  `Found ${counts.filings} filing and registry leads across ${counts.liveFeeds} live feeds.`,
-  `Bundled electricity coverage is ${FLEET_SUMMARY.powerFacilityCount}, water ${FLEET_SUMMARY.disclosedWaterFacilityCount} and both ${FLEET_SUMMARY.bothFacilityCount}.`,
-  "See the research artifact for source URLs, evidence, skipped records and errors.",
+  `Published ${counts.published} findings. Added water for ${counts.addedWater} sites (including ${counts.addedWaterProjections} projections) and electricity for ${counts.addedPower}. ${counts.review} cases need review.`,
+  `Electricity now covers ${counts.power} sites, water ${counts.water} and both ${counts.both}.`,
+  `Checked ${counts.searched} of ${counts.assigned} searches, including ${counts.gapSearches} targeted gaps. Read ${counts.documents} documents and found quantities on ${counts.withFigures}.`,
+  `Rechecked ${counts.benchmarks} annual figures and ${counts.matched} operator ratings. Found ${counts.filings} leads across ${counts.liveFeeds} live feeds.`,
+  `Source failures ${counts.discoveryFailures + counts.benchmarkFailures} · Invalid results ${counts.rejected}. See the artifact for citations and retries.`,
 ].join("\n\n") + "\n";
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-// The only public output is a receipt and typed observations. No retrieved text,
-// estimates, new site matches, URLs supplied by search or executable material.
-const ratings = operators.flatMap(o => o.value == null ? [] : [{ id: o.id, url: o.url, scope: o.scope, value: o.value }]);
-save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings });
-if (counts.benchmarkFailures) console.warn("::warning::Some annual benchmarks were unavailable. Inspect benchmarks.json and the benchmark step.");
-if (counts.matched < counts.inventory) console.warn("::warning::Unmatched operator records. Inspect operators.json.");
-if (counts.matched < counts.inventory * 0.75 || !counts.documents || counts.searched < counts.assigned * 0.8 || !counts.liveFeeds) {
-  throw new Error("Research incomplete. Inspect the saved results before relying on this run.");
-}
+save("changes", changes);
+save("review", review);
+if (!counts.matched && !counts.documents && !counts.benchmarks && !counts.verified) throw new Error("No sources available");
+if (counts.benchmarkFailures || counts.discoveryFailures || counts.rejected ||
+    counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3)
+  console.warn("::warning::Some sources failed. Retaining prior findings and publishing verified results.");
+save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review });

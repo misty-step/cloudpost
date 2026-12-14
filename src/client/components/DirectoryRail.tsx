@@ -111,7 +111,7 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
   </span>;
 }
 
-export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: string }) {
+export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]; date: string; onSelect: (id: string) => void }) {
   const report = useReading(useCallback((_: boolean, signal: AbortSignal) => getResearch(signal), [])).data;
   const totals = computeFleetSummary(sites, date);
   const capacity = sites.map(classifyFacilityMwSplit);
@@ -130,6 +130,21 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
       {zeroOnly > 0 && <small>{zeroOnly} {zeroOnly === 1 ? "site lists" : "sites list"} only 0 MW operating.</small>}
       {projections > 0 && <small>{projections} {projections === 1 ? "site has a water projection." : "sites have water projections."}</small>}
     </p>
+    {report && <>
+      <small><Source url={report.run}>Nightly research · {formatDate(report.day)}</Source>
+        {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Some sources unavailable" : ""}
+        {report.counts.addedWater != null && <><br/>New sites nationwide · Water {report.counts.addedWater} · Electricity {report.counts.addedPower}
+          {!!report.counts.addedWaterProjections && <> · Includes {report.counts.addedWaterProjections} water projections</>}</>}
+      </small>
+      {!!report.findings?.length && <details className="published">
+        <summary>Published findings and sources ({report.findings.length})</summary>
+        {report.findings.slice().sort((a,b) => b.reviewed.localeCompare(a.reviewed)).map(f =>
+          <article key={f.id + f.metric}>
+            <button onClick={() => onSelect(f.id)}>{f.name}</button>
+            <small>{f.metric.includes("Water") ? "Water" : "Electricity"}{f.projection ? " projection" : ""} · <Source url={f.source.url}>{f.source.publisher}</Source></small>
+          </article>)}
+      </details>}
+    </>}
     <p>MW totals exclude published ratings and annual electricity use.</p>
     {figures.map(([label, total, field]) => {
       const count = capacity.filter(row => row[field] !== null).length;
@@ -141,10 +156,9 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
     <p>Full build-out can include operating capacity. Both totals include estimates. Adding them would double-count some projects.</p>
     <p>A water permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
     <small>National inventory · {formatDate(date)}<br/>Some buildings share a campus. Check each figure for the reporting period.</small>
-    {report && <small><Source url={report.run}>Nightly research · {formatDate(report.day)}</Source>
-      {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Incomplete" : ""}
-      <br/>{report.counts.searched} searches · {report.counts.matched} operator ratings checked
+    {report && <small>{report.counts.searched} searches · {report.counts.matched} operator ratings checked
       {!!report.counts.benchmarks && <> · {report.counts.benchmarks} annual figures checked</>}
+      {!!report.counts.review && <> · {report.counts.review} cases awaiting review</>}
     </small>}
   </section>;
 }

@@ -22,16 +22,22 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.3
-      - name: Compare annual water and electricity filings
-        id: benchmarks
+      - name: Read published evidence as data
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/codex/nightly-evidence
+          git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json"
+      - name: Discover and verify public bills, municipal disclosures and environmental filings
+        id: discovery
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/metrics"
-          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5
-          "$RUNNER_TEMP/metrics/bin/python" scripts/benchmarks.py
+          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5 PyMuPDF==2.2
+          "$RUNNER_TEMP/metrics/bin/python" -m unittest discover -s scripts -p 'test_discover*.py'
+          "$RUNNER_TEMP/metrics/bin/python" scripts/discover.py
       - name: Search Exa and check operator records and filings
         env:
-          BENCHMARK_RESULT: ${{ steps.benchmarks.outcome }}
+          DISCOVERY_RESULT: ${{ steps.discovery.outcome }}
+          PREVIOUS_RECEIPT: ${{ runner.temp }}/previous.json
         run: bun run nightly
       - name: Save the evidence and skipped work
         if: always()

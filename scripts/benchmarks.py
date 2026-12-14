@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["requests==2.34.2", "shapely==2.2.0", "openpyxl==3.1.5"]
 # ///
-"""Recheck reviewed annual benchmarks and collect changes for human review.
+"""Recheck reviewed annual benchmarks and pass changes to the verifier.
 
 Run with uv run scripts/benchmarks.py or Python with the dependencies above.
 Writes a research receipt only. Missing or invalid published observations and
@@ -379,14 +379,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("out/research/benchmarks.json"))
     args = parser.parse_args()
-    review = Review(json.loads((DATA / "site-evidence.json").read_text()))
-    review.attempt("Prince William", prince_william)
-    review.attempt("Chicago", municipal, CHI, CHICAGO)
-    review.attempt("Los Angeles", municipal, LA, LOS_ANGELES)
-    for year, folder in ((2024, "2025-10"), (2025, "2026-09")):
-        url = f"{CEC}/sites/default/files/{folder}/{year}_Download_ADA.xlsx"
-        review.attempt(f"California {year}", california, year, url)
-    review.attempt("California releases", newer_releases)
+    review = collect()
     result = review.finish()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
@@ -395,6 +388,18 @@ def main():
         f"{len(review.failures)} failures. See {args.output}"
     )
     return 1 if review.failures else 0
+
+
+def collect():
+    review = Review(json.loads((DATA / "site-evidence.json").read_text()))
+    review.attempt("Prince William", prince_william)
+    review.attempt("Chicago", municipal, CHI, CHICAGO)
+    review.attempt("Los Angeles", municipal, LA, LOS_ANGELES)
+    for year, folder in ((2024, "2025-10"), (2025, "2026-09")):
+        url = f"{CEC}/sites/default/files/{folder}/{year}_Download_ADA.xlsx"
+        review.attempt(f"California {year}", california, year, url)
+    review.attempt("California releases", newer_releases)
+    return review
 
 
 if __name__ == "__main__":

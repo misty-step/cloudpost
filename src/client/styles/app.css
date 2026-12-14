@@ -95,6 +95,11 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
 .apply { justify-content: space-between; position: sticky; bottom: 0; background: var(--mb-surface); padding: 14px 0; border-top: var(--mb-hairline) }
 .exports a { display: inline-flex; margin-right: 8px }
 .coverage-detail { line-height: 1.6 }
+.published { font-size: 14px; margin-top: 6px }
+.published summary { cursor: pointer; color: var(--mb-accent-text); padding: 8px 0 }
+.published article { border-top: var(--mb-hairline); padding: 8px 0 }
+.published button { text-align: left; font-weight: 500; padding: 5px 0 }
+.published button:hover { color: var(--mb-accent-text) }
 .coverage-detail div { display: flex; justify-content: space-between; align-items: center; border-top: var(--mb-hairline); padding: 10px 0 }
 .coverage-detail strong { font: 500 16px var(--mb-mono) }
 .legend strong { font-weight: 500; border-right: var(--mb-hairline); padding-right: 14px }

@@ -4,9 +4,11 @@ import { isCalendarDate } from "../shared/validate.ts";
 import { getFacilityRecordById } from "../data/index.ts";
 import { recordToIndexItem } from "../data/recordToIndexItem.ts";
 
+import { applyFindings, publish, type Ambiguity, type Finding } from "../data/publication.ts";
+
 const endpoint = "https://raw.githubusercontent.com/misty-step/cloudpost/codex/nightly-evidence/latest.json";
 interface Observation { id: string; scope: RatingScope; url: string; value: number }
-interface Receipt { day: string; run: string; counts: Record<string, number>; ratings: Observation[] }
+interface Receipt { day: string; run: string; counts: Record<string, number>; ratings: Observation[]; findings?: Finding[]; review?: Ambiguity[] }
 interface Confirmed extends Observation { day: string }
 interface Snapshot extends Receipt { confirmed: Confirmed[] }
 
@@ -43,7 +45,12 @@ export function nextSnapshot(receipt: Receipt, previous?: Snapshot): Snapshot {
       else if (confirmed.get(row.id)?.value !== row.value) confirmed.set(row.id, { ...row, day });
     }
   }
-  return { day, run, counts, ratings, confirmed: [...confirmed.values()] };
+  const { findings = [], review = [] } = receipt;
+  if (!Array.isArray(findings) || findings.length > 10000 || !Array.isArray(review) || review.length > 5000 ||
+      new Set(findings.map(f => f.id + "/" + f.metric)).size !== findings.length) throw new Error("Invalid findings list");
+  const verified = publish(day, previous?.findings ?? [], findings, review);
+  if (verified.rejected) throw new Error("Untrusted research findings");
+  return { day, run, counts, ratings, confirmed: [...confirmed.values()], findings: verified.findings, review: verified.review };
 }
 
 async function readSnapshot(db: D1Database): Promise<Snapshot | undefined> {
@@ -82,7 +89,7 @@ export function confirmedRecords(snapshot: Snapshot) {
     if ((site.lastUpdated ?? "") < row.day) site.lastUpdated = row.day;
     records.set(row.id, site);
   }
-  return records;
+  return applyFindings(snapshot.findings ?? [], records);
 }
 
 async function load(db: D1Database) {
@@ -92,7 +99,9 @@ async function load(db: D1Database) {
   const records = confirmedRecords(snapshot);
   const index = new Map([...records].map(([id, site]) => [id, recordToIndexItem(site)]));
   return { records, index, report: { day, counts, run: "https://github.com/misty-step/cloudpost/actions/runs/" + run,
-    updatedRatings: [...records.keys()] } };
+    updatedRatings: snapshot.confirmed.filter(r => records.has(r.id)).map(r => r.id),
+    findings: (snapshot.findings ?? []).filter(f => records.get(f.id)?.sources.some(s => s.id === "nightly-" + f.metric))
+      .map(f => ({ ...f, name: records.get(f.id)!.name })), review: snapshot.review ?? [] } };
 }
 
 // Cache data only, never a pending operation from another Worker request.
