@@ -36,6 +36,10 @@ class CatalogTests(unittest.TestCase):
             self.assertIsNone(c.infer(COLUMNS + [(label, "date_field")]))
         self.assertIsNone(c.infer([("Year","yr")] + COLUMNS[1:]))
         self.assertIsNotNone(c.infer(COLUMNS + [("Office - Weekly Operating Hours", "office")]))
+        alert="alert_individual_monthly_meter"
+        self.assertIsNotNone(c.infer(COLUMNS + [("Alert - Individual monthly meter entry",alert)]))
+        self.assertIsNone(c.prepare(ROW | {alert:"Flagged"},SOURCE))
+        self.assertTrue(c.prepare(ROW | {alert:"Ok"},SOURCE))
 
     def test_catalog_outage_is_not_a_full_comparison(self):
         with patch.object(c,"find",side_effect=OSError("offline")):

@@ -78,7 +78,7 @@ def infer(columns):
             labels[normalized(label)].append(key)
     # A year on a bill or a January-only export does not establish annual coverage.
     if any(re.search(r"\b(?:monthly|month|quarter|quarterly|daily|week|weekly|billing period|billing date|reading date)\b", label)
-           for label in labels if not label.endswith("weekly operating hours")):
+           for label in labels if not label.endswith("weekly operating hours") and not label.startswith("alert ")):
         return None
     mapping = {}
     for role, names in ROLES.items():
@@ -197,7 +197,7 @@ def prepare(row, source):
     for name, value in row.items():
         if name.startswith("submission_status") and str(value).lower() != "submitted":
             return None
-        if name.startswith("alert_water_meter_has_less") and value != "Ok":
+        if name.startswith(("alert_water_meter_has_less","alert_individual_monthly_meter")) and str(value).lower() != "ok":
             return None
     data["gallons"] = Decimal(data["water"]) * FACTORS[m["units"]]
     data["url"] = source["url"] + "?" + urlencode({

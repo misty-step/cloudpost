@@ -64,6 +64,7 @@ export async function backfill(before: FacilityIndexItem[], previous: string[], 
   });
   if (await proc.exited) throw new Error("Bulk ingestion failed");
   const result = await Bun.file(dir+"/bulk-results.json").json() as Bulk;
+  for (const job of search) if (job.error) result.failures.push("Bulk search " + job.id + " — " + job.error);
   const checked = Object.keys(result.checked);
   if (checked.length !== targets.length || !targets.every(s => Object.hasOwn(result.checked,s.id))) {
     result.checked = {};
