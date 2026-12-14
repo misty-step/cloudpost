@@ -4,6 +4,12 @@
 
 **What is the data center boom doing to my community, and how do we know?**
 
+Start with the United States. Select a state on the overview map or move
+between states with the arrow keys and press Enter. Dots locate listed sites
+and can overlap. The national graphic uses Census boundaries with Alaska
+and Hawaii in separate insets. Use `uv run scripts/impact-states.py` to
+regenerate those outlines. Site locations come from the current index.
+
 **Find a place** searches 3,144 counties and county equivalents across the
 50 states and DC, plus West Des Moines, by name or Census code. You can also
 choose a state or the country. Places with no listings still have a page.

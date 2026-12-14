@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, FileText, MapPin } from "lucide-react";
 import type { ImpactResponse, LocalFinding } from "@shared/types";
 import { localArea, placeName } from "@shared/query";
 import { number, siteUrl } from "../lib/community";
@@ -40,43 +40,50 @@ export function LocalRecords({data, place, topic, primary = false}: {
   const label = (k: LocalFinding["kind"]) => k==="registry" && topic==="tax" ? "Tax filing" : kinds[k];
   const options = [...new Set(rows.map(r=>r.kind))];
   const selected = rows.filter(r=>(!kind || kind === r.kind) &&
-    [r.title, r.source, placeName(r.place)].join(" ").toLowerCase().includes(term.toLowerCase().trim()))
+    [r.title, r.source, r.date, r.text, placeName(r.place)].join(" ").toLowerCase().includes(term.toLowerCase().trim()))
     .sort((a,b)=>Number(a.kind==="registry")-Number(b.kind==="registry"));
   const visible = selected.slice(0,limit);
+  const jurisdictions = new Set(rows.map(r=>r.place)).size;
   const body = <>
+    {primary && broad && <div className="record-context"><MapPin size={16} aria-hidden/>
+      {number(rows.length)} {rows.length===1?"record":"records"} · {number(jurisdictions)} {jurisdictions===1?"place":"places"}
+    </div>}
     {rows.length > 4 && <div className="metric-controls">
       <label>Search records<input type="search" value={term} onChange={e=>{setLimit(4); setTerm(e.target.value);}}
-        placeholder={broad?"County or project":"Project or source"}/></label>
+        placeholder={broad?"Place or site":"Site or source"}/></label>
       {options.length>1 && <label>Evidence<select value={kind} onChange={e=>{setLimit(4); setKind(e.target.value);}}>
         <option value="">All types</option>{options.map(k=><option key={k} value={k}>{label(k)}</option>)}
       </select></label>}
     </div>}
     {topic==="water-price" && <p className="caution">Selected systems only. Volumes, billing dates and fees can differ.</p>}
+    {topic==="tax" && <p className="caution">Forecasts and tax filings cannot establish actual receipts.</p>}
+    {topic==="jobs" && <p className="caution">Plans describe expected jobs. Construction and ongoing roles can overlap across reports.</p>}
     {topic==="noise" && <p className="caution">A concern or rule alone cannot establish sound levels.</p>}
     {topic==="buildings" && visible.some(r=>r.kind==="registry") &&
       <p className="caution">Directory dates mark the creation of a listing. A site could have opened earlier or later.</p>}
-    {visible.map((r,i)=><details className="local-entry" key={r.url+r.date+i}>
+    {visible.map(r=><details className="local-entry" key={[r.url,r.place,r.title,r.date,r.topic,r.source].join("|")} data-kind={r.kind}>
       <summary>
-        <span className="local-status"><span>{label(r.kind)}</span>{r.kind==="reference"?"Checked ":""}{r.date}</span>
+        <span className="local-status"><span>{label(r.kind)}</span><time dateTime={r.date}>{r.kind==="reference"?"Checked ":""}{r.date}</time></span>
         <span className="local-name">{titleFor(r)}<small>{broad ? placeName(r.place) : r.source}</small></span>
-        {r.value!=null && <span className="local-amount">{r.kind==="tariff" ? r.value.toLocaleString("en-US",{style:"currency",currency:"USD"}) : number(r.value)}<small>{r.unit}</small></span>}
+        {r.value!=null && <span className="local-amount">{r.kind==="tariff" ? r.value.toLocaleString("en-US",{style:"currency",currency:"USD"}) :
+          (r.unit==="USD / year"?"$":"")+number(r.value)}<small>{r.unit}</small></span>}
         <ChevronDown aria-hidden size={17}/>
       </summary>
       <div>
         <p>{r.text}</p>
-        <Source url={r.url}>{r.source}</Source>
-        {r.source.startsWith("M. J. Bommarito") && <> · <Source url="https://creativecommons.org/licenses/by/4.0/">Adapted from the survey</Source></>}
-        {r.site && <> · <a href={siteUrl(r.site)}>Open listing</a></>}
-        {broad && <> · <a href={"/?impact="+r.place+"&topic="+topic}>{placeName(r.place)}</a></>}
+        <div className="reading-links"><Source url={r.url}>{r.source}</Source>
+        {r.source.startsWith("M. J. Bommarito") && <Source url="https://creativecommons.org/licenses/by/4.0/">Adapted from the survey</Source>}
+        {r.site && <a href={siteUrl(r.site)}>Open listing</a>}
+        {broad && <a href={"/?impact="+r.place+"&topic="+topic}>{placeName(r.place)}</a>}</div>
         <small>Last checked {r.checked}</small>
       </div>
     </details>)}
-    {!selected.length && <p>No matching records.</p>}
+    {!selected.length && <p>No matches. <button className="reset-records" onClick={()=>{setTerm("");setKind("");}}>Clear filters</button></p>}
     {selected.length > limit && <button className="pill" onClick={()=>setLimit(limit+12)}>Show more ({number(selected.length-limit)})</button>}
   </>;
   if (primary) return <section className="local-publications mb-accordion"><h2>{titles[topic]}</h2>{body}</section>;
   return <details className="local-publications local-more mb-accordion">
-    <summary>{broad?"Explore local records":"Local records"}<span>{number(rows.length)}</span><ChevronDown aria-hidden size={18}/></summary>
+    <summary><FileText aria-hidden size={18}/>{broad?"Explore local records":"Local records"}<span>{number(rows.length)}</span><ChevronDown aria-hidden size={18}/></summary>
     {body}
   </details>;
 }

@@ -7,8 +7,8 @@ import { snapSpring, spring, stepSpring } from './springs.mjs'
  *   0. organic  — original Studio drifting metaballs, lens swell & circular ripples
  *   1. currents — curl-noise ink streamlines, velocity-driven wake swirl & vortex eddies
  *   2. caustics — Voronoi ridge optical caustics, gravitational tethers & shock fission
- *   3. dunes    — rolling crests, lifted sand & traveling gusts
- *   4. orbits   — tilted paths, passing satellites & a local orbit on tap
+ *   3. flock    — distant wings and a low sun
+ *   4. bloom   — layered petals and unfurling ink
  *   5. cinders  — updrafts of ash, crosswind & ballistic sparks
  *
  * Palette (paper or slate) and behavior are independent: any change sweeps a
@@ -19,7 +19,7 @@ import { snapSpring, spring, stepSpring } from './springs.mjs'
  * motion. Without WebGL2 the CSS halftone shows through.
  */
 
-export const FIELD_FORMS = Object.freeze(['organic', 'currents', 'caustics', 'dunes', 'orbits', 'cinders'])
+export const FIELD_FORMS = Object.freeze(['organic', 'currents', 'caustics', 'flock', 'bloom', 'cinders'])
 export const FIELD_TEXTURES = Object.freeze(['halftone', 'still', 'dots', 'hatch', 'off'])
 
 export const FIELD_BEHAVIORS = Object.freeze({
@@ -50,23 +50,23 @@ export const FIELD_BEHAVIORS = Object.freeze({
     poke: 'Faceted shock-front scatter and re-heal',
     summary: 'Luminous optical caustic ridges that gather toward the pointer and fracture then re-coalesce on poke.',
   }),
-  dunes: Object.freeze({
-    id: 'dunes',
+  flock: Object.freeze({
+    id: 'flock',
     index: 3,
-    label: 'Dunes',
-    motion: 'Rolling sand ridges in parallax',
-    pointer: 'Sand lifts beneath the pointer',
-    poke: 'A gust travels along the ridges',
-    summary: 'Near ridges drift past distant ones. Lift a crest or tap to send a gust through the sand.',
+    label: 'Flock',
+    motion: 'Wings beat in loose formation',
+    pointer: 'Birds veer away from the pointer',
+    poke: 'Startle the flock into flight',
+    summary: 'A flight of swifts crosses the sun. Move among them or tap to scatter the flock.',
   }),
-  orbits: Object.freeze({
-    id: 'orbits',
+  bloom: Object.freeze({
+    id: 'bloom',
     index: 4,
-    label: 'Orbits',
-    motion: 'Satellites on tilted paths',
-    pointer: 'Paths bend toward the pointer',
-    poke: 'A satellite spirals out from the tap',
-    summary: 'Points of light travel on tilted paths. Bend a path or tap to send a satellite into orbit.',
+    label: 'Bloom',
+    motion: 'Interleaved petals unfurl',
+    pointer: 'Petals turn toward the pointer',
+    poke: 'A new flower opens at the tap',
+    summary: 'Petals open in overlapping layers. Bend them toward the pointer or tap to plant a flower.',
   }),
   cinders: Object.freeze({
     id: 'cinders',
@@ -79,6 +79,7 @@ export const FIELD_BEHAVIORS = Object.freeze({
   }),
 })
 
+export const fieldName = name => name === 'dunes' ? 'flock' : name === 'orbits' ? 'bloom' : name
 const FORM_INDEX = Object.fromEntries(FIELD_FORMS.map((name, index) => [name, index]))
 const formIndexOf = (name) => (Object.hasOwn(FORM_INDEX, name) ? FORM_INDEX[name] : 0)
 
@@ -192,59 +193,57 @@ vec2 caustics(vec2 p,float t){
  float ac=clamp(glint*.72,0.,1.);
  return vec2(v,ac);}
 
-// 3: Dunes. Each nearer slope cuts a clean paper edge into the one behind it.
-vec2 dunes(vec2 p,float t){
- vec2 dp=(p-uPtr)/uLensR;
- float lift=min(uPres,1.7)*exp(-dot(dp,dp)*24.);
- float gust=0.;
+// A travelling grid keeps neighbours together. Each cell holds one pair
+// of curved wings, with a slower and finer flight in the distance.
+vec2 flock(vec2 p,float t){
+ vec2 sun=p-vec2(.69*uAsp,.59);
+ float disc=1.-smoothstep(.178,.189,length(sun));
+ vec2 d=p-uPtr;
+ p-=d*min(1.,uPres)*exp(-12.*dot(d,d)/(uLensR*uLensR));
  for(int i=0;i<4;i++){vec4 R=uRip[i];if(R.w<=0.)continue;
-  vec2 d=(p-R.xy)/uRipR;
-  d.x=abs(d.x)-.48*R.z;
-  gust+=uRipS*exp(-R.z*1.55-95.*d.x*d.x-22.*d.y*d.y);}
- p.y-=.095*lift+.11*gust;
- float grain=vn(p*vec2(11.,24.)-vec2(.18*t,0.))-.5;
- vec2 ink=vec2(0.);
- for(int i=0;i<10;i++){float j=float(i);if(j>=uCount)break;
-  float depth=(j+.5)/uCount;
-  float x=p.x-(.024+.061*depth)*t;
-  float arc=(4.6+1.3*sin(j*4.))*x+j*2.41;
-  float crest=.94-.87*depth+(.07+.05*depth)*sin(arc)+.032*sin(10.*x+j*1.67);
-  float below=crest-p.y+.012*grain;
-  float shade=1.-smoothstep(0.,.16+.08*depth,below);
-  float sun=smoothstep(-.25,.72,cos(arc));
-  float rim=1.-smoothstep(.003,.026,abs(below));
-  vec2 slope=vec2(shade*(.81-.48*sun+.27*grain),rim*sun*.85+gust*shade*.6);
-  ink=mix(ink,slope,smoothstep(-.008,.005,below));}
- return ink+vec2(0.,.16*gust);}
+  d=p-R.xy;
+  p.y-=.32*uRipS*sin(min(3.14,2.2*R.z))*exp(-5.*dot(d,d)/(uRipR*uRipR));}
+ float birds=0.;
+ for(int i=0;i<2;i++){
+  float depth=float(i);
+  float scale=(2.25+depth*1.7)*(.75+.05*uCount);
+  float x=(p.x-t*(.095-.043*depth))*scale;
+  float column=floor(x);
+  vec2 seed=h22(vec2(column,depth+.31));
+  // Sample the flight path once per bird to keep the wings unsheared.
+  float center=(column+.5)/scale;
+  float y=.47+.20*sin(3.6*center+depth*3.1+.27*t)+.12*(seed.y-.5);
+  float across=fract(x)-.5-.18*(seed.x-.5);
+  float wing=abs(across)/(.26+.11*seed.x);
+  float flap=sin(3.6*t+seed.y*6.);
+  float bow=wing*(.48+.16*flap-.27*wing)+across*(seed.x-.5)*.27;
+  float line=abs((p.y-y)*scale-bow);
+  float body=(1.-smoothstep(.72,1.,wing))*(1.-smoothstep(.012,.075,line));
+  birds=max(birds,body*(1.58-.42*depth));}
+ return vec2(birds,disc*(.53+.36*sun.y)*(1.-smoothstep(.1,.6,birds)));}
 
-// 4: Orbits. Measure the paths in frame units but keep the moons circular
-// in screen space. Each orbit precesses gently about the same focus.
-vec2 orbits(vec2 p,float t){
- vec2 dp=p-uPtr;
- float pull=min(uPres,1.6)*exp(-dot(dp,dp)*17./(uLensR*uLensR));
- vec2 q=p+.72*pull*dp-vec2(uAsp*.5,.5);
- vec2 axes=vec2(.54*uAsp,.36);
- float hub=length(q);
- vec2 ink=vec2(.35*(1.-smoothstep(.04,.1,hub)),1.-smoothstep(.03,.055,hub));
- for(int i=0;i<10;i++){float j=float(i);if(j>=uCount)break;
-  float radius=.13+.93*(j+.5)/uCount;
-  float tilt=.22+.24*sin(j*1.17+.13*t);
-  vec2 local=vec2(q.x,q.y-tilt*q.x/uAsp);
-  vec2 path=local/axes;
-  float line=abs(length(path)-radius);
-  float phase=2.4*j+t*(.88-.53*radius);
-  vec2 heading=vec2(cos(phase),sin(phase));
-  float moon=length(local-heading*axes*radius);
-  float light=max(0.,dot(path,heading)/radius);
-  ink.x+=.55*(1.-smoothstep(.007,.045,line))+.23*(1.-smoothstep(0.,.10,moon));
-  ink.y+=.94*(1.-smoothstep(.019,.041,moon))+.46*smoothstep(.72,1.,light)*(1.-smoothstep(.01,.09,line));}
+// Nested whorls with staggered tips and fine folds down each petal.
+vec2 flower(vec2 q,float phase){
+ float r=length(q),a=atan(q.y,q.x+.00001);
+ vec2 ink=vec2(0.);
+ for(int i=0;i<4;i++){
+  float j=float(i);
+  float v=(a+.44*j+.08*sin(phase+j)+.61*r)*(6.+floor(uCount)-j);
+  float fold=.5+.5*cos(v);
+  float edge=(1.-.215*j)*(.61+.37*sqrt(fold))*(.93+.07*sin(phase-j));
+  float inside=1.-smoothstep(edge-.025,edge,r);
+  float grain=.5+.5*cos(5.*v+6.*r);
+  float line=1.-smoothstep(.0,.07,abs(edge-r));
+  ink=mix(ink,vec2(.02+.57*(1.-fold)+.25*grain+.62*line,.05*fold+.28*j*line),inside);}
+ return mix(ink,vec2(.2,.95),1.-smoothstep(.09,.14,r));}
+vec2 bloom(vec2 p,float t){
+ vec2 d=p-uPtr;
+ p+=d*min(1.,uPres)*exp(-10.*dot(d,d)/(uLensR*uLensR))*.6;
+ vec2 ink=flower((p-vec2(.5*uAsp,.5))*2.04,t*.87);
  for(int i=0;i<4;i++){vec4 R=uRip[i];if(R.w<=0.)continue;
-  vec2 d=(p-R.xy)/uRipR;
-  float angle=6.*R.z,radius=.035+.20*R.z;
-  float head=length(d-radius*vec2(cos(angle),sin(angle)));
-  float fade=uRipS*(1.-smoothstep(.3,2.3,R.z));
-  ink+=fade*vec2(.55*(1.-smoothstep(0.,.04,abs(length(d)-radius))),1.-smoothstep(.022,.075,head));}
- return min(ink,vec2(1.));}
+  float size=.02+.36*smoothstep(0.,1.5,R.z)*uRipR;
+  ink+=uRipS*flower((p-R.xy)/size,t)*(1.-smoothstep(.75,1.85,R.z));}
+ return ink;}
 
 // 5: Cinders. Stagger height and updraft speed by column. Each head and taper
 // fit inside one cell, so each layer needs just one spark sample per point.
@@ -281,8 +280,8 @@ vec2 evalForm(int id,vec2 p,float t,float rp,out float isSec){
  if(id==0)return organic(p,t,rp);
  if(id==1)return currents(p,t);
  if(id==2)return caustics(p,t);
- if(id==3)return dunes(p,t);
- if(id==4)return orbits(p,t);
+ if(id==3)return flock(p,t);
+ if(id==4)return bloom(p,t);
  return cinders(p,t);}
 
 void main(){
@@ -663,7 +662,7 @@ export function mountField(
   }
   function setForm(to, origin = null) {
     st.formFollows = false
-    sweep(formIndexOf(to), target().pal, origin)
+    sweep(formIndexOf(fieldName(to)), target().pal, origin)
   }
 
   function poke(x, y) {

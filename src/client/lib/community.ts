@@ -39,7 +39,7 @@ export const number = (n: number) => n.toLocaleString("en-US", { maximumFraction
 export const listings = (n: number) => number(n) + (n === 1 ? " listing" : " listings");
 export function communityId(input: string) {
   const key = input.trim();
-  if (!key) return "loudoun";
+  if (!key) return "US";
   const id = key.length === 2 ? key.toUpperCase() : key.toLowerCase();
   return aliases.get(id) ?? (placeName(id) ? id : "US");
 }

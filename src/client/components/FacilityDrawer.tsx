@@ -1,5 +1,6 @@
 import { areaOf, placeName } from "@shared/query";
 import { useCallback } from "react";
+import { ArrowUpRight, BookOpen, Building2, CloudSun, Droplets, FileCheck2, Gauge, MapPin, MessagesSquare, Zap } from "lucide-react";
 import type { FacilityDetailApiResponse, FacilityIndexItem, FacilityRecord, MetricValue } from "@shared/types";
 import { isProposalFacilityItem } from "@shared/fleet";
 import { fetchFacilityDetail } from "../lib/api";
@@ -17,8 +18,12 @@ function Citation({ record, id }: { record: FacilityRecord; id: string }) {
 function Metric({ label, value, record }: { label: string; value: MetricValue; record: FacilityRecord }) {
   const confirmation = value.sourceId?.startsWith("nightly-") ?
     record.sources.find(s=>s.id===value.sourceId?.replace("nightly-", "confirmation-")) : undefined;
+  const annual = value.unit === "MWh" || value.unit === "MGY";
   return <details className="cp-metric">
-    <summary>{label}{value.value !== null && (value.unit === "MWh" || value.unit === "MGY") && !value.projection ? " · " + annualPeriod(value.asOf) : ""}{metricAmount(value)}</summary>
+    <summary>
+      <span>{label}{annual && value.value !== null && !value.projection && <small>{annualPeriod(value.asOf)}</small>}</span>
+      {metricAmount(value)}
+    </summary>
     <p>{value.basis}</p>
     <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}
       {confirmation && <><br/><Source url={confirmation.url}>{confirmation.title}</Source></>}
@@ -28,7 +33,7 @@ function Metric({ label, value, record }: { label: string; value: MetricValue; r
 
 function Conditions({ telemetry: { weather, hydrology }, gridSnapshot }: FacilityDetailApiResponse) {
   return <details>
-    <summary>Nearby conditions</summary>
+    <summary><CloudSun size={18} aria-hidden />Nearby conditions</summary>
     <p>These readings describe the region. Site use can differ.</p>
     <h4>Weather</h4>
     <Source url={weather.sourceUrl}>NWS · {weather.stationId}</Source>
@@ -52,7 +57,7 @@ function RecordSections({ record: f }: { record: FacilityRecord }) {
   const registry = f.catalogTier === "registry";
   return <>
     {!registry && <details>
-      <summary>Power and cooling</summary>
+      <summary><Gauge size={18} aria-hidden />Power and cooling</summary>
       <dl>
         <dt>Utility</dt><dd>{power.utilityProvider}</dd>
         <dt>Grid connection</dt><dd>{INTERCONNECTION_LABELS[power.interconnectionStatus]}</dd>
@@ -69,7 +74,7 @@ function RecordSections({ record: f }: { record: FacilityRecord }) {
     </details>}
 
     <details>
-      <summary>Site and operators</summary>
+      <summary><Building2 size={18} aria-hidden />Site and operators</summary>
       {!registry && <p>{f.summary}</p>}
       <p>{parcel.parcelNote}</p>
       <dl>
@@ -99,9 +104,9 @@ function RecordSections({ record: f }: { record: FacilityRecord }) {
     </details>
 
     {(!registry || regulatory.permits.length > 0) && <details>
-      <summary>Permits and decisions</summary>
+      <summary><FileCheck2 size={18} aria-hidden />Permits and decisions</summary>
       {!registry && <><strong>{regulatory.permittingStage}</strong><p>{regulatory.communityAndLegalSummary}</p></>}
-      {regulatory.permits.map(permit => <p key={permit.docketOrPermitId + permit.title}>
+      {regulatory.permits.map(permit => <p className="cp-reference" key={permit.docketOrPermitId + permit.title}>
         <Source url={permit.url}>{permit.title}</Source>
         <small>{permit.agency} · {permit.docketOrPermitId}</small>
         <small>{permit.status} · {asOf(permit.date)}</small>
@@ -109,7 +114,7 @@ function RecordSections({ record: f }: { record: FacilityRecord }) {
     </details>}
 
     {(perspectives.proponent.length > 0 || perspectives.critic.length > 0) && <details>
-      <summary>Arguments for and against</summary>
+      <summary><MessagesSquare size={18} aria-hidden />Arguments for and against</summary>
       {(["proponent", "critic"] as const).map(side => <section key={side}>
         <h4>{side === "proponent" ? "In favor" : "Concerns"}</h4>
         {perspectives[side].map(p => <p key={p.claim}>
@@ -118,8 +123,8 @@ function RecordSections({ record: f }: { record: FacilityRecord }) {
       </section>)}
     </details>}
     <details>
-      <summary>Sources <span>{f.sources.length}</span></summary>
-      {f.sources.map(s => <p key={s.id}>
+      <summary><BookOpen size={18} aria-hidden />Sources <span className="cp-count">{f.sources.length}</span></summary>
+      {f.sources.map(s => <p className="cp-reference" key={s.id}>
         <Source url={s.url}>{s.title}</Source>
         <small>{s.publisher} · {asOf(s.date)}</small>
       </p>)}
@@ -140,12 +145,18 @@ function Site({ site }: { site: FacilityIndexItem }) {
   const registryOnly = site.catalogTier === "registry" &&
     [site.ratedMw ?? null, site.annualElectricityMwh ?? null, site.operationalMw, site.totalPlannedMw, site.peakOrAvgWaterMgd, site.annualWaterMgy]
       .every(value => value === null);
-  return <article className="cp-reader cp-site">
-    <small className="cp-place">{site.city}, {site.state} · {siteStage(site)}</small>
+  const area = areaOf(site);
+  const powerHeading = <h3><Zap size={16} aria-hidden />Power</h3>;
+  const waterHeading = <h3 className="cp-water"><Droplets size={16} aria-hidden />Water</h3>;
+  return <article className="cp-reader cp-site mb-accordion">
+    <div className="cp-place">
+      <span><MapPin size={14} aria-hidden />{site.city}, {site.state}</span>
+      <small>{siteStage(site)}</small>
+    </div>
     <h2>{site.name}</h2>
-    <p><a href={"/?impact=" + areaOf(site)}>Community impact · {placeName(areaOf(site))} →</a></p>
-    {operator(site) !== site.name && <p>{site.catalogTier === "registry" ? "Listed operator" : "Operator"} · {operator(site)}</p>}
-    <div className="cp-metrics">
+    {operator(site) !== site.name && <p className="cp-operator">{site.catalogTier === "registry" ? "Listed operator" : "Operator"} · {operator(site)}</p>}
+    <a className="cp-community" href={"/?impact=" + area}>Community impact · {placeName(area)} <ArrowUpRight size={14} aria-hidden /></a>
+    <div className="cp-metrics mb-accordion">
       {registryOnly ? <details className="cp-metric">
         <summary>Power and water <span className="cp-missing">Undisclosed</span></summary>
         {record ? <>
@@ -154,19 +165,23 @@ function Site({ site }: { site: FacilityIndexItem }) {
           <Citation record={record} id={record.power.operationalMw.sourceId} />
         </> : <p>No figures in the site index.</p>}
       </details> : record ? <>
+        {powerHeading}
         {record.power.ratedMw && <Metric label={RATING_LABEL[record.power.ratedMw.scope]} value={record.power.ratedMw} record={record} />}
         {record.power.annualElectricityMwh && <Metric label="Annual electricity" value={record.power.annualElectricityMwh} record={record} />}
         <Metric label="Operating" value={record.power.operationalMw} record={record} />
         <Metric label={planned} value={record.power.totalPlannedMw} record={record} />
+        {waterHeading}
         <Metric label="Daily water" value={record.waterAndCooling.peakOrAvgWaterMgd} record={record} />
         <Metric label="Annual water" value={record.waterAndCooling.annualWaterMgy} record={record} />
       </> : <>
+        {powerHeading}
         {site.ratedMw != null && site.ratingScope && <div>{RATING_LABEL[site.ratingScope]}{amount(site.ratedMw, "MW", site.ratingEpistemic)}</div>}
-        {site.annualElectricityMwh != null && <div>Annual electricity{amount(site.annualElectricityMwh, "MWh", site.electricityEpistemic)}</div>}
+        {site.annualElectricityMwh != null && <div><span>Annual electricity{site.electricityAsOf && <small>{annualPeriod(site.electricityAsOf)}</small>}</span>{amount(site.annualElectricityMwh, "MWh", site.electricityEpistemic)}</div>}
         <div>Operating{amount(site.operationalMw, "MW", site.operationalMwEpistemic)}</div>
         <div>{planned}{amount(site.totalPlannedMw, "MW", site.totalPlannedMwEpistemic)}</div>
+        {waterHeading}
         <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic, site.waterProjection)}</div>
-        <div>Annual water{amount(site.annualWaterMgy, "M gal/year", site.annualWaterEpistemic ?? site.waterEpistemic, site.annualWaterProjection)}</div>
+        <div><span>Annual water{site.annualWaterAsOf && !site.annualWaterProjection && <small>{annualPeriod(site.annualWaterAsOf)}</small>}</span>{amount(site.annualWaterMgy, "M gal/year", site.annualWaterEpistemic ?? site.waterEpistemic, site.annualWaterProjection)}</div>
       </>}
     </div>
     {site.ratedMw != null && <small>Capacity describes what the site can support. Actual electricity use can differ.</small>}

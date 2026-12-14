@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Droplet, Globe2, Landmark, MapPinned, Search, UtilityPole, Waves, X, Zap } from "lucide-react";
 import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { FacilityIndexItem, ImpactTopic } from "@shared/types";
 import { communityId, defaultTopic, features, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
+import { Segment } from "./Segment";
 import { Locator } from "./Locator";
 import { LocalRecords, hasLocalRecords } from "./LocalRecords";
 import { useReading, Source } from "./Evidence";
@@ -12,16 +13,27 @@ import { Stages, LocalFigures } from "./AreaEvidence";
 import { ImpactChart } from "./ImpactChart";
 import { Projects, ProjectHistory } from "./Projects";
 import "../styles/community.css";
+import "../styles/overview.css";
+
+const icons = { buildings: Building2, water: Droplet, electricity: Zap, "electricity-price": UtilityPole,
+  "water-price": Waves, jobs: BriefcaseBusiness, tax: Landmark, noise: Activity };
+const sections = {...topics,noise:"Noise"};
+const subjects = (Object.keys(sections) as (keyof typeof sections)[]).map(id=>{
+  const Icon = icons[id];
+  return {id, label:sections[id], icon:<Icon size={18} aria-hidden/>};
+});
 
 function PlacePicker({place, onPick, dialog}: {
   place: string; onPick: (id: string) => void; dialog: RefObject<HTMLDialogElement | null>;
 }) {
   const [text,setText] = useState("");
   const [limit,setLimit] = useState(80);
+  const [cursor,setCursor] = useState(0);
   const matches = useMemo(() => findPlaces(text), [text]);
   const choices = useRef<HTMLDivElement>(null);
   function search(next: string) {
     setText(next);
+    setCursor(0);
     setLimit(80);
     choices.current?.scrollTo(0, 0);
   }
@@ -31,14 +43,30 @@ function PlacePicker({place, onPick, dialog}: {
     <div>
       <div><Search size={18}/><input type="search" aria-label="Find county, state or US" placeholder="County, state or FIPS code"
         value={text} onChange={e=>search(e.target.value)}
-        onKeyDown={e=>{if(e.key==="Enter" && matches.length) { e.preventDefault(); choose(matches[0]); }}}/>
+        role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="places" aria-activedescendant={matches.length?"place-"+cursor:undefined}
+        onKeyDown={e=>{
+          if (!matches.length) return;
+          if(e.key==="Enter") { e.preventDefault(); choose(matches[cursor]); }
+          if (e.key==="ArrowDown" || e.key==="ArrowUp") {
+            e.preventDefault();
+            const n = Math.min(matches.length-1, Math.max(0, cursor + (e.key==="ArrowDown" ? 1 : -1)));
+            if (n>=limit) setLimit(limit+100);
+            setCursor(n);
+            requestAnimationFrame(()=>document.getElementById("place-"+n)?.scrollIntoView({block:"nearest"}));
+          }
+        }}/>
         <button className="icon" onClick={()=>dialog.current?.close()} aria-label="Close"><X size={19}/></button></div>
-      <div className="choices" ref={choices}>
+      <div className="choices" id="places" ref={choices} role="listbox" aria-label="Places">
         {text && <div className="eyeline" role="status">{number(matches.length)} {matches.length===1?"match":"matches"}</div>}
         {matches.slice(0,limit).map((k,i)=><div key={k}>
           {!text && (i===0 || i===features.length || i===features.length+Object.keys(STATE_NAMES).length) &&
             <div className="eyeline">{i===0?"Featured places":i===features.length?"States and DC":"Counties and equivalents"}</div>}
-          <button onClick={()=>choose(k)} aria-pressed={k===place}>{placeName(k)}</button>
+          <button tabIndex={-1} role="option" id={"place-"+i} data-cursor={i===cursor} aria-selected={k===place} onClick={()=>choose(k)}>
+            {k==="US" ? <Globe2 size={17}/> : <MapPinned size={17}/>}
+            {placeName(k)}
+            <span>{localArea(k) && listings(localArea(k)!.sites.length)}</span>
+            {k===place?<Check size={17}/>:<ChevronRight size={15}/>}
+          </button>
         </div>)}
         {matches.length>limit && <button onClick={()=>setLimit(n=>n+100)}>Show more places ({number(matches.length-limit)})</button>}
         {!matches.length && <p>Try a county name or state.</p>}
@@ -48,7 +76,7 @@ function PlacePicker({place, onPick, dialog}: {
 }
 
 const titles: Record<ImpactTopic, string> = {
-  buildings:"When were data centers built?", water:"How much water do they use?", electricity:"How much power do they use?",
+  buildings:"When were data centers built?", water:"How much water do data centers use?", electricity:"How much power do data centers use?",
   "electricity-price":"What do households pay for electricity?", "water-price":"What do households pay for water?",
   jobs:"What do we know about jobs?", tax:"What do the tax records show?",
 };
@@ -94,38 +122,46 @@ export function Community({ catalog, header, theme }: {
   const activeTopic = noise ? "noise" : topic;
   const records = data && hasLocalRecords(data,place,activeTopic);
   const localNoise = noise && data?.milestones.some(m=>m.topic==="noise" && list.some(s=>s.id===m.site));
-  const primary = records && !!area && !localNoise && (noise || !rows.some(r=>r.place===place));
-  const mapPlace = !list.length && state ? state : place;
+  const primary = records && !localNoise && (noise || (topic!=="buildings" && !rows.some(r=>r.place===place)));
+  const viewTopic = (key:string) => choose({topic:key,metric:null,period:null,since:null,against:null});
+  const power = list.filter(hasPowerFigure).length;
+  const water = list.filter(hasWaterFigure).length;
   return <>
     {header(place, openPicker)}
     <PlacePicker place={place} onPick={changePlace} dialog={dialog}/>
     <main className="community" ref={pane}>
-      <div className="folio">
-        <section className="area-heading">
-          <div>
-            <div className="eyeline"><a href={regionUrl("US")}>United States</a>
-              {state && <> / <a href={regionUrl(state)}>{STATE_NAMES[state]}</a></>}
-              {" / Data centers"}</div>
+      <div className="atlas-band">
+        <section className="area-heading" data-national={place==="US"}>
+          <div className="place-title">
+            <div className="eyeline">
+              {place==="US" ? <>Data center atlas</> : <>
+                <a href={regionUrl("US")}>United States</a><ChevronRight size={13}/>
+                {state && <><a href={regionUrl(state)}>{STATE_NAMES[state]}</a><ChevronRight size={13}/></>}
+                {area ? (area.fips.length===5 ? "Local area":"City") : "Data centers"}
+              </>}
+            </div>
             <h1><button aria-label={"Change place, " + placeName(place)} onClick={openPicker}>
               {area?.name ?? placeName(place)} <ChevronDown aria-hidden/>
             </button></h1>
             <div className="local-counts">{list.length ? <>
-              <a href={mapUrl(place)}>{listings(list.length)}</a>
-              <span>{number(list.filter(hasPowerFigure).length)} with power figures</span>
-              <span>{number(list.filter(hasWaterFigure).length)} with water figures</span>
-            </> : <>
+              <a href={mapUrl(place)} title="Open site map">
+                <strong>{number(list.length)}<ArrowUpRight size={18}/></strong>{list.length===1?"Site listed":"Sites listed"}
+              </a>
+              <button onClick={()=>viewTopic("electricity")}><strong>{number(power)}</strong>With power data</button>
+              <button onClick={()=>viewTopic("water")}><strong>{number(water)}</strong>With water data</button>
+            </> : <div className="no-sites">
               No listings in the atlas yet
-              <a href={mapUrl(mapPlace)}>See {placeName(mapPlace)} sites</a>
-            </>}</div>
+              {state && <a href={mapUrl(state)}>See {placeName(state)} sites <ArrowUpRight size={15}/></a>}
+            </div>}</div>
           </div>
-          <Locator place={place} topic={activeTopic} theme={theme}/>
+          <Locator openPicker={openPicker} place={place} sites={list} theme={theme} changePlace={changePlace} topic={requested}/>
         </section>
-        <nav className="topic-strip" aria-label="Explore impacts">
-          {Object.entries({...topics,noise:"Noise"}).map(([key,title])=>
-            <button key={key} aria-pressed={noise ? key==="noise" : key === topic} onClick={()=>choose({
-              topic:key,metric:null,period:null,since:null,against:null
-            })}>{title}</button>)}
-        </nav>
+      </div>
+      <div className="subjects">
+        <Segment className="topic-strip" variant="tabs" label="Explore impacts" options={subjects}
+          value={activeTopic} onChange={viewTopic}/>
+      </div>
+      <div className="folio">
         {data ? <>
           {primary && <LocalRecords key={"records-"+place+"-"+activeTopic} data={data} place={place} topic={activeTopic} primary/>}
           {noise ? (localNoise ? <ProjectHistory key={place} records={data.milestones} sites={list} noise/> :

@@ -41,7 +41,7 @@ export function Refresh({ loading, previous, refresh }: {
 }) {
   return <>
     {previous && <small role="status" className="cp-warning">Refresh failed. Showing earlier results.</small>}
-    <button type="button" className="cp-refresh" disabled={loading} onClick={refresh}>
+    <button type="button" className="cp-refresh" title={loading ? "Checking…" : "Refresh"} disabled={loading} onClick={refresh}>
       <RefreshCw size={14} aria-hidden /> {loading ? "Checking…" : "Refresh"}
     </button>
   </>;
@@ -72,7 +72,7 @@ export function amount(value: number | null, unit: string, status?: EpistemicSta
     return <span className="cp-missing">{status ? "Undisclosed" : "Unavailable"}</span>;
   }
   return <span className="cp-quantity">
-    {value.toLocaleString("en-US", {maximumFractionDigits: 4})}{unit && <> {unit}</>}
+    {value.toLocaleString("en-US", {maximumFractionDigits: 4})}{unit && <span className="cp-unit"> {unit}</span>}
     {status && <small>{EPISTEMIC_LABELS[status]}{projection && " projection"}</small>}
   </span>;
 }
@@ -93,21 +93,30 @@ export function ReadingTime({ reading }: { reading: Observation }) {
   </small>;
 }
 
+// The EIA feed maps two subregions to broader atlas regions. Show the actual
+// respondent so readers never mistake its demand for a regional total.
+export function gridLabel({isoRegion, eiaRespondent}: LiveIsoGridSnapshot) {
+  return isoRegion === "SERC" || isoRegion === "WECC" ? eiaRespondent : isoRegion;
+}
+
 export function GridFacts({ grid }: { grid: LiveIsoGridSnapshot }) {
-  const share = computeCleanSharePct(grid.fuelMix);
-  return <>
+  const available = freshness(grid) !== "Unavailable";
+  const mix = available ? grid.fuelMix : [];
+  const share = computeCleanSharePct(mix);
+  return <div className="cp-grid-facts">
     <Source url={grid.sourceUrl}>EIA · {grid.eiaRespondent}</Source>
     <ReadingTime reading={grid} />
-    <dl>
+    {available && <dl>
       <dt>Demand</dt><dd>{amount(grid.demandMw, "MW")}</dd>
       <dt>Generation</dt><dd>{amount(grid.netGenerationMw, "MW")}</dd>
       <dt>Net exchange</dt><dd>{amount(grid.interchangeMw, "MW")}</dd>
       {share !== null && <><dt>Nuclear, wind, solar and hydro</dt><dd>{share}%</dd></>}
-    </dl>
-    {grid.fuelMix.map(fuel => <div className="cp-fuel" key={fuel.fuel}>
+    </dl>}
+    {mix.length > 0 && <h4>Generation mix</h4>}
+    {mix.map(fuel => <div className="cp-fuel" key={fuel.fuel}>
       <span>{fuel.label}</span>
       <meter min={0} max={100} value={fuel.sharePct} aria-label={fuel.label} />
       <span>{fuel.sharePct}%</span>
     </div>)}
-  </>;
+  </div>;
 }

@@ -12,14 +12,14 @@ a { color: inherit; text-underline-offset: 3px }
 svg { flex-shrink: 0; vertical-align: middle }
 .lucide { stroke-width: 1.65 }
 .icon, .pill, .wordmark, .utilities, .mast, .search-tools, .search, .results-bar, .sort, .coverage, .site-row,
-.site-link, .tray, .record-bar, .record-bar button, .legend, .lenses, .clear, .panel-bar, .apply { display: flex; align-items: center }
+.site-link, .tray, .record-bar, .record-bar button, .clear, .panel-bar, .apply { display: flex; align-items: center }
 .icon, .pill { justify-content: center; border-radius: var(--mb-pill-radius); min-height: 44px; font-size: 14px; font-weight: 500 }
 .icon { width: 44px; flex: none }
 .pill { border: var(--mb-hairline); gap: 7px; text-decoration: none; padding: 0 16px; white-space: nowrap }
-.primary, .pill[aria-pressed=true], .lenses button[aria-pressed=true], .filters button[aria-pressed=true] {
+.primary, .pill[aria-pressed=true], .filters button[aria-pressed=true] {
   color: var(--mb-cta-fg); background: var(--mb-cta-bg);
 }
-.icon:hover, .pill:not(.primary):not([aria-pressed=true]):hover, .lenses button[aria-pressed=false]:hover { background: var(--mb-canvas) }
+.icon:hover, .pill:not(.primary):not([aria-pressed=true]):hover { background: var(--mb-canvas) }
 .primary:hover:not(:disabled) { background: var(--mb-accent-text) }
 .loading { margin: auto; text-align: center; font: 44px var(--mb-display) }
 .loading p { font: 16px var(--mb-sans) }
@@ -37,15 +37,9 @@ svg { flex-shrink: 0; vertical-align: middle }
 .directory, .index { min-height: 0; min-width: 0; display: flex; flex-direction: column; flex: 1 }
 .directory { grid-area: 1 / 1; background: var(--mb-surface); border-right: var(--mb-hairline) }
 .expand { display: none }
-.lenses, .layers, .legend { position: absolute; border: var(--mb-hairline); background: var(--mb-surface); border-radius: 40px }
-.lenses { top: 18px; left: 18px; padding: 3px }
-.lenses button { min-height: 38px; padding: 0 18px; font-size: 14px; font-weight: 500; border-radius: 40px }
+.layers { position: absolute; border: var(--mb-hairline); background: var(--mb-surface); border-radius: 40px }
 .layers { top: 18px; right: 20px; height: 46px; width: 46px }
 .layers:hover { background: var(--mb-canvas) }
-.legend { bottom: 18px; left: 18px; gap: 16px; min-height: 42px; padding: 8px 17px; font-size: 13px; pointer-events: none }
-.legend span { display: flex; align-items: center; gap: 7px }
-.legend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--mb-ink) }
-.legend span:first-of-type::before { background: var(--mb-accent-text) }
 .search-tools { gap: 10px; margin: 22px 21px 0 }
 .search { min-width: 0; flex: 1; border-radius: 30px; gap: 9px; padding: 0 14px; border: var(--mb-hairline); color: var(--mb-muted) }
 .search input { min-width: 0; width: 100%; height: 42px; outline: none; padding: 0; color: var(--mb-ink); font-size: 15px; background: transparent; border: 0 }
@@ -102,23 +96,8 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
 .published button:hover { color: var(--mb-accent-text) }
 .coverage-detail div { display: flex; justify-content: space-between; align-items: center; border-top: var(--mb-hairline); padding: 10px 0 }
 .coverage-detail strong { font: 500 16px var(--mb-mono) }
-.legend strong { font-weight: 500; border-right: var(--mb-hairline); padding-right: 14px }
-@container (width < 675px) {
-  .legend strong { display: none }
-}
 @container (width < 620px) {
-  .lenses { left: 10px; top: 10px }
-  .lenses button { min-height: 44px; padding-inline: 12px; font-size: 13px }
   .layers { top: 10px; right: 10px }
-  .legend { left: 10px; bottom: 10px; padding: 5px 11px; min-height: 42px; font-size: 12px; gap: 10px }
-}
-@container (width < 420px) {
-  .legend { flex-direction: column; align-items: start; gap: 2px; border-radius: 14px }
-  .lenses button { padding-inline: clamp(7px, 2.5cqw, 11px) }
-}
-@container (width < 345px) {
-  .lenses button { padding-inline: 6px; font-size: 12px }
-  .legend { font-size: 11px; padding: 5px 7px }
 }
 @media (max-width: 1340px) { kbd { display: none } }
 @media (max-width: 800px) {
@@ -159,14 +138,12 @@ dialog:is([data-panel=compare], [data-panel=updates]) { width: min(800px, 96vw) 
   .search { padding-inline: 9px }
   .search input::placeholder { font-size: 13px }
   .search-tools .pill { padding-inline: 10px }
-  .legend { max-width: calc(100% - 207px); justify-content: center }
-  .legend span:last-child { display: none }
   .figure { font-size: 12px }
 }
 @media (max-height: 570px) and (max-width: 800px) {
   .workspace:focus-within:has(.search input:focus) { grid-template-rows: 0 1fr }
   .workspace { grid-template-rows: 38% 1fr }
-  .legend, .atlas-nav { display: none }
+  .atlas-nav { display: none }
   .results-bar { margin-top: 3px }
   .coverage { display: none }
 }

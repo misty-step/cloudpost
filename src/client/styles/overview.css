@@ -1,0 +1,126 @@
+/* The print extends across the reading column. Keep the coordinates and
+   site marks on a clear surface even if the field is unavailable. */
+.folio,.area-heading,.mb .topic-strip {width:var(--cp-page);margin-inline:auto}
+.atlas-band {overflow:clip;background:linear-gradient(108deg,var(--mb-canvas) 10%,var(--cp-sky) 78%)}
+.area-heading {
+  isolation:isolate; position:relative; display:grid; grid-template-columns:minmax(0,1fr) 46%;
+  align-items:center; min-height:clamp(245px,21.5vw,307px);
+}
+.place-title {z-index:1;padding:32px 0 34px}
+.place-title .eyeline {color:var(--a);display:flex;align-items:center;gap:6px;letter-spacing:.1em;font-weight:500;flex-wrap:wrap}
+.area-heading[data-national=true] .eyeline:before {content:"";width:30px;height:2px;background:currentColor;margin-right:6px}
+.place-title .eyeline a {text-decoration:none}
+.place-title .eyeline a:hover {text-decoration:underline}
+.area-heading h1 {font-size:clamp(54px,6.35vw,95px);letter-spacing:-.028em;margin:5px 0 22px}
+.area-heading[data-national=true] h1 {font-size:clamp(61px,7.3vw,109px)}
+.area-heading h1 button {display:flex;align-items:center;gap:.18em;max-width:100%;text-align:left;letter-spacing:inherit;line-height:1.03;overflow-wrap:anywhere}
+.area-heading h1 svg {border:1px solid var(--cp-stroke);border-radius:50%;width:.39em;height:.39em;padding:.064em;min-width:30px;min-height:30px;color:var(--a)}
+.area-heading h1 button:hover svg {background:var(--mb-surface)}
+.local-counts {gap:0;color:var(--mb-muted);font-size:14px;font-weight:400}
+.local-counts :is(button,a) {display:block;text-align:left;line-height:1.24;transition:color .16s}
+.local-counts button {padding-left:clamp(16px,2.25vw,38px);border-left:1px solid var(--cp-stroke);margin-left:clamp(16px,2.25vw,38px)}
+.local-counts strong {display:flex;align-items:center;gap:4px;font:500 clamp(25px,2.1vw,34px)/1.2 var(--mb-sans);letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.local-counts strong svg {color:var(--a)}
+.local-counts :is(button,a):hover strong {color:var(--a)}
+.no-sites a {font-weight:500;color:var(--a);margin-top:5px}
+.locator {position:absolute;inset:0 0 0 auto;width:48%;display:grid;place-items:center}
+.locator::before,.locator canvas {position:absolute;inset:0 -13vw 0 auto;height:100%;width:calc(100% + 40vw);z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 41%);pointer-events:none}
+.locator::before {content:"";background:radial-gradient(var(--mb-accent) 1px,transparent 1.2px) 50% 50%/5px 5px;opacity:.14}
+.locator canvas {visibility:hidden;image-rendering:pixelated;opacity:.62}
+.locator canvas.ready {visibility:visible}
+.locator canvas.mb-downsample {image-rendering:auto}
+.locator:has(.ready)::before {display:none}
+.locator .atlas-print {position:absolute;inset:5% 0;width:100%;height:90%;overflow:visible}
+.locator .territory {fill:var(--mb-surface);stroke:color-mix(in srgb,var(--cp-sky-ink) 62%,var(--mb-surface));stroke-width:.83;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill var(--mb-tint-time)}
+.locator a:is(:hover,:focus-visible) .territory {stroke:var(--a);fill:color-mix(in srgb,var(--mb-accent) 19%,var(--mb-surface))}
+.locator .pinprint {vector-effect:non-scaling-stroke;stroke:var(--mb-accent);stroke-linecap:round;stroke-width:3.55;opacity:.88;pointer-events:none;fill:none}
+.locator circle {fill:var(--mb-accent)}
+.locator .place-outline {position:absolute;inset:0;display:block}
+.place-outline .atlas-print {inset:11% 0;height:78%}
+.place-outline .territory {stroke:var(--cp-sky-ink);stroke-width:1.35}
+.place-outline .pinprint {stroke-width:5.4}
+.map-caption {position:absolute;right:0;bottom:12px;display:flex;align-items:center;gap:4px;
+  color:var(--cp-sky-ink);font:500 12px var(--mb-sans);background:var(--mb-surface);border:var(--mb-hairline);border-radius:30px;padding:5px 11px;pointer-events:none}
+.locator button.map-caption {pointer-events:auto;min-height:33px}
+.locator button.map-caption:hover {border-color:currentColor}
+.place-outline:hover .map-caption {color:var(--mb-accent-text);border-color:currentColor}
+.subjects {background:var(--mb-surface);border-block:var(--border)}
+.mb .topic-strip {display:flex;justify-content:space-between;align-items:stretch;gap:0 8px;border:none;position:relative}
+.mb .topic-strip button {position:relative;display:flex;align-items:center;gap:8px;min-height:62px;font-size:15px;font-weight:500;color:var(--muted)}
+.mb .topic-strip button[aria-pressed=true] {color:var(--a)}
+.mb .topic-strip:not(.mb-tabs-live) button[aria-pressed=true] {box-shadow:inset 0 -3px var(--mb-accent)}
+.mb .topic-strip .mb-tabs-bar {height:3px}
+.choices button {display:flex;align-items:center;gap:12px;padding:8px 5px;min-height:49px}
+.choices button svg {color:var(--muted)}
+.choices button>span {margin-left:auto;color:var(--muted);font:12px var(--mb-mono);white-space:nowrap}
+.choices button:is(:hover,[aria-selected=true]),.place-picker:has(input:focus) [data-cursor=true] {color:var(--a);background:var(--cp-wash)}
+.choices button[aria-selected=true] svg {color:var(--a)}
+@media(max-width:1100px) {
+  .mb .topic-strip button {gap:5px;font-size:14px}
+  .mb .topic-strip svg {width:16px}
+  .local-counts {font-size:13px}
+  .area-heading {grid-template-columns:minmax(0,1fr) 44%}
+  .locator {width:45%}
+}
+@media(max-width:960px) {
+  .mb .topic-strip svg {display:none}
+  .map-caption {bottom:8px;font-size:11px}
+  .locator .atlas-print {height:78%;top:6%}
+  .local-counts button {margin-left:15px;padding-left:15px}
+}
+@media(max-width:790px) {
+  .mb .topic-strip {display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .mb .topic-strip button {min-height:46px;font-size:14px}
+  .mb .topic-strip svg {display:block}
+}
+@media(max-width:700px) {
+  .area-heading {display:flex;min-height:0}
+  .place-title {width:100%;padding:22px 0 18px;pointer-events:none}
+  .place-title :is(a,button) {pointer-events:auto}
+  .place-title .eyeline {max-width:62%;gap:2px;font-size:10px}
+  .area-heading h1,.area-heading[data-national=true] h1 {font-size:clamp(37px,8.7vw,60px);max-width:62%;margin:7px 0 23px}
+  .area-heading h1 svg {min-width:25px;min-height:25px}
+  .locator {top:5px;bottom:68px;width:37%}
+  .locator::before,.locator canvas {inset:-5px -8vw auto auto;height:calc(100% + 73px);width:205%;mask-image:linear-gradient(90deg,transparent,#000 69%)}
+  .locator .atlas-print {height:86%;top:7%}
+  .locator .pinprint {stroke-width:2}
+  .map-caption {display:none}
+  .local-counts {font-size:12px}
+  .local-counts strong {font-size:23px}
+  .local-counts button {margin-left:5vw;padding-left:5vw}
+  .mb .topic-strip button {font-size:13px;flex-direction:column;line-height:1.15;gap:4px;min-height:59px;padding:5px 0}
+  .mb .topic-strip svg {height:17px;width:17px}
+  .choices button {font-size:14px;gap:7px}
+  .choices button>span {font-size:11px}
+}
+@media(max-width:540px) {
+  .area-heading[data-national=true] {display:flow-root;padding-top:16px}
+  .area-heading[data-national=true] .place-title {display:contents}
+  .area-heading[data-national=true] h1 {font-size:clamp(48px,12vw,62px);margin:2px 0 3px;max-width:none}
+  .area-heading[data-national=true] .eyeline {max-width:none}
+  .area-heading[data-national=true] .local-counts {position:absolute;bottom:18px;inset-inline:0;z-index:1}
+  .locator[data-national=true] {position:relative;inset:auto;width:100%;height:clamp(151px,43vw,206px);margin-bottom:83px}
+  .locator[data-national=true] canvas,.locator[data-national=true]::before {inset:-65px -10vw auto auto;height:calc(100% + 148px);width:120vw;mask-image:linear-gradient(180deg,transparent,#000 38%,#000 64%,transparent)}
+  .locator[data-national=true] .atlas-print {top:0;height:100%}
+  .locator[data-national=true] .pinprint {stroke-width:2.55}
+  .locator[data-national=true] .map-caption {display:flex;bottom:auto;top:-47px;font-size:11px;max-width:31%;padding:4px 7px}
+  .local-counts {justify-content:space-between}
+  .local-counts button {margin:0;padding-left:5vw}
+  .mb .topic-strip button {font-size:clamp(11.5px,3.15vw,14px);line-height:1.1;text-wrap:balance}
+}
+@media(max-width:370px) {
+  .local-counts {font-size:11px}
+  .local-counts button {padding-left:3.5vw}
+  .locator[data-national=true] .map-caption {display:none}
+}
+
+/* Maintain a separate hit area above oversized serif capitals. */
+.area-heading .eyeline {position:relative;z-index:2}
+.area-heading .eyeline a {display:inline-flex;align-items:center;min-height:30px}
+.community {scrollbar-gutter:auto}
+.locator canvas {opacity:.41}
+.locator[data-national=true] canvas {mask-image:linear-gradient(90deg,transparent 8%,#000 48%)}
+@media (max-width:540px) {
+  .locator[data-national=true] canvas {mask-image:linear-gradient(180deg,transparent 9%,#000 39%,#000 60%,transparent 82%)}
+}

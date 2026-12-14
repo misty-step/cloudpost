@@ -1,33 +1,28 @@
 # Cloudpost
 
-A printed atlas you can query. Give readers a direct path between the
-community view and the site map. Lead with the place, a question and a
-legible chart. Keep the period, units and geography in view. Show the source
-next to the claim, let readers inspect a point and explain gaps in plain words.
-Use the same visual weight for benefits and costs. Vermilion marks a selection,
-without grading an outcome as good or bad.
+Cloudpost is a national atlas with the detail of a local field guide. Start
+with the United States, the distribution of catalogued sites and a direct way
+to find a place. Keep local links local. Let the reader see the geography,
+a question, the evidence and its limitations in that order.
 
-Use the latest Manaburn fields and ordered dithering to express the shape of
-a place. Keep quiet space around data and type. Start with a short question,
-the value and its scope. Reveal source detail, methods, lists and secondary
-controls on demand. Keep limitations that change the meaning of a chart visible.
-Use the same hierarchy on a phone. Give places with no listings a clear,
-honest view of the evidence available there.
+Give the masthead its own cloud and signal mark. Use Manaburn's type and
+paper with deep blue ink, cobalt selections and a secondary teal. Keep a
+stable dithered sky around every real outline. The print carries no data and
+never changes meaning when a reader switches topics. The geography and site
+marks locate records. Name the scope and period of every chart. Let readers
+inspect a point, open its source and compare on the same basis.
 
-The locator uses Manaburn’s 8×8 Bayer screen. Keep the county silhouette
-and site dots still as the field changes from ridges to water currents or
-refracted light. Only the outline and dots represent data. The print rests
-between interactions. Keep a paper pattern when WebGL is unavailable.
-Open projects, events and sources with native disclosures. Give the
-important limit on every reading before the reader expands it.
+Use Manaburn's moving selection for segmented choices. Make long lists
+scannable by lining up quantities, dates and sources, giving each group a
+distinct heading and revealing supporting details on demand. Keep scope and
+material caveats visible. Respect reduced motion, touch and keyboard control.
 
 The map and the index share a single page.
 The count on the map means sites. Figures in the margin explain what we know
 about them. Keep the reader's place when opening a record or returning to results.
 
-Use Manaburn’s paper and slate, Instrument Serif for the masthead and prominent
-figures, IBM Plex Sans for reading, Plex Mono for quantities. Use vermilion for
-geographic emphasis, ink for actions and hairlines between rows. No floating
+Use Instrument Serif for display type, IBM Plex Sans for reading and
+Plex Mono for quantities. Use quiet rules and deliberate contrast. No floating
 pile of glass panels. Give labels enough room. On narrow screens keep the map
 above the index and let a record use the available reading space. Support system,
 light and dark appearance and respect reduced motion.
@@ -35,9 +30,21 @@ light and dark appearance and respect reduced motion.
 ## Tokens
 
 The following is Manaburn’s stylesheet, vendored alongside its fonts and
-license. The map reads computed colors from this same stylesheet.
-The field, spring integrator and native disclosure effects come from
-Manaburn revision `061dc2c`. Preserve the upstream files in
+license. `identity.css` applies Cloudpost’s color roles. MapLibre reads
+the resolved palette for both themes. The cloud mark uses the white space
+between a central post and two stacks of lines. Blue indicates a selection
+or a highlighted site. Distinct labels, outlines and hatching carry meaning
+when a reader cannot distinguish hues.
+
+The US overview uses an Albers projection and independent Alaska and Hawaii
+insets. Preserve visible boundaries under the marks. The same stable
+Manaburn Organic field responds to the pointer on every topic. At rest the
+field is still. Use the upstream segmented control and tab springs for
+single choices and a direct transition when reduced motion is on.
+
+Manaburn revision `de9711c` supplies the field, motion, spring integrator,
+choice styles from `primitives.css` and native disclosure effects.
+Preserve the upstream files in
 `src/client/styles/manaburn/` and `src/client/styles/feedback.css`.
 
 ```css

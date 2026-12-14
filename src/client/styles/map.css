@@ -5,9 +5,9 @@
 }
 .atlas-map {
   container-type: size;
-  background-color: color-mix(in srgb, var(--mb-canvas), var(--mb-ink) 6%);
-  background-image: radial-gradient(color-mix(in srgb, var(--mb-ink) 9%, transparent) 0.6px, transparent 0.95px);
-  background-size: 6px 6px;
+  background-color: color-mix(in srgb, var(--mb-canvas), var(--mb-accent) 8%);
+  background-image: radial-gradient(color-mix(in srgb, var(--mb-accent-text) 16%, transparent) .7px, transparent 1px);
+  background-size: 5px 5px;
 }
 .atlas-places { display: contents }
 .atlas-credits {
@@ -28,7 +28,7 @@
   background: var(--mb-surface);
   border: var(--mb-hairline);
   border-radius: 100px;
-  padding: 2px;
+  padding: 3px;
   bottom: 18px;
   right: 18px;
 }
@@ -68,7 +68,7 @@
   position: absolute;
   pointer-events: none;
   margin: 0;
-  top: 65px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -105,5 +105,127 @@
     z-index: 2;
   }
   .atlas-credits { position: static; padding: 0 0 0 6px; border: 0; font-size: 12px }
-  .atlas-nav { bottom: 10px; right: 10px }
+}
+
+/* Give the reader a stable edge against satellite imagery and the printed atlas. */
+.cartography {
+  --map-shadow: 0 2px 8px color-mix(in srgb, var(--mb-ink) 8%, transparent);
+}
+.cartography .layers {
+  top: 18px;
+  right: 18px;
+  width: 52px;
+  height: 52px;
+}
+.mb .cartography .lenses {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  inline-size: min(368px, calc(100% - 96px));
+  box-shadow: inset 0 0 0 var(--mb-stroke) var(--mb-line), var(--map-shadow);
+}
+.mb .lenses.mb-segment > button, .mb .lenses .mb-segment-ink > span {
+  padding-inline: 2px;
+  font-size: clamp(12px, 3.5cqw, 14px);
+}
+.cartography .layers, .atlas-nav, .legend button, .legend-guide {
+  box-shadow: var(--map-shadow);
+}
+.atlas-nav button:is(:hover, :focus-visible) {
+  color: var(--mb-accent-text);
+  background: var(--cp-wash);
+}
+.atlas-nav button[aria-expanded=true] {
+  background: var(--mb-accent-text);
+  color: var(--mb-surface);
+}
+.legend {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+}
+.legend button, .legend-guide {
+  padding: 6px 15px;
+  border: var(--mb-hairline);
+  background: var(--mb-surface);
+  border-radius: var(--mb-pill-radius);
+  font: 500 13px/1.3 var(--mb-sans);
+}
+.legend button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 52px;
+  gap: 12px;
+}
+.legend button svg { color: var(--mb-muted) }
+.legend button[aria-expanded=true] svg { transform: rotate(180deg); }
+.legend button:hover, .legend button[aria-expanded=true] { border-color: var(--mb-accent-text); }
+.legend-count {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 3px 8px;
+  align-items: center;
+}
+.legend-count b {
+  text-align: right;
+  color: var(--mb-muted);
+  font: 500 13px/1.25 var(--mb-mono);
+}
+.legend-count b:first-of-type { color: var(--mb-accent-text); }
+.legend-count small { display: none; }
+.legend-count > span { display: flex; align-items: center; gap: 6px; }
+.legend-count > span + b + span { border-left: var(--mb-hairline); padding-left: 12px; margin-left: 4px; }
+.legend-count > span::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mb-muted);
+}
+.legend-count > span:first-of-type::before {
+  background: var(--mb-accent-text);
+  border: 1px solid var(--mb-surface);
+  box-shadow: 0 0 0 1px var(--mb-accent-text);
+}
+.legend-guide {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  border-radius: var(--mb-card-radius);
+  width: min(300px, calc(100cqw - 24px));
+  max-height: calc(100cqh - 150px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.legend-guide p { margin: 6px 0 0; }
+.legend-guide p:last-child { color: var(--mb-muted); }
+@container (width < 710px) {
+  .legend button { padding-inline: 12px; border-radius: var(--mb-card-radius); }
+  .legend-count { grid-template-columns: auto auto; }
+  .legend-count > span + b + span { border: none; margin-left: 0; padding-left: 0; }
+}
+@container (width < 620px) {
+  .cartography .layers, .mb .cartography .lenses { top: 10px; }
+  .cartography .layers { right: 10px; width: 48px; height: 48px; }
+  .mb .cartography .lenses { left: 10px; inline-size: min(342px, calc(100% - 76px)); }
+  .legend { left: 10px; bottom: 10px; }
+  .atlas-nav { right: 10px; bottom: 10px; }
+  .legend button { padding: 5px 8px; gap: 5px; }
+  .legend-count, .legend-count b { font-size: 12px; }
+  .legend-count { column-gap: 6px; }
+}
+@container (width < 375px) {
+  .legend button { padding-inline: 4px; gap: 2px; }
+  .legend button svg { width: 12px; }
+  .legend-count > span { gap: 4px; }
+  .legend-count { grid-template-columns: auto; font-size: 11px; }
+  .legend-count b { text-align: center; }
+  .legend-count small { display: inline; color: var(--mb-muted); font: inherit; }
+  .legend-count > :nth-child(n+3) { display: none; }
+}
+@container (height < 175px) {
+  .legend, .atlas-nav { display: none; }
 }

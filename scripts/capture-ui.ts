@@ -22,19 +22,70 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  // Sample the rendered geometry throughout a real click. A single jump
+  // between two static states must not pass the normal-motion check.
+  async function moveChoice(container: string, name: string, reduced = false) {
+    const group = page.locator(container);
+    const target = group.getByRole("button", {name, exact: true});
+    const ink = group.locator(".mb-segment-ink, .mb-tabs-bar");
+    const samples = await ink.evaluateHandle(element => {
+      const frames = new Set<string>();
+      let next: number;
+      const sample = () => {
+        const style = getComputedStyle(element);
+        frames.add(element.matches(".mb-tabs-bar") ? style.transform : style.clipPath);
+        next = requestAnimationFrame(sample);
+      };
+      sample();
+      return () => { cancelAnimationFrame(next); return frames.size; };
+    });
+    await target.click();
+    await page.waitForTimeout(650);
+    const count = await samples.evaluate(stop => stop());
+    await samples.dispose();
+    assert.equal(await target.getAttribute("aria-pressed"), "true");
+    assert.ok(reduced ? count === 2 : count > 2, name + " selection drew " + count + " distinct positions");
+  }
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader").evaluateAll(
+    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button").evaluateAll(
       nodes => nodes.filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2).map(n => n.className)
     );
     assert.deepEqual(overflow, [], name + " has horizontal overflow in " + overflow.join(", "));
     await page.screenshot({ path: prefix + name + ".png", animations: "disabled" });
   }
   await page.goto(values.base);
+  const print = page.locator("svg.atlas-print");
+  await print.waitFor();
+  await page.locator(".impact-main").waitFor();
+  assert.equal((await page.locator("h1").innerText()).trim(), "United States");
+  assert.equal(await print.locator("[data-state]").count(), 51);
+  const figures = await page.locator(".local-counts strong").allTextContents();
+  const [sites, power, water] = figures.map(text => Number(text.replaceAll(",", "")));
+  assert.ok(sites > power && power > 0 && sites > water && water > 0);
+  assert.equal(await print.locator(".pinprint").evaluateAll(pins =>
+    pins.reduce((n,p) => n + (p.getAttribute("d")?.match(/M/g)?.length ?? 0), 0)), sites);
+  await shot("home");
+  await moveChoice(".topic-strip", "Water use");
+  await print.locator('[data-state="CO"]').click();
+  await page.locator(".place-outline").waitFor();
+  assert.equal((await page.locator("h1").innerText()).trim(), "Colorado");
+  assert.equal(await button("Water use").getAttribute("aria-pressed"), "true");
+  await shot("state");
+  await page.locator(".area-heading").getByRole("link", {name:"United States", exact:true}).click();
+  await print.locator('[data-state="AL"]').focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await print.locator(":focus").getAttribute("data-state"), "AK");
+  await page.getByRole("link", {name:"Site map", exact:true}).click();
   await page.locator(".atlas-map canvas").waitFor();
   await page.locator(".site-link").first().waitFor();
   await page.waitForTimeout(1400);
-  await shot("home");
+  await shot("map");
+  assert.equal(await page.locator(".legend-count b").first().evaluate(b => Number(b.firstChild?.textContent?.replaceAll(",", ""))), power);
+  await page.locator(".legend button").click();
+  await page.locator(".legend-guide").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".legend-guide").waitFor({state:"hidden"});
   const overview = new URL(page.url()).searchParams;
   await page.locator(".site-link").first().click();
   await page.waitForTimeout(1200);
@@ -54,18 +105,25 @@ try {
   await shot("coverage");
   await page.keyboard.press("Escape");
   for (const lens of ["Water", "Grid", "Updates", "Power"]) {
-    await button(lens).click();
-    await page.waitForTimeout(450);
-    assert.equal(await button(lens).getAttribute("aria-pressed"), "true");
+    await moveChoice(".lenses", lens);
     if (lens === "Water") assert.match(await page.locator(".site-link").first().innerText(), /gal/);
     if (lens === "Grid") assert.match(await page.locator(".site-link").first().innerText(), /Pending/);
     await shot(lens.toLowerCase());
   }
+  await button("Power").press("End");
+  assert.equal(await button("Updates").getAttribute("aria-pressed"), "true");
+  await button("Updates").press("ArrowRight");
+  assert.equal(await button("Power").getAttribute("aria-pressed"), "true");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await moveChoice(".lenses", "Water", true);
+  await moveChoice(".lenses", "Power", true);
+  await page.emulateMedia({reducedMotion:"no-preference"});
   await button("Filters").click();
   await page.getByRole("combobox", { name: "Water figures" }).selectOption("yes");
   await shot("filters");
   await page.getByRole("button", { name: /^Show [\d,]+ sites/ }).click();
-  assert.ok((await page.locator(".site-row").count()) < 50);
+  assert.equal(await page.locator(".results-bar h1").innerText(), water.toLocaleString("en-US") + " sites");
   await button("Reset").click();
   await page.locator(".pin").first().click();
   await page.locator(".pin").nth(1).click();
@@ -104,7 +162,7 @@ try {
   await page.locator(".utilities .pill").click();
   await page.locator(".cp-feeds").waitFor();
   await shot("filings");
-  await button("Regional grid").click();
+  await moveChoice(".cp-live .mb-segment", "Regional grid");
   await page.locator(".cp-region").first().waitFor();
   await shot("grid-feed");
   await button("Close").click();

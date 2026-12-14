@@ -2,7 +2,8 @@
 
 **What is the data center boom doing to my community, and how do we know?**
 
-Let a resident start at home, compare with other places and the country, then
+Open at the United States. Let a resident see the distribution of listed
+sites across the country, find their county and compare with other places, then
 follow the evidence to a utility, a particular project or a parcel. A reader
 supporting a project and a reader challenging it should find the same facts,
 uncertainties and sources. Show what changed, who benefits, who bears costs

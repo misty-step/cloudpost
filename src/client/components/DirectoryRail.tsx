@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownWideNarrow, Check, ChevronRight, Droplet, Plus, Search, Zap, SlidersHorizontal, X } from "lucide-react";
 import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
 import { localArea, placeName, STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
@@ -9,6 +9,7 @@ import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, RATING_LABEL, L
 import type { FilterState, SortKey } from "../lib/types";
 import { getResearch } from "../lib/api";
 import { annualPeriod, siteStage, Source, useReading } from "./Evidence";
+import "../styles/directory.css";
 
 interface DirectoryProps {
   sites: FacilityIndexItem[];
@@ -42,6 +43,7 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
       </label>
       <button className="pill" aria-pressed={active} onClick={onFilters}><SlidersHorizontal size={16} />Filters</button>
     </div>
+    {filters.area && area && <a href={"/?impact="+filters.area} className="area-return">{placeName(filters.area)} <ChevronRight size={14}/></a>}
     <div className="results-bar">
       <h1 aria-live="polite">{sites.length.toLocaleString("en-US")} {sites.length === 1 ? "site" : "sites"}</h1>
       {active && <button className="clear" onClick={() => onFilter(DEFAULT_FILTERS)}>Reset <X size={13}/></button>}
@@ -54,9 +56,11 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
       </label>
     </div>
     <button className="coverage" onClick={onCoverage} aria-label="Data coverage and totals">
-      Power figures for {power.toLocaleString("en-US")} · Water for {water.toLocaleString("en-US")} <CircleHelp size={14}/>
+      <span><Zap size={15} aria-hidden/>Power {power.toLocaleString("en-US")}</span>
+      <span><Droplet size={15} aria-hidden/>Water {water.toLocaleString("en-US")}</span>
+      <span>Coverage <ChevronRight size={14}/></span>
     </button>
-    <div ref={list} className="results">
+    <div ref={list} className="results" data-sort={filters.sort}>
       {area && !area.sites.length ? <div className="empty">
         <p>We haven’t cataloged sites in {placeName(filters.area!)} yet. Undocumented projects may exist.</p>
         <button className="pill primary" onClick={()=>onFilter({...DEFAULT_FILTERS, states:[area.state]})}>
@@ -68,9 +72,13 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
       </div>}
       {sites.slice(0, limit).map(site => {
         const pinned = pins.includes(site.id);
-        return <div className="site-row" key={site.id}>
+        return <div className="site-row" data-pinned={pinned} key={site.id}>
           <button className="site-link" onClick={() => onSelect(site.id)}>
-            <span><strong>{site.name}</strong><small>{site.city}, {site.state} · {siteStage(site)}</small></span>
+            <span className="site-ident">
+              <strong>{site.name}</strong>
+              <small>{site.city}, {site.state}</small>
+              <small className="site-stage" data-status={site.catalogTier==="registry" ? "registry" : site.lifecycleStatus}>{siteStage(site)}</small>
+            </span>
             <ResultFigure site={site} sort={filters.sort} />
           </button>
           <button className="pin" title={pinned ? "Remove from comparison" : pins.length === 3 ? "Comparison full" : "Add to comparison"}
@@ -118,7 +126,7 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
 }
 
 export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]; date: string; onSelect: (id: string) => void }) {
-  const report = useReading(useCallback((_: boolean, signal: AbortSignal) => getResearch(signal), [])).data;
+  const [showLog,setShowLog] = useState(false);
   const totals = computeFleetSummary(sites, date);
   const capacity = sites.map(classifyFacilityMwSplit);
   const zeroOnly = sites.filter(s => s.operationalMw === 0 && s.totalPlannedMw === null &&
@@ -130,13 +138,42 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
     ["Reported or proposed", totals.reportedOrProposedMwTotal, "reportedOrProposedMw"],
   ] as const;
   return <section className="coverage-detail">
-    <p>{sites.length > 0 && totals.bothFacilityCount === sites.length
-      ? sites.length === 1 ? "This site has both electricity and water figures." : `All ${sites.length} sites have both electricity and water figures.`
-      : `Electricity ${totals.powerFacilityCount} · Water ${totals.disclosedWaterFacilityCount} · Both ${totals.bothFacilityCount}`}
+    <section className="coverage-bars">
+      <h3>Of {sites.length.toLocaleString("en-US")} {sites.length===1 ? "site" : "sites"} in view</h3>
+      {([["Power", totals.powerFacilityCount],["Water", totals.disclosedWaterFacilityCount],
+        ["Both",totals.bothFacilityCount]] as const).map(([name,count])=>
+        <label key={name}>{name}<meter aria-label={name+" figures"} value={count} max={sites.length||1}/>
+          <b>{count.toLocaleString("en-US")}</b>
+        </label>)}
       {zeroOnly > 0 && <small>{zeroOnly} {zeroOnly === 1 ? "site lists" : "sites list"} only 0 MW operating.</small>}
       {projections > 0 && <small>{projections} {projections === 1 ? "site has a water projection." : "sites have water projections."}</small>}
-    </p>
-    {report && <>
+    </section>
+    <details className="research-summary" onToggle={e=>{if (e.currentTarget.open) setShowLog(true);}}>
+      <summary>National research log</summary>
+      {showLog && <ResearchLog onSelect={onSelect}/>}
+    </details>
+    <h3>Power capacity</h3>
+    {figures.map(([label, total, field]) => {
+      const count = capacity.filter(row => row[field] !== null).length;
+      return <div key={label}>
+      <span>{label}<small>{count} {count === 1 ? "site" : "sites"}</small></span>
+      <strong>{count ? formatMw(total) : "Unknown"}</strong>
+    </div>;
+    })}
+    <p>Full build-out can include operating capacity. Adding them would double-count some projects.</p>
+    <details className="reading-key"><summary>What the figures include</summary>
+    <p>Both totals include estimates. MW totals exclude published ratings and annual electricity use.</p>
+    <p>A water permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
+    </details>
+    <small>National inventory · {formatDate(date)}<br/>Some buildings share a campus. Check each figure for the reporting period.</small>
+  </section>;
+}
+
+function ResearchLog({onSelect}: {onSelect:(id: string) => void}) {
+  const {data:report, loading, refresh} = useReading(useCallback((_: boolean, signal: AbortSignal) => getResearch(signal), []));
+  if (!report) return <small role="status">{loading ? "Checking the log…" :
+    <>Research log unavailable. <button className="cp-refresh" onClick={refresh}>Try again</button></>}</small>;
+  return <>
       <small><Source url={report.run}>Nightly research · {formatDate(report.day)}</Source>
         {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Some sources unavailable" : ""}
         {report.counts.addedWater != null && <><br/>Added this run · Water {report.counts.addedWater} · Electricity {report.counts.addedPower}
@@ -159,23 +196,11 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
               {" · "}<Source url={f.source.url}>{f.source.publisher}</Source></small>
           </article>)}
       </details>}
-    </>}
-    <p>MW totals exclude published ratings and annual electricity use.</p>
-    {figures.map(([label, total, field]) => {
-      const count = capacity.filter(row => row[field] !== null).length;
-      return <div key={label}>
-      <span>{label}<small>{count} {count === 1 ? "site" : "sites"}</small></span>
-      <strong>{count ? formatMw(total) : "Unknown"}</strong>
-    </div>;
-    })}
-    <p>Full build-out can include operating capacity. Both totals include estimates. Adding them would double-count some projects.</p>
-    <p>A water permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
-    <small>National inventory · {formatDate(date)}<br/>Some buildings share a campus. Check each figure for the reporting period.</small>
-    {report && <small>{report.counts.searched} searches · {report.counts.matched} operator ratings checked
+      <small>{report.counts.searched} searches · {report.counts.matched} operator ratings checked
       {!!report.counts.benchmarks && <> · {report.counts.benchmarks} annual figures checked</>}
       {!!report.counts.review && <> · {report.counts.review} cases awaiting review</>}
-    </small>}
-  </section>;
+      </small>
+  </>;
 }
 
 export function Filters({ initial, onApply, sites }: { initial: FilterState; onApply: (f: FilterState) => void; sites: FacilityIndexItem[] }) {

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Info, Maximize, Minus, Plus } from "lucide-react";
+import { ChevronUp, Info, Maximize, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexItem } from "@shared/types";
 import { localArea } from "@shared/query";
@@ -29,6 +29,29 @@ type Footprints = GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProp
 const EMPTY: Footprints = { type: "FeatureCollection", features: [] };
 const PARCEL_ZOOM = 12;
 const STREET_ZOOM = 7;
+
+const keyFor = {
+  capacity: {
+    label: "Power figures",
+    count: "with power figures",
+    note: "Power figures include proposed capacity, equipment ratings and annual use.",
+  },
+  water: {
+    label: "Water figures",
+    count: "with water figures",
+    note: "Water figures include daily rates and annual volumes. Some describe plans.",
+  },
+  grid: {
+    label: "Grid pending",
+    count: "awaiting full connection",
+    note: "Grid connections can be queued, contested, phased or awaiting an upgrade. Dashed lines show grid regions.",
+  },
+  activity: {
+    label: "Last 30 days",
+    count: "updated in the last 30 days",
+    note: "Updates refer to changes in the atlas. The event itself may have happened earlier.",
+  },
+};
 
 function highlighted(site: FacilityIndexItem, lens: AnalyticalLens) {
   switch (lens) {
@@ -65,7 +88,10 @@ function mapColors(container: HTMLElement, theme: ResolvedTheme) {
     sample.style.color = "var(--mb-" + name + ")";
     return getComputedStyle(sample).color;
   }
-  const palette = { paper: color("surface"), ink: color("ink"), red: color("accent-text") };
+  const palette = {
+    paper: color("surface"), ink: color("ink"), muted: color("muted"),
+    accent: color("accent-text"), selection: color("accent-secondary"),
+  };
   sample.remove();
   return palette;
 }
@@ -76,7 +102,7 @@ function Credit({ name, url }: { name: string; url: string }) {
 
 function mapStyle(
   { basemap, theme, lens, isoRegions, selected }: MapProps,
-  { paper, ink, red }: ReturnType<typeof mapColors>,
+  { paper, ink, muted, accent, selection }: ReturnType<typeof mapColors>,
   sites: ReturnType<typeof points>,
   outlines: Footprints,
   compact: boolean,
@@ -95,6 +121,7 @@ function mapStyle(
   const groupSize: maplibregl.ExpressionSpecification = compact
     ? ["step", count, 9, 10, 11, 50, 13, 100, 15, 300, 17]
     : ["step", count, 11, 10, 14, 50, 17, 100, 20, 300, 23];
+  const radius: maplibregl.ExpressionSpecification = ["case", ["has", "point_count"], groupSize, 4];
   const active: maplibregl.ExpressionSpecification = ["==", ["get", "facilityId"], selected?.id ?? ""];
   const printOnly = streets ? STREET_ZOOM : 1;
   const gridOnly = lens === "grid" ? "visible" : "none";
@@ -136,15 +163,20 @@ function mapStyle(
           "symbol-sort-key": ["get", "rank"], "text-padding": 3 },
         paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 2 } },
       { id: "grid-lines", type: "line", source: "regions", layout: { visibility: gridOnly },
-        paint: { "line-color": red, "line-dasharray": [4, 2], "line-width": 1.2, "line-opacity": 0.42 } },
+        paint: { "line-color": accent, "line-dasharray": [4, 2], "line-width": 1.2, "line-opacity": 0.42 } },
       { id: "lots", type: "fill", source: "footprints", minzoom: detailZoom,
-        paint: { "fill-color": ["case", active, red, ink], "fill-opacity": ["case", active, 0.22, 0.12] } },
+        paint: { "fill-color": ["case", active, accent, ink], "fill-opacity": ["case", active, 0.22, 0.12] } },
       { id: "lot-edge", type: "line", source: "footprints", minzoom: detailZoom,
-        paint: { "line-color": ["case", active, red, ink], "line-width": ["case", active, 2, 1] } },
+        paint: { "line-color": ["case", active, accent, ink], "line-width": ["case", active, 2, 1] } },
+      { id: "highlight", type: "circle", source: "sites", filter: [">", ["get", "matches"], 0],
+        paint: {
+          "circle-radius": ["step", ["zoom"], ["+", radius, 1.5], detailZoom, 8.5],
+          "circle-color": accent, "circle-stroke-color": accent, "circle-stroke-width": 1.25,
+        } },
       { id: "dots", type: "circle", source: "sites",
         paint: {
-          "circle-radius": ["step", ["zoom"], ["case", ["has", "point_count"], groupSize, 4], detailZoom, 7],
-          "circle-color": ["case", [">", ["get", "matches"], 0], red, ink],
+          "circle-radius": ["step", ["zoom"], radius, detailZoom, 7],
+          "circle-color": ["case", [">", ["get", "matches"], 0], accent, muted],
           "circle-stroke-color": paper, "circle-stroke-width": 1.5,
         } },
       { id: "labels", type: "symbol", source: "sites", filter: ["has", "point_count"],
@@ -152,7 +184,7 @@ function mapStyle(
           "text-size": compact ? 11 : ["step", count, 12, 50, 13, 100, 14], "text-padding": compact ? 7 : 10 },
         paint: { "text-color": paper } },
       { id: "selected", type: "circle", source: "sites", filter: ["==", ["get", "id"], selected?.id ?? ""],
-        paint: { "circle-radius": 13, "circle-opacity": 0, "circle-stroke-color": red, "circle-stroke-width": 2.5 } },
+        paint: { "circle-radius": 13, "circle-opacity": 0, "circle-stroke-color": selection, "circle-stroke-width": 2.5 } },
     ],
   };
 }
@@ -214,8 +246,10 @@ export function MapCanvas(props: MapProps) {
   const [outlines, setOutlines] = useState<Footprints>(EMPTY);
   const [compact, setCompact] = useState(() => window.innerWidth < 620);
   const [credits, setCredits] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
   const [nearby, setNearby] = useState<FacilityIndexItem[]>([]);
   const sites = useMemo(() => points(facilities, lens), [facilities, lens]);
+  const count = useMemo(() => sites.features.reduce((n, f) => n + Number(f.properties?.matches), 0), [sites]);
   const byId = useMemo(() => new Map(facilities.map(f => [f.id, f])), [facilities]);
 
   const select = useEffectEvent((id: string) => props.onSelect(id));
@@ -232,17 +266,13 @@ export function MapCanvas(props: MapProps) {
   });
   const siteFor = useEffectEvent((feature: maplibregl.MapGeoJSONFeature) =>
     byId.get(feature.properties.id ?? feature.properties.facilityId));
-  const groupLabel = useEffectEvent((total: number, matches: number) => {
-    const description = {
-      capacity: "with power figures", water: "with water figures",
-      grid: "awaiting connection", activity: "updated in 30 days",
-    };
-    return total + " sites · " + matches + " " + description[lens];
-  });
+  const groupLabel = useEffectEvent((total: number, matches: number) =>
+    total + " sites · " + matches + " " + keyFor[lens].count);
 
   useEffect(() => {
-    if (!nearby.length && !credits) return;
+    if (!nearby.length && !credits && !keyOpen) return;
     function dismiss(e: Event) {
+      if (!(e.target instanceof Element && e.target.closest(".legend"))) setKeyOpen(false);
       if (!(e.target instanceof Element && e.target.closest(".atlas-nearby"))) setNearby([]);
       if (!(e.target instanceof Element && e.target.closest(".atlas-places, .atlas-info"))) setCredits(false);
     }
@@ -250,6 +280,7 @@ export function MapCanvas(props: MapProps) {
       if (e.key === "Escape") {
         e.preventDefault();
         setCredits(false);
+        setKeyOpen(false);
         setNearby([]);
       }
     }
@@ -259,7 +290,7 @@ export function MapCanvas(props: MapProps) {
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", escape);
     };
-  }, [nearby, credits]);
+  }, [nearby, credits, keyOpen]);
 
   useEffect(() => {
     let map: maplibregl.Map;
@@ -397,6 +428,22 @@ export function MapCanvas(props: MapProps) {
           <button onClick={() => setNearby([])}>Cancel</button>
         </div>
       )}
+      <div className="legend">
+        <button aria-expanded={keyOpen} title="How to read the map" onClick={() => setKeyOpen(open => !open)}>
+          <span className="legend-count">
+            <span>{keyFor[lens].label}</span>
+            <b>{count.toLocaleString("en-US")}<small> / {facilities.length.toLocaleString("en-US")}</small></b>
+            <span>Other sites</span>
+            <b>{(facilities.length - count).toLocaleString("en-US")}</b>
+          </span>
+          <ChevronUp size={15} aria-hidden/>
+        </button>
+        {keyOpen && <div className="legend-guide">
+          <strong>{facilities.length.toLocaleString("en-US")} {facilities.length === 1 ? "site" : "sites"} in the results</strong>
+          <p>Each number counts every site in a group. Blue rings mark at least one site {keyFor[lens].count}.</p>
+          <p>{keyFor[lens].note}</p>
+        </div>}
+      </div>
       <div className="atlas-nav">
         <div className="atlas-places">
           <button title="Show Alaska" aria-label="Show Alaska" onClick={() => jumpToState("AK")}

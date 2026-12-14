@@ -4,7 +4,7 @@ import { areaOf, communities, filterFacilityIndex, placeName } from "../src/shar
 import { ALL_INDEX_ITEMS } from "../src/data";
 import { isSafeHttpUrl } from "../src/shared/validate";
 import { handleRequest } from "../src/worker";
-import { communityId, listings, projectDates, relevantSeries } from "../src/client/lib/community";
+import { communityId, defaultTopic, listings, projectDates, relevantSeries } from "../src/client/lib/community";
 import { validPayrolls } from "../src/shared/context";
 import payrolls from "../src/shared/employment.json";
 import prices from "../src/shared/impactPricesData.json";
@@ -86,6 +86,21 @@ import { decodeLocal } from "../src/worker/local";
 import local from "../src/shared/localSnapshot.json";
 import { findPlaces } from "../src/client/lib/community";
 import locators from "../src/client/lib/locators.json";
+import states from "../src/client/lib/states.json";
+
+test("the front door is national and each state and DC has a projected outline", () => {
+  expect(communityId("")).toBe("US");
+  expect(communityId("  ")).toBe("US");
+  expect(defaultTopic(communityId(""))).toBe("electricity");
+  expect(communityId("51107")).toBe("loudoun");
+  expect(communityId("loudoun")).toBe("loudoun");
+  expect(Object.keys(states).sort()).toEqual([...new Set(ALL_INDEX_ITEMS.map(site=>site.state))].sort());
+  for (const {path,params} of Object.values(states)) {
+    expect(path).toMatch(/^M[-MZ0-9 ]+Z$/);
+    expect(params).toHaveLength(6);
+    expect(params.every(n=>Number.isFinite(n))).toBeTrue();
+  }
+});
 
 test("the public local release includes every jurisdiction with typed, dated citations", async () => {
   const data = decodeLocal(local);

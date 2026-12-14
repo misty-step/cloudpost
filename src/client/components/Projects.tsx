@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight, Map as MapIcon } from "lucide-react";
 import { classifyFacilityMwSplit, hasWaterFigure, computeFleetSummary } from "@shared/fleet";
 import { filterFacilityIndex, placeName } from "@shared/query";
 import type { FacilityIndexItem, ProjectMilestone } from "@shared/types";
@@ -48,9 +48,9 @@ export function ProjectHistory({ records, sites, noise = false }: {
     <p className="caution">{noise ? "Complaints describe what residents heard. Only follow-up measurements can show whether mitigation reduced noise." :
       "Selected milestones. A building sign-off alone cannot establish when servers started running."}</p>
     {!rows.length && <p>No documented events match those filters.</p>}
-    {rows.slice(0,limit).map((m,i) => <article key={i} className="event-row">
+    {rows.slice(0,limit).map((m,i) => <article key={i} data-kind={m.kind} className="event-row">
       <time dateTime={m.date}>{m.date}</time>
-      <div><span className="eyeline">{issues[m.topic]} · {events[m.event]} · {m.kind}</span>
+      <div><span className="event-kind">{m.kind}</span><span className="eyeline">{issues[m.topic]} · {events[m.event]}</span>
         <h3><a href={siteUrl(m.site)}>{names.get(m.site)}</a></h3>
         <p>{m.text}</p><Source url={m.url}>{m.source}</Source>
       </div>
@@ -73,10 +73,10 @@ function quantity(site: FacilityIndexItem) {
   if (split.reportedOrProposedMw != null) return number(split.reportedOrProposedMw) + " MW reported or proposed";
   if (site.ratedMw != null) return number(site.ratedMw) + " MW rating";
   if (site.annualElectricityMwh != null) return number(site.annualElectricityMwh) + " MWh/yr";
-  return "Power unknown";
+  return null;
 }
 function volume(site: FacilityIndexItem) {
-  if (!hasWaterFigure(site)) return "Water unknown";
+  if (!hasWaterFigure(site)) return null;
   if (site.annualWaterMgy != null) return number(site.annualWaterMgy) + "M gal/yr" + (site.annualWaterProjection ? " projected" : "");
   return number(site.peakOrAvgWaterMgd!) + "M gal/day" + (site.waterProjection ? " projected" : "");
 }
@@ -93,6 +93,7 @@ export function Projects({sites, records, place, params, choose}: ExplorerProps 
   const selected = pre.filter(s => inEra(dated.get(s.id), era)).sort((a,b) =>
     (dated.get(b.id) ?? "").localeCompare(dated.get(a.id) ?? "") || Number(hasWaterFigure(b)) - Number(hasWaterFigure(a)));
   const counts = computeFleetSummary(selected);
+  const datedCount = pre.filter(s=>dated.has(s.id)).length;
   const active = search || stage || era !== eras[0];
   const [open, setOpen] = useState(() => !!active || params.has("basis"));
   return <details className="project-list" id="projects" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
@@ -104,26 +105,37 @@ export function Projects({sites, records, place, params, choose}: ExplorerProps 
         {LIFECYCLE_ORDER.map(s=><option value={s} key={s}>{LIFECYCLE_LABELS[s]} ({sites.filter(t => t.lifecycleStatus === s).length})</option>)}
       </select></label>
       <label>Date by<select value={basis} onChange={e=>choose({basis:e.target.value})}>
-        <option value="opened">Opening</option><option value="completed">Building completion</option>
+        <option value="opened">Opening</option><option value="completed">Completion</option>
       </select></label>
       <label>Period<select value={era} onChange={e=>choose({era:e.target.value})}>
         {eras.map(s=><option key={s}>{s}</option>)}
       </select></label>
       {active && <button type="button" className="clear-projects" onClick={()=>{setSearch("");choose({stage:null, era:null})}}>Clear</button>}
     </div>
-    <p className="caution">{listings(selected.length)} · {number(pre.filter(s=>dated.has(s.id)).length)} of {number(pre.length)} with {basis==="opened"?"opening":"completion"} dates before the period filter. {basis==="completed" && "Completion alone cannot establish operation."}</p>
+    <p className="caution">{number(datedCount)} of {listings(pre.length)} have {basis==="opened"?"opening":"completion"} dates{era!==eras[0]?" before filtering by period":""}. {basis==="completed" && "Completion alone cannot establish operation."}</p>
     <div className="impact-totals">
       <span>Operating capacity<b>{selected.some(s=>classifyFacilityMwSplit(s).verifiedOperationalMw != null) ? number(counts.verifiedOperationalMwTotal)+" MW" : "Unknown"}</b></span>
       <span>Build-out capacity<b>{selected.some(s=>classifyFacilityMwSplit(s).verifiedPlannedMw != null) ? number(counts.verifiedPlannedMwTotal)+" MW" : "Unknown"}</b></span>
-      <span>With power figures<b>{number(counts.powerFacilityCount)}</b></span>
-      <span>With water figures<b>{number(counts.disclosedWaterFacilityCount)}</b></span>
+      <span>With power figures<b>{number(counts.powerFacilityCount)}</b>
+        {!!selected.length && <i aria-hidden><i style={{width:counts.powerFacilityCount/selected.length*100+"%"}}/></i>}
+      </span>
+      <span>With water figures<b>{number(counts.disclosedWaterFacilityCount)}</b>
+        {!!selected.length && <i aria-hidden><i style={{width:counts.disclosedWaterFacilityCount/selected.length*100+"%"}}/></i>}
+      </span>
     </div>
     <p className="caution">Capacities can overlap and exclude proposals and reported figures. Counts include ratings and forecasts.</p>
+    {!!selected.length && <div className="project-head" aria-hidden>
+      <span>{listings(selected.length)}</span><span>{basis==="opened"?"Opened":"Completed"}</span><span>Power</span><span>Water</span>
+    </div>}
     {selected.slice(0,limit).map(s=><a className="impact-site" href={siteUrl(s.id)} key={s.id}>
-      <span>{s.name}<small>{s.city}, {s.state} · {LIFECYCLE_LABELS[s.lifecycleStatus]} · {basis==="opened"?"Opened":"Completed"} {dated.get(s.id) ?? "—"}</small></span>
-      <span>{quantity(s)}<small>{volume(s)}</small></span></a>)}
+      <span>{s.name}<small>{s.city}, {s.state} · {s.lifecycleStatus==="unknown"?"Stage unknown":LIFECYCLE_LABELS[s.lifecycleStatus]}</small></span>
+      <span><em>{basis==="opened"?"Opened":"Completed"}</em>{dated.get(s.id) ?? <i>Unknown</i>}</span>
+      <span><em>Power</em>{quantity(s) ?? <i>Unknown</i>}</span>
+      <span><em>Water</em>{volume(s) ?? <i>Unknown</i>}</span>
+      <ChevronRight size={17} aria-hidden/>
+    </a>)}
     {selected.length > limit && <button className="pill" onClick={()=>setLimit(n=>n+20)}>Show more sites</button>}
     {!selected.length && <p>No matching listings. Try another stage or date.</p>}
-    <a className="project-map" href={mapUrl(place)}>Map all listings in {placeName(place)}</a>
+    <a className="project-map" href={mapUrl(place)}><MapIcon size={17} aria-hidden/> Map all listings in {placeName(place)}</a>
   </details>;
 }

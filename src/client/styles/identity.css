@@ -1,0 +1,23 @@
+/* Cloudpost's palette is expressed through Manaburn's public color roles.
+   MapLibre reads the resolved roles again whenever the appearance changes. */
+:root {
+  --mb-canvas: light-dark(#f4f6f9, #0c1423);
+  --mb-surface: light-dark(#ffffff, #121f32);
+  --mb-ink: light-dark(#122744, #eef4ff);
+  --mb-muted: light-dark(#4c6078, #acbdd4);
+  --mb-line: light-dark(#193d671f, #c6e1ff29);
+  --mb-accent: light-dark(#1759dc, #80b2ff);
+  --mb-accent-text: light-dark(#114fc7, #95c1ff);
+  --mb-cta-bg: light-dark(#164fca, #9ac4ff);
+  --mb-cta-fg: light-dark(#ffffff, #071936);
+  --mb-accent-secondary: var(--cp-teal);
+  --cp-teal: light-dark(#00746f, #56d5cb);
+  --cp-wash: light-dark(#e5edfb, #1b3051);
+  --cp-sky: light-dark(#e6effe, #142744);
+  --cp-stroke: light-dark(#bacadc, #465d79);
+  --cp-sky-ink: light-dark(#1d4fa5, #93c2ff);
+  --cp-field-paper: #e6effe;
+  --cp-field-slate: #142744;
+  --cp-layer-shadow: 0 10px 30px #07193615, 0 2px 7px #0719360c;
+  --cp-page: min(91%, 1230px);
+}

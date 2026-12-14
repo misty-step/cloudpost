@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
+import { Segment } from "./components/Segment";
 import { Community } from "./components/Community";
 import { mapUrl } from "./lib/community";
 import { ComparisonModal } from "./components/ComparisonModal";
@@ -20,16 +21,13 @@ const titles = {
   updates: "Filings and grid", exports: "Download sites",
 };
 type Panel = keyof typeof titles;
-const highlight: Record<AnalyticalLens, string> = {
-  capacity: "Power figures", water: "Water figures", grid: "Pending connection", activity: "Updated in 30 days",
-};
 const lensSort: Record<AnalyticalLens, SortKey> = {
   capacity: "planned_mw", water: "water_mgd", grid: "grid", activity: "updated",
 };
 const modes = { system: "light", light: "dark", dark: "system" } as const;
 const initial = readInitialUrlState();
 const page = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
-const communityPage = page.has("impact") || [...page.keys()].every(k => k === "theme" || k.startsWith("utm_"));
+const communityPage = page.has("impact") || [...page.keys()].every(k => k === "theme" || k === "topic" || k.startsWith("utm_"));
 
 function CopyLink({ site = false }: { site?: boolean }) {
   const [status, setStatus] = useState<"Copied" | "Copy failed" | null>(null);
@@ -105,8 +103,8 @@ function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
   const theme = useAppearance(mode);
   const Icon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
   return <Community catalog={sites} theme={theme} header={(place, open) => <header className="mast overview">
-    <a className="wordmark" href="/" title="Cloudpost">
-      <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="30" height="30" />Cloudpost
+    <a className="wordmark" href="/" title="Cloudpost home">
+      <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="44" height="37" />Cloudpost
     </a>
     <nav className="page-links"><a aria-current="page" href={"/?impact="+place}>Community impact</a><a href={mapUrl(place)}>Site map</a></nav>
     <div className="utilities"><button className="find-place pill primary" aria-label="Find a place" onClick={open}>
@@ -176,12 +174,12 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
 
   return <>
     <header className="mast">
-      <a className="wordmark" href="/?map=1" title="Reset atlas">
-        <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="30" height="30" />Cloudpost
+      <a className="wordmark" href="/" title="Cloudpost home">
+        <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="44" height="37" />Cloudpost
       </a>
       <nav className="page-links"><a href={"/?impact="+encodeURIComponent(selected ? areaOf(selected) : filters.area ?? (filters.states.length === 1 ? filters.states[0] : "US"))}>Community impact</a><a aria-current="page" href="/?map=1">Site map</a></nav>
       <div className="utilities">
-        <button className="pill" onClick={() => setPanel("updates")}><Activity size={17}/>Filings<span> and grid</span></button>
+        <button className="pill" aria-label="Filings and grid" onClick={() => setPanel("updates")}><Activity size={17}/>Filings<span> and grid</span></button>
         <button className="icon" title="Download sites" aria-label="Download sites" onClick={() => setPanel("exports")}><Download size={18}/></button>
         <button className="icon" aria-label={themeLabel} title={themeLabel} onClick={() => setMode(modes[mode])}><ThemeIcon size={19}/></button>
       </div>
@@ -190,16 +188,14 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
       <section className="cartography" aria-label="Map of US data centers">
         <MapCanvas facilities={matches} area={filters.area} filtered={hasActiveFilters(filters)} selected={selected} theme={theme} lens={lens} basemap={basemap}
           isoRegions={data.isoRegions} initialView={initial.hasExplicitCoords ? initial.view : undefined} onSelect={select} onMove={setView}/>
-        <div className="lenses" role="group" aria-label="Map highlights">
-          {LENS_OPTIONS.map(({id,label}) => <button key={id} aria-pressed={lens === id} onClick={() => { setLens(id); setFilters({ ...filters, sort: lensSort[id] }); }}>{label}</button>)}
-        </div>
+        <Segment className="lenses" label="Map highlights" options={LENS_OPTIONS} value={lens}
+          onChange={id => { setLens(id); setFilters({ ...filters, sort: lensSort[id] }); }}/>
         <label className="layers icon" title="Change base map">
           <Layers size={18}/>
           <select aria-label="Base map" value={basemap} onChange={e => setBasemap(e.target.value as BasemapMode)}>
             {BASEMAP_OPTIONS.map(({id,label}) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <div className="legend"><strong>Site count</strong><span>{highlight[lens]}</span><span>Other sites</span></div>
       </section>
       <section className="directory" aria-label="Sites">
         <button className="expand" aria-label={expanded ? "Show map" : "Expand list"} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><span/></button>

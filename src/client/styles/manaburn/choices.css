@@ -1,0 +1,102 @@
+.mb-segment {
+  --mb-seg-width: 90px;
+  --mb-seg-inner-radius: max(0px, calc(var(--mb-pill-radius) - var(--mb-space-1)));
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: var(--mb-seg-width);
+  grid-auto-flow: column;
+  align-items: stretch;
+  max-inline-size: 100%;
+  padding: var(--mb-space-1);
+  border-radius: var(--mb-pill-radius);
+  background: var(--mb-surface);
+  box-shadow: inset 0 0 0 var(--mb-stroke) var(--mb-line);
+}
+.mb .mb-segment > button, .mb-segment-ink > span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--mb-tap);
+  min-inline-size: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--mb-seg-inner-radius);
+  font: 500 calc(.875rem * var(--mb-type-scale) * var(--mb-body-scale))/1.1 var(--mb-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mb .mb-segment > button {
+  position: relative;
+  color: var(--mb-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: color var(--mb-tint-time) var(--mb-ease-out), transform var(--mb-press-time) var(--mb-ease-out);
+}
+.mb .mb-segment > button:active { transform: scale(var(--mb-press-scale)); }
+.mb .mb-segment > button:focus-visible { outline-offset: -2px; }
+.mb .mb-segment > button[aria-selected='true'] {
+  background: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
+  transition: transform var(--mb-press-time) var(--mb-ease-out);
+}
+/* The spring overlay is decorative. On keyboard focus the real buttons paint
+   both the selection and the focus ring, with no second label covering either. */
+.mb .mb-segment:has(> .mb-segment-ink):not(:has(> button:focus-visible)) > button[aria-selected='true'] {
+  background: transparent;
+  color: var(--mb-ink);
+}
+.mb-segment:has(> button:focus-visible) > .mb-segment-ink { visibility: hidden; }
+.mb-segment-ink {
+  position: absolute;
+  inset: var(--mb-space-1);
+  display: grid;
+  grid-auto-columns: var(--mb-seg-width);
+  grid-auto-flow: column;
+  background: var(--mb-cta-bg);
+  color: var(--mb-cta-fg);
+  border-radius: var(--mb-seg-inner-radius);
+  pointer-events: none;
+  clip-path: inset(0 var(--mb-seg-width) 0 0 round var(--mb-seg-inner-radius));
+}
+.mb-segment:has(> button:nth-child(2)[aria-selected='true']) .mb-segment-ink {
+  clip-path: inset(0 0 0 var(--mb-seg-width) round var(--mb-seg-inner-radius));
+}
+
+/* Underlined horizontal tabs with optional spring bar (.mb-tabs-bar). */
+.mb-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mb-space-4);
+  border-block-end: var(--mb-hairline);
+}
+.mb-tabs a, .mb-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--mb-tap);
+  min-inline-size: var(--mb-tap);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--mb-muted);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color var(--mb-tint-time) var(--mb-ease-out);
+}
+.mb-tabs a[aria-current='page'], .mb-tabs button[aria-selected='true'] {
+  color: var(--mb-ink);
+  box-shadow: inset 0 -2px 0 var(--mb-accent);
+}
+.mb-tabs-live a[aria-current='page'], .mb-tabs-live button[aria-selected='true'] {
+  box-shadow: none;
+}
+.mb-tabs-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  block-size: 2px;
+  background: var(--mb-accent);
+  transform-origin: left center;
+  pointer-events: none;
+}

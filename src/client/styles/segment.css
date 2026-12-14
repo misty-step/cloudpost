@@ -1,0 +1,42 @@
+/* Manaburn primitives.css, segmented controls and tabs only. */
+@import "./manaburn/choices.css";
+
+/* Let each label share the width of the longest. The ink must use the
+   same track, padding and text metrics as the interactive buttons. */
+.mb .mb-segment {
+  --mb-seg-width: minmax(0, 1fr);
+  --mb-cta-bg: var(--mb-accent-text);
+  --mb-cta-fg: var(--mb-surface);
+  inline-size: max-content;
+}
+.mb .mb-segment > button, .mb .mb-segment-ink > span {
+  padding-inline: var(--mb-space-4);
+}
+/* React owns the pressed state. Paint the active button directly during
+   keyboard interaction and whenever there is no animation layer. */
+.mb .mb-segment:not(:has(.mb-segment-ink)) > button[aria-pressed=true],
+.mb .mb-segment:has(> button:focus-visible) > button[aria-pressed=true] {
+  color: var(--mb-cta-fg);
+  background: var(--mb-cta-bg);
+}
+.mb .mb-segment > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.mb .mb-segment > button:active { scale: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .mb .mb-segment > button:not([aria-pressed=true]):hover,
+  .mb .mb-tabs > button:not([aria-pressed=true]):hover { color: var(--mb-ink); }
+}
+.mb-tabs-live > button[aria-pressed=true]::after { content: none }
+@media (prefers-reduced-motion: reduce) {
+  .mb .mb-segment > button, .mb .mb-tabs > button { transition: none; }
+  .mb .mb-segment > button:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .mb-segment-ink, .mb-tabs-bar { display: none; }
+  .mb .mb-segment > button[aria-pressed=true], .mb .mb-tabs > button[aria-pressed=true] {
+    text-decoration: underline double;
+    text-underline-offset: 3px;
+  }
+}
