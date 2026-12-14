@@ -1,35 +1,45 @@
 {
   "day": "2026-12-14",
-  "run": "49374300599",
+  "run": "49379045728",
   "counts": {
+    "writtenAdapters": 6,
+    "reusedAdapters": 0,
+    "adapterChecks": 2259,
+    "unsupportedAdapters": 5,
     "bulkTargets": 2160,
     "bulkRechecked": 13,
     "bulkChecked": 2160,
     "bulkSearches": 10,
     "bulkCatalogEntries": 727,
-    "bulkSources": 42,
+    "bulkSources": 48,
     "bulkNewSources": 0,
-    "bulkRows": 4031,
+    "bulkRows": 7877,
     "bulkFailures": 0,
+    "individualTargets": 52,
+    "individualSearched": 52,
+    "individualRead": 52,
+    "individualDocuments": 61,
+    "individualLeads": 0,
+    "individualRetries": 0,
     "gapSearches": 59,
     "benchmarks": 73,
     "benchmarkCandidates": 0,
     "benchmarkFailures": 0,
-    "discoveryFailures": 1,
-    "verified": 36,
+    "discoveryFailures": 0,
+    "verified": 40,
     "rejected": 0,
-    "published": 0,
+    "published": 2,
     "review": 20,
-    "addedWater": 0,
+    "addedWater": 2,
     "addedPower": 0,
     "addedWaterProjections": 0,
-    "water": 105,
+    "water": 107,
     "power": 386,
     "both": 45,
     "assigned": 108,
     "searched": 108,
-    "documents": 142,
-    "withFigures": 74,
+    "documents": 144,
+    "withFigures": 75,
     "inventory": 89,
     "matched": 89,
     "differences": 0,
@@ -1259,6 +1269,44 @@
         "date": "2026-12-11"
       },
       "method": "bulk_operator"
+    },
+    {
+      "id": "im3-or-google-data-center-the-dalles-oregon",
+      "metric": "annualWaterMgy",
+      "value": 78.179,
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "basis": "The city recorded 78,179,000 gallons delivered at 4200 COLUMBIA RD on 192 regular meter readings dated 2025-01-07 through 2025-12-08. Reading periods can cross calendar years. This measures deliveries to the service address. The campus consumption figure has a different scope.",
+      "identity": "The Oregon permit listing for Design, LLC, 33-0022-ST-01, ties this Google site to the service address. Oregon’s address point is within 100 meters of the registered location.",
+      "source": {
+        "url": "https://www.thedalles.gov/departments/city%20clerk/Data%20Center%20Webpages/Google%20Water%20Meter%20Readings%20Formatted%2011-04-2026.xlsx?t=202611051433370",
+        "date": "2026-11-05",
+        "title": "Google meter readings for 4200 COLUMBIA RD",
+        "publisher": "City of The Dalles",
+        "kind": "municipal_or_court_record"
+      },
+      "corroboration": "https://www.datacenterpermits.org/reports/or-permit-record-2026-09/#p-33-0022-st-01-%C2%B7-standard-acdp",
+      "method": "bulk_meter"
+    },
+    {
+      "id": "im3-or-google-taylor-lake-data-center",
+      "metric": "annualWaterMgy",
+      "value": 316.561,
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "basis": "The city recorded 316,561,000 gallons delivered at 4400 RIVER TRAIL WAY on 24 regular meter readings dated 2025-01-07 through 2025-12-08. Reading periods can cross calendar years. This measures deliveries to the service address. The campus consumption figure has a different scope.",
+      "identity": "The Oregon permit listing for Design, LLC, 33-0028-ST-01, ties this Google site to the service address. Oregon’s address point is within 100 meters of the registered location.",
+      "source": {
+        "url": "https://www.thedalles.gov/departments/city%20clerk/Data%20Center%20Webpages/Google%20Water%20Meter%20Readings%20Formatted%2011-04-2026.xlsx?t=202611051433370",
+        "date": "2026-11-05",
+        "title": "Google meter readings for 4400 RIVER TRAIL WAY",
+        "publisher": "City of The Dalles",
+        "kind": "municipal_or_court_record"
+      },
+      "corroboration": "https://www.datacenterpermits.org/reports/or-permit-record-2026-09/#p-33-0028-st-01-%C2%B7-standard-acdp",
+      "method": "bulk_meter"
     }
   ],
   "review": [
@@ -1388,5 +1436,356 @@
     "https://data.kcmo.org/resource/p8a5-sdg4.json",
     "https://data.kcmo.org/resource/p92b-cm6v.json",
     "https://data.lacity.org/resource/9yda-i4ya.json"
-  ]
+  ],
+  "programs": [
+    {
+      "version": 1,
+      "kind": "ckan",
+      "url": "https://data.sanjoseca.gov/api/3/action/datastore_search?resource_id=da94ef16-46ba-4920-b53e-05298ed4614d",
+      "schema": "d233c0c4623dfdd21a6ebef5c3e9b32d75b52e33fcaea85cd4bf5b5176749543",
+      "steps": [
+        [
+          "read",
+          "address",
+          "STREET"
+        ],
+        [
+          "read",
+          "period",
+          "ANNUAL REPORTING YEAR"
+        ],
+        [
+          "read",
+          "property",
+          "SAN JOSE BUILDING ID"
+        ],
+        [
+          "read",
+          "status",
+          "ANNUAL BENCHMARKING STATUS"
+        ],
+        [
+          "read",
+          "use",
+          "PRIMARY PROPERTY TYPE"
+        ],
+        [
+          "read",
+          "water",
+          "TOTAL WATER USE (kgal)"
+        ],
+        [
+          "read",
+          "zip",
+          "ZIP CODE"
+        ],
+        [
+          "require",
+          "address",
+          "period",
+          "property",
+          "use"
+        ],
+        [
+          "period",
+          "filing",
+          "2025"
+        ],
+        [
+          "volume",
+          "kgal",
+          1000
+        ]
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "ckan",
+      "url": "https://data.sanjoseca.gov/api/3/action/datastore_search?resource_id=f7723c73-8ee3-43cd-9a3e-a8761cc29905",
+      "schema": "ea162eecd0485e56beeca7536ebf64587fdf57d3c3667f315d5a1f2a441fe848",
+      "steps": [
+        [
+          "read",
+          "address",
+          "STREET"
+        ],
+        [
+          "read",
+          "period",
+          "ANNUAL REPORTING YEAR"
+        ],
+        [
+          "read",
+          "property",
+          "SAN JOSE BUILDING ID"
+        ],
+        [
+          "read",
+          "status",
+          "ANNUAL BENCHMARKING STATUS"
+        ],
+        [
+          "read",
+          "use",
+          "PRIMARY PROPERTY TYPE"
+        ],
+        [
+          "read",
+          "water",
+          "TOTAL WATER USE (kgal)"
+        ],
+        [
+          "read",
+          "zip",
+          "ZIP CODE"
+        ],
+        [
+          "require",
+          "address",
+          "period",
+          "property",
+          "use"
+        ],
+        [
+          "period",
+          "filing",
+          "2024"
+        ],
+        [
+          "volume",
+          "kgal",
+          1000
+        ]
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "socrata",
+      "url": "https://data.cityofnewyork.us/resource/k7nh-aufb.json",
+      "schema": "3815d6618c2566ac99016cde95d576bdf9da9b6147231ed286d07a5c6ea41ed5",
+      "steps": [
+        [
+          "read",
+          "address",
+          "address_1"
+        ],
+        [
+          "read",
+          "lat",
+          "latitude"
+        ],
+        [
+          "read",
+          "lon",
+          "longitude"
+        ],
+        [
+          "read",
+          "name",
+          "facility_name"
+        ],
+        [
+          "read",
+          "period",
+          "current_water_period_ending"
+        ],
+        [
+          "read",
+          "property",
+          "building_id_espm"
+        ],
+        [
+          "read",
+          "use",
+          "facility_type"
+        ],
+        [
+          "read",
+          "water",
+          "total_indoor_and_outdoor"
+        ],
+        [
+          "require",
+          "address",
+          "period",
+          "property",
+          "use"
+        ],
+        [
+          "period",
+          "december",
+          "2011"
+        ],
+        [
+          "volume",
+          "kgal",
+          1000
+        ]
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "socrata",
+      "url": "https://data.cityofnewyork.us/resource/kswi-37bp.json",
+      "schema": "27198a93d9ec34acf28d9bcf89364eced5958352a44809600dc7b78c0ed5b9fb",
+      "steps": [
+        [
+          "read",
+          "address",
+          "address_1"
+        ],
+        [
+          "read",
+          "lat",
+          "latitude"
+        ],
+        [
+          "read",
+          "lon",
+          "longitude"
+        ],
+        [
+          "read",
+          "name",
+          "facility_name"
+        ],
+        [
+          "read",
+          "period",
+          "current_water_period_ending"
+        ],
+        [
+          "read",
+          "property",
+          "building_id"
+        ],
+        [
+          "read",
+          "use",
+          "facility_type"
+        ],
+        [
+          "read",
+          "water",
+          "total_indoor_and_outdoor"
+        ],
+        [
+          "require",
+          "address",
+          "period",
+          "property",
+          "use"
+        ],
+        [
+          "period",
+          "december",
+          "2010"
+        ],
+        [
+          "volume",
+          "kgal",
+          1000
+        ]
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "socrata",
+      "url": "https://data.ny.gov/resource/94ue-tysy.json",
+      "schema": "a57a92b2305388d5c6e436862898a7dd5aa02fffc47ed65e3e124263ac4dfe33",
+      "steps": [
+        [
+          "read",
+          "lat",
+          "latitude"
+        ],
+        [
+          "read",
+          "lon",
+          "longitude"
+        ],
+        [
+          "read",
+          "name",
+          "facility_name"
+        ],
+        [
+          "read",
+          "period",
+          "reporting_year"
+        ],
+        [
+          "read",
+          "property",
+          "program_id"
+        ],
+        [
+          "read",
+          "water",
+          "average_day_withdrawal_mgd"
+        ],
+        [
+          "require",
+          "lat",
+          "lon",
+          "name",
+          "period",
+          "property"
+        ],
+        [
+          "period",
+          "year",
+          ""
+        ],
+        [
+          "volume",
+          "mgd",
+          1
+        ]
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "meter",
+      "url": "https://www.thedalles.gov/departments/city%20clerk/Data%20Center%20Webpages/Google%20Water%20Meter%20Readings%20Formatted%2011-04-2026.xlsx?t=202611051433370",
+      "sheet": "Readings",
+      "skip": 6,
+      "schema": [
+        "service location",
+        "meter number",
+        "reading date",
+        "water delivered 1 000 gallons",
+        "reading type"
+      ],
+      "steps": [
+        [
+          "text",
+          "address",
+          0
+        ],
+        [
+          "text",
+          "meter",
+          1
+        ],
+        [
+          "text",
+          "event",
+          4
+        ],
+        [
+          "calendar",
+          "date",
+          2
+        ],
+        [
+          "scale",
+          "gallons",
+          3,
+          1000
+        ]
+      ]
+    }
+  ],
+  "retry": []
 }
