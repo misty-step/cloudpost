@@ -54,7 +54,7 @@ def collect():
     result = {"claims": [], "review": [], "failures": []}
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {"benchmarks": pool.submit(annual)}
-        for name in ("bills", "cities", "reports"):
+        for name in ("bills", "cities", "reports", "georgia", "supplement", "planning", "utility", "agreement"):
             jobs[name] = pool.submit(lambda module: import_module(module).collect(), "discover_" + name)
         for name, job in jobs.items():
             try:

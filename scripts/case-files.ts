@@ -4,6 +4,8 @@ import type { Finding,Ambiguity } from "../src/data/publication.ts";
 import type { FacilityIndexItem } from "../src/shared/types.ts";
 import { isSafeHttpUrl } from "../src/shared/validate.ts";
 import { hasWaterFigure } from "../src/shared/fleet.ts";
+import { siteLinks } from "./site-links.ts";
+import { readLinks, type Original } from "./search.ts";
 import { assessSite } from "./site-evidence.ts";
 import { assignments,examine,type CaseFile } from "./site-sweep.ts";
 
@@ -43,7 +45,7 @@ export function candidateLinks(files:CaseFile[]){
   return [...matched];
 }
 
-export async function completeSweep(dir:string, index:FacilityIndexItem[]) {
+export async function completeSweep(dir:string, index:FacilityIndexItem[], run:string, supplement?:string) {
   const existing=readPartitions(dir);
   const current=assignments(index);
   const missingIds = new Set(current.map(j=>j.id));
@@ -51,7 +53,17 @@ export async function completeSweep(dir:string, index:FacilityIndexItem[]) {
   // Preserve the original case and its queries even for a newly covered site.
   const jobs = current.concat(index.filter(s=>existing.has(s.id) && !missingIds.has(s.id))
     .map(site=>({id:site.id,query:existing.get(site.id)!.searches[0].query})));
-  const missing=jobs.filter(job=>!existing.get(job.id)?.documents.length);
+  const extra = supplement ? siteLinks(supplement, run, existing) : [];
+  const linked = new Set(extra.map(l=>l.id));
+  if (extra.length) {
+    const originals = new Map<string, Original[]>();
+    for (const result of await readLinks(extra, originals)) {
+      const file = existing.get(result.id)!;
+      file.searches.push({...result, provider:"web"});
+      file.documents.push(...originals.get(result.id) ?? []);
+    }
+  }
+  const missing=jobs.filter(job=>!linked.has(job.id) && !existing.get(job.id)?.documents.length);
   // Reuse successful work, including when the same run is deliberately resumed.
   // Bound the serial retry. Every remaining failure is itemized for the next run.
   for(let i=0;i<Math.min(missing.length,180);i+=12) {
@@ -67,7 +79,8 @@ export function analyze(files:CaseFile[], day:string){
   const cases=files.map(c=>{
     const assessment=assessSite(c.id,c.documents,day);
     const searched=c.searches.some(s=>!s.error);
-    return { id:c.id, queries:c.searches.map(s=>s.query), searched,
+    const supplemental=c.searches.filter(s=>s.provider==="web").flatMap(s=>s.hits.map(h=>h.url));
+    return { id:c.id, supplemental, queries:c.searches.map(s=>s.query), searched,
       documents:[...new Set(c.documents.map(d=>d.url))], leads:assessment.leads,
       reason:searched ? assessment.reason : "Search unavailable",
       claims:assessment.claims, review:assessment.review,
@@ -75,6 +88,7 @@ export function analyze(files:CaseFile[], day:string){
   });
   const retry=cases.filter(c=>!c.documents.length).map(c=>c.id);
   const counts={
+    individualSupplemented:cases.filter(c=>c.supplemental.length).length,
     individualTargets:cases.length, individualSearched:cases.filter(c=>c.searched).length,
     individualRead:cases.filter(c=>c.documents.length).length,
     individualDocuments:new Set(cases.flatMap(c=>c.documents)).size,
@@ -96,7 +110,7 @@ export function reportCases(dir:string, investigation:ReturnType<typeof analyze>
     return {id:c.id, name:site.name,state:site.state,searches:c.queries.length,documents:c.documents.length,
       outcome:already?"published during search":covered.has(c.id)?"published":conflict?"ambiguous":!c.documents.length?"retry":c.leads.length?"lead":"unresolved",
       reason:finding?.basis ?? conflict?.reason ?? c.reason, citation:finding?.source.url ?? conflict?.url ?? "",
-      query:c.queries.join(" | "),read:c.documents.join(" | ")};
+      query:c.queries.join(" | "),externalSearchResult:c.supplemental.join(" | "),read:c.documents.join(" | ")};
   });
   writeFileSync(join(dir,"individual.json"),JSON.stringify(investigation,null,2));
   const quote=(v:unknown)=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';

@@ -15,6 +15,8 @@ const hosts = {
   bulk_operator: ["sustainability.google", "sustainability.atmeta.com", "cdn-dynmedia-1.microsoft.com"],
   bulk_utility: bills,
   bulk_meter: ["www.thedalles.gov"],
+  agreement: ["pineislandmn.gov"],
+  planning: ["apps.dca.ga.gov", "www.hanovercounty.gov"], utility: ["greatsaltlakenews.org"],
   web: [], site: [], georgia: ["apps.dca.ga.gov"], supplement: ["www.cowetaprojectsail.com"],
 };
 
@@ -62,14 +64,35 @@ export function validFinding(f: Finding, day: string) {
       f.reviewed > day || f.source.date < f.asOf || !Number.isFinite(f.value) || f.value < 0 ||
       (f.projection !== undefined && typeof f.projection !== "boolean")) return false;
   const host = trusted(f.source.url);
-  if (f.method === "georgia" || f.method === "supplement") {
-    if (!f.projection || f.scope || f.metric !== "peakOrAvgWaterMgd" || f.value<=0 ||
-        f.source.date!==f.asOf || !f.corroboration) return false;
-    if (f.method === "georgia") return getFacilityRecordById(f.id)?.state==="GA" &&
-      f.epistemic === "filed" && f.source.kind === "municipal_or_court_record" &&
-      /^https:\/\/apps\.dca\.ga\.gov\/DRI\/AdditionalForm\.aspx\?driid=\d{3,6}$/.test(f.source.url) &&
-      trusted(f.corroboration)==="documents.atlantaregional.com" &&
-      /^\/Land%20Use\/Reviews\/.+\.pdf#page=\d+$/i.test(f.corroboration.slice("https://documents.atlantaregional.com".length));
+  if (f.method === "utility") {
+    return !f.projection && !f.scope && f.metric === "annualWaterMgy" && f.value > 0 &&
+      f.epistemic === "reported" && f.source.kind === "public_reporting" &&
+      f.id === "im3-ut-ebay" && f.asOf === "2025-09-30" && f.source.date === "2026-01-14" &&
+      f.source.url === "https://greatsaltlakenews.org/latest-news/salt-lake-tribune/can-utah-become-a-data-center-hub-without-draining-its-water-supply" &&
+      f.corroboration === "https://www.utah.gov/pmn/files/1414237.pdf#page=14";
+  }
+  if (f.method === "georgia" || f.method === "planning" || f.method === "agreement" || f.method === "supplement") {
+    if (!f.projection || f.scope || f.metric !== "peakOrAvgWaterMgd" || f.value <= 0 ||
+        f.source.date !== f.asOf || !f.corroboration) return false;
+    if (f.method !== "supplement") {
+      if (f.epistemic !== "filed" || f.source.kind !== "municipal_or_court_record") return false;
+      if (f.method === "agreement") return f.id === "im3-mn-project-skyway" &&
+        f.source.url === "https://pineislandmn.gov/skyway" &&
+        f.corroboration === "https://pineislandskyway.com/frequently-asked-questions/";
+      const stateForm = "https://apps.dca.ga.gov/DRI/AdditionalForm.aspx?driid=";
+      if (f.method === "planning") {
+        if (f.id === "openai-project-camellia-effingham") return f.source.url === stateForm + "4801" &&
+          f.corroboration === "https://www.wtoc.com/2026/09/16/state-reveals-full-dri-report-openais-data-center-project/";
+        return f.id === "tract-hanover-tech-park" &&
+          f.source.url === "https://www.hanovercounty.gov/DocumentCenter/View/10675/4-Tract-Presentation-March-2024#page=7" &&
+          f.corroboration === "https://virginiamercury.com/2024/12/03/data-centers-approved-solar-farms-rejected-what-is-going-on-in-rural-virginia/";
+      }
+      const regional = "https://documents.atlantaregional.com/Land%20Use/Reviews/";
+      if (f.id === "im3-ga-dc-blox") return f.source.url === stateForm + "4112" &&
+        f.corroboration === regional + "ID5407/2024%20DC%20Blox%20ATL%20West%20Data%20Center%20DRI%204112%20-%20Final%20Report.pdf#page=3";
+      return f.id === "im3-ga-westlake-data-center" && f.source.url === stateForm + "4256" &&
+        f.corroboration === regional + "ID5475/2024%20Vantage%20Data%20Center%20-%20Westlake%20DRI%204256%20-%20Preliminary%20Report%20and%20Comments%20Request.pdf#page=1";
+    }
     return f.id==="prologis-project-sail-coweta" && f.epistemic==="disclosed" && f.source.kind==="operator_disclosure" &&
       f.source.url==="https://www.cowetaprojectsail.com/coweta-lp/" &&
       f.corroboration==="https://chattahoochee.org/wp-content/uploads/2026/03/Project-Sail-Fact-Sheet-March-2026.pdf#page=2";
@@ -220,7 +243,7 @@ export function applyFindings(findings: Finding[], records = new Map<string, Fac
     addEvidence(site, { ...f, basis: f.basis + " " + f.identity }, "nightly");
     if (f.corroboration) site.sources.push({ id: "confirmation-" + f.metric,
       title: f.method === "bulk_meter" ? "Oregon permit and service address" : "Independent water report", publisher: trusted(f.corroboration),
-      url: f.corroboration, date: f.reviewed, kind: f.method === "bulk_meter" || f.method === "supplement" ? "public_reporting" :
+      url: f.corroboration, date: f.reviewed, kind: f.method === "bulk_meter" || f.method === "supplement" || f.method === "planning" ? "public_reporting" :
         f.method === "georgia" || trusted(f.corroboration).endsWith(".gov") ? "municipal_or_court_record" : "operator_disclosure" });
     records.set(f.id, site);
   }

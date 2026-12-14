@@ -25,7 +25,7 @@ const before = inventory(prior);
 const plan = worklist(day, before);
 const sweep = process.env.SWEEP_RUN;
 if (sweep && !/^[0-9]{1,15}$/.test(sweep)) throw Error("Invalid sweep ID");
-const files = sweep ? await completeSweep("out/incoming",before) : [];
+const files = sweep ? await completeSweep("out/incoming",before,sweep,process.env.WEB_RESULTS) : [];
 const coveredBySweep = new Set(files.map(c=>c.id));
 const remaining = new Set(before.filter(s=>!hasWaterFigure(s)).map(s=>s.id));
 const targeted = plan.gaps.filter(job=>!coveredBySweep.has(job.id.replace(/-gap$/,"")));
@@ -78,7 +78,8 @@ const { findings, review, changes, rejected } = publish(day, prior, candidates,
   [...discovery.review, ...web.review, ...directory.review, ...unusual, ...newIssues, ...individual.review]);
 const after = inventory(findings);
 audit(dir, before, after, bulk, review, changes);
-reportCases(dir,individual,before,after,changes,review);
+reportCases(dir,individual,before,after,findings,review);
+for (const site of after) if (hasWaterFigure(site)) retryIds.delete(site.id);
 const addWater = after.filter((s,i) => !hasWaterFigure(before[i]) && hasWaterFigure(s));
 const addPower = after.filter((s,i) => !hasPowerFigure(before[i]) && hasPowerFigure(s));
 const pages = searches.flatMap(s => s.pages);

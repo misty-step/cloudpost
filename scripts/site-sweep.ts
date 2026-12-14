@@ -52,7 +52,7 @@ export function assignments(index: FacilityIndexItem[]) {
   return tasks;
 }
 
-type SweepSearch = Awaited<ReturnType<typeof investigate>>[number];
+type SweepSearch = Awaited<ReturnType<typeof investigate>>[number] & {provider?:"web"};
 export type CaseFile = {id:string; searches:SweepSearch[]; documents:Original[]};
 
 export async function examine(tasks: {id:string;query:string}[], index:FacilityIndexItem[]) {

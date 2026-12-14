@@ -8,6 +8,10 @@ on:
         description: Reassess a completed individual water research run
         type: string
         required: false
+      web:
+        description: Optional compressed list of independent search links for this sweep
+        type: string
+        required: false
   workflow_run:
     workflows: ['Individual water research']
     types: [completed]
@@ -75,6 +79,7 @@ jobs:
         env:
           DISCOVERY_RESULT: ${{ steps.discovery.outcome }}
           METRICS_PYTHON: ${{ runner.temp }}/metrics/bin/python
+          WEB_RESULTS: ${{ inputs.web || '' }}
           PREVIOUS_RECEIPT: ${{ runner.temp }}/previous.json
         run: bun run nightly
       - name: Save the evidence and skipped work

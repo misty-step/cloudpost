@@ -87,6 +87,17 @@ export async function investigate(assignments: Assignment[], originals = new Map
     }
   };
   await Promise.all([worker(), worker()]);
+  return readResults(assignments, results, originals, allPages);
+}
+
+export function readLinks(links: (Assignment & {url:string})[], originals: Map<string, Original[]>) {
+  const results = new Map(links.map(({id,url})=>[id,{hits:[{url, title:undefined, published:undefined, priority:0}]}]));
+  return readResults(links.map(({id,query})=>({id,query})),results,originals,true);
+}
+
+async function readResults(assignments: Assignment[],
+  results: Map<string, {hits: ReturnType<typeof extractLeads>; error?:string}>,
+  originals: Map<string, Original[]>, allPages: boolean) {
   const selected = (hits: ReturnType<typeof extractLeads>) => hits.filter((h, i) =>
     allPages || i === 0 || (h.url.startsWith("https:") && new URL(h.url).hostname.endsWith(".gov")));
   const urls = [...new Set([...results.values()].flatMap(r => selected(r.hits).map(h => h.url)))];

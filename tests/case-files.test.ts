@@ -37,3 +37,23 @@ test("service totals must have the correct permit and a municipal meter release"
   for (const bad of [{id:"google-the-dalles"},{id:"im3-or-google-data-center-the-dalles-oregon"},{projection:true},{value:0},{corroboration:"https://example.gov/fake"}])
     expect(validFinding({...row,...bad},day)).toBe(false);
 });
+
+import { siteLinks } from "../scripts/site-links";
+import { gzipSync } from "node:zlib";
+test("external searches are bound to a particular sweep and can only supply public links",()=>{
+  const search={id,query:"utility",hits:[],pages:[],error:"429"};
+  const originals=new Map([[id,{id,searches:[search],documents:[]}]]);
+  const encode=(rows:unknown[])=>gzipSync(JSON.stringify(["576",rows])).toString("base64");
+  const url="https://data.example.gov/meter.xlsx";
+  expect(siteLinks(encode([[id,url]]),"576",originals)).toEqual([{id,url,query:"utility"}]);
+  expect(()=>siteLinks(encode([[id,url]]),"1",originals)).toThrow();
+  for (const rows of [[[id,url],[id,url]],[["wrong",url]],[[id,"https://127.0.0.1/data"]],
+    [[id,"https://user@data.example.gov"]],[[id,url,{value:1}]],[[id,url,"search","document"]]])
+    expect(()=>siteLinks(encode(rows),"576",originals)).toThrow();
+  const extra={id,error:undefined,provider:"web" as const,query:"utility",hits:[{url,title:undefined,published:undefined,priority:0}],pages:[{url,error:"unavailable"}]};
+  const r=analyze([{id,searches:[search,extra],documents:[]}],day);
+  expect(r.counts.individualSearched).toBe(1);
+  expect(r.counts.individualRead).toBe(0);
+  expect(r.retry).toEqual([id]);
+  expect(r.claims).toHaveLength(0);
+});
