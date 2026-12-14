@@ -275,6 +275,16 @@ subject. Its date is a retrieval date. A search result alone is never evidence.
   survey counts and the state city directory, or checks two California
   worksheets and recomputes the price ratio. Up to two systems per county
   illustrate actual bill examples. California's assessment can use older bills.
+- [Ohio EPA bills](../scripts/local_ohio.py) verify the annual residential
+  water charges in Appendix C against the report's system count, mean,
+  median and range. The volume is 4,000 gallons per month. A county shows one
+  named system, preferring repeated observations without selecting on price.
+- [The MWRA Advisory Board comparison](../scripts/local_cities.py) checks the
+  national city panel in the [annual survey](https://www.mwraadvisoryboard.com/document-library/2025-annual-water-and-sewer-retail-rate-survey/).
+  Recompute all three printed averages and check each water and sewer sum.
+  Report only the water component for 12,000 cubic feet a year. Omit the
+  combined change column. Locate each city using its Census reference point
+  and county polygon. Neither identifies a service territory.
 - [Projects](../scripts/local_events.py) matches the Georgia regional review
   index with the application and supplemental filing. Jobs and taxes on these
   forms are projections. It also verifies Google state milestones and Meta

@@ -13,7 +13,7 @@ from local_official import directory, domain, verify_pages
 ROOT = Path(__file__).resolve().parents[1]
 TOPICS = {"jobs", "tax", "buildings", "water-price", "noise"}
 KINDS = {"registry", "reported", "tariff", "projection", "plan", "estimate", "observed", "reference"}
-SOURCES = {"assets.comptroller.texas.gov", "comptroller.texas.gov", "www.tml.org", "www.waterboards.ca.gov", "datacenters.atmeta.com", "datacenters.google",
+SOURCES = {"www.mwraadvisoryboard.com", "dam.assets.ohio.gov", "assets.comptroller.texas.gov", "comptroller.texas.gov", "www.tml.org", "www.waterboards.ca.gov", "datacenters.atmeta.com", "datacenters.google",
            "www.peeringdb.com", "github.com", "apps.dca.ga.gov"}
 
 
@@ -86,7 +86,7 @@ def run(folder, previous, search):
             pages[k] = n
             incoming.extend(rows)
     sources = {}
-    for key in ["rates","events","history","texas"]:
+    for key in ["rates","events","history","texas","ohio","cities"]:
         path = folder/(key+".json")
         rows = json.loads(path.read_text()) if path.exists() else []
         sources[key] = len(rows)

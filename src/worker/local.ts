@@ -3,7 +3,7 @@ import { isCalendarDate, isSafeHttpUrl } from "../shared/validate.ts";
 import type { LocalEdition, LocalFinding } from "../shared/types.ts";
 import snapshot from "../shared/localSnapshot.json";
 
-const hosts = new Set(["www.peeringdb.com","datacenters.google","datacenters.atmeta.com","www.tml.org","github.com"]);
+const hosts = new Set(["www.peeringdb.com","datacenters.google","datacenters.atmeta.com","www.tml.org","www.mwraadvisoryboard.com","github.com"]);
 const topics = new Set(["buildings","tax","jobs","noise","water-price"]);
 const kinds = new Set(["registry","reported","tariff","projection","plan","estimate","observed","reference"]);
 function finding(row: LocalFinding, day: string): boolean {

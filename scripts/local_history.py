@@ -26,8 +26,8 @@ CENSUS = "https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_county_500k.
 DIGEST = "aa976c00b181939755d0da757f4c7c2dc0103c3b3b4530fb2a91c2bb62fc777c"
 
 
-def get(url, maximum=6_000_000):
-    with requests.get(url, stream=True, allow_redirects=False, timeout=(7, 30)) as res:
+def get(url, maximum=6_000_000, headers=None):
+    with requests.get(url, headers=headers, stream=True, allow_redirects=False, timeout=(7, 30)) as res:
         if res.status_code != 200:
             raise ValueError(f"HTTP {res.status_code}")
         data = bytearray()

@@ -64,7 +64,7 @@ jobs:
           pip install --only-binary=:all: requests==2.34.2 shapely==2.2.0 pyshp==3.2.0 openpyxl==3.1.5 PyMuPDF==2.2 beautifulsoup4==4.14.3
           python -m unittest discover -s scripts -p 'test_local_*.py'
           mkdir -p out/evidence
-          for feed in history rates events texas; do
+          for feed in history rates events texas ohio cities; do
             (python -u "scripts/local_$feed.py" --output "out/evidence/$feed.json" ||
              echo "::warning::No current $feed release. Retaining prior evidence.") &
           done
