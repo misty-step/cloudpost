@@ -67,6 +67,40 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-az-h5-phoenix",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 26,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "H5 lists 26 MW of facility capacity at 2600 W. Germann Road, its Phoenix location. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "H5 Data Centers | Phoenix data center",
+      "publisher": "H5 Data Centers",
+      "url": "https://h5datacenters.com/phoenix-data-center.html",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-az-ntt-ph1-datacenter",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 36.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 36 MW of critical IT load for PH1 at 10256 Elliot Rd., Mesa, AZ 85212. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Phoenix PH1 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/phoenix-data-centers/phoenix-ph1-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-ca-365-main-street-data-center",
     "metric": "annualElectricityMwh",
     "value": 28572.6,
@@ -545,6 +579,23 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-ca-evocative-santa-clara-sjc11",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 9.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 9 MW of facility capacity for SJC11. The registry locates this facility at 2151 Mission College Blvd. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | SJC11",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/santa-clara-ca-data-center-sjc11/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-ca-hurricane-electric-fremont-2",
     "metric": "annualElectricityMwh",
     "value": 34064.942,
@@ -705,6 +756,23 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-ca-santa-clara-data-center-sjc3",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 3.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 3 MW of facility capacity for SJC3. The registry locates this facility at 3080 Raymond Street. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | SJC3",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/santa-clara-ca-data-center-sjc3/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-ca-serverfarm-lax1",
     "metric": "annualElectricityMwh",
     "value": 56366.9,
@@ -717,6 +785,23 @@
       "url": "https://www.energy.ca.gov/sites/default/files/2026-09/2025_Download_ADA.xlsx",
       "date": "2026-10-05",
       "kind": "regulatory_filing"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-ca-serverfarm-lax1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 17.3,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Serverfarm lists 17.3 MW of IT capacity for LAX1 - Los Angeles Data Center. The registry locates this facility at 444 North Nash Street. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Serverfarm | LAX1 - Los Angeles Data Center",
+      "publisher": "Serverfarm",
+      "url": "https://www.serverfarmllc.com/los-angeles-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
   },
@@ -1140,6 +1225,57 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-il-ntt-chicago-ch1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 36.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 36 MW of critical IT load for CH1 at 255 Pierce Rd, Itasca, IL 60143. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Chicago CH1 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/chicago-data-centers/chicago-ch1-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-il-ntt-chicago-ch2",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 36.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 36 MW of critical IT load for CH2 at 275 Pierce Rd, Itasca, IL 60143. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Chicago CH2 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/chicago-data-centers/chicago-ch2-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-il-ntt-chicago-ch3",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 32.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA plans 32 MW of critical IT load for CH3 at 275 Pierce Rd, Itasca, IL 60143. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Chicago CH3 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/chicago-data-centers/chicago-ch3-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-il-qts-chicago",
     "metric": "annualElectricityMwh",
     "value": 105803.394,
@@ -1168,6 +1304,40 @@
       "date": "2025-02-05",
       "kind": "municipal_or_court_record",
       "url": "https://data.cityofchicago.org/resource/xq83-jr8c.csv?id=157158&data_year=2023"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-il-serverfarm-ch1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 21.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Serverfarm lists 21.5 MW of IT capacity for CH1 – Chicago Data Center. The registry locates this facility at 840 S. Canal Street. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Serverfarm | CH1 – Chicago Data Center",
+      "publisher": "Serverfarm",
+      "url": "https://www.serverfarmllc.com/chicago-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-in-dartpoints-columbus",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.735,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.735 MW of critical IT load for CLU01 at 2425 Technology Blvd, Columbus, IN 47201. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | CLU01 | 2425 Technology Blvd, Columbus, IN 47201",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/indiana-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
   },
@@ -1440,6 +1610,23 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-nj-evocative-secaucus",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 10.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 10 MW of facility capacity for EWR1. The registry locates this facility at 1 Enterprise Ave N. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | EWR1",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/secaucus-nj-data-center-ewr1/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-nv-databank-las-vegas-las1",
     "metric": "ratedMw",
     "scope": "it",
@@ -1676,6 +1863,57 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-pa-expedient-pittsburgh-south",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 1.8,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 1.8 MW of critical IT load for PIT1 at 810 Parish St, Pittsburgh, PA 15220. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | PIT1 | 810 Parish St, Pittsburgh, PA 15220",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/pittsburgh/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-sc-dartpoints-charleston",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.1,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.1 MW of critical IT load for CHS01 at 8480 Palmetto Commerce Pkwy, Ladson, SC 29456. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | CHS01 | 8480 Palmetto Commerce Pkwy, Ladson, SC 29456",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/south-carolina-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-sc-dartpoints-spartanburg",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.8,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.8 MW of critical IT load for SPA01 at 5700 N Blackstock Rd, Spartanburg, SC 29303. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | SPA01 | 5700 N Blackstock Rd, Spartanburg, SC 29303",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/south-carolina-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-tn-flexential-brentwood-data-center",
     "metric": "ratedMw",
     "scope": "it",
@@ -1788,6 +2026,57 @@
       "publisher": "Centersquare",
       "url": "https://www.csquare.com/hubfs/Centersquare%20website/docs/Csquare-DFW-SpecSheet.pdf#page=2",
       "date": "2026-11-13",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-tx-data-foundry",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 60.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Data Foundry lists 60 MW of design power for Houston 2. The registry locates this facility at 660 Greens Pkwy. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Data Foundry | Houston 2",
+      "publisher": "Data Foundry",
+      "url": "https://www.datafoundry.com/data-centers/houston-2/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-tx-data-foundry-texas-1",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 24.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Data Foundry lists 24 MW of design power for Texas 1 (Data Foundry 01). The registry locates this facility at 4100 Smith School Road. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Data Foundry | Texas 1 (Data Foundry 01)",
+      "publisher": "Data Foundry",
+      "url": "https://www.datafoundry.com/data-centers/data-foundry-01/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-tx-data-foundry-texas-2",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 36.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Data Foundry lists 36 MW of design power for Texas 2 (Data Foundry 02). Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Data Foundry | Texas 2 (Data Foundry 02)",
+      "publisher": "Data Foundry",
+      "url": "https://www.datafoundry.com/data-centers/data-foundry-02/",
+      "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
@@ -1989,6 +2278,23 @@
       "title": "Flexential | Dallas - Plano data center",
       "publisher": "Flexential",
       "url": "https://www.flexential.com/data-centers/tx/dallas/plano-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-tx-ntt",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 16.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 16 MW of critical IT load for TX1 at 2008 Lookout Dr., Garland, TX 75044. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Dallas TX1 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/dallas-data-centers/dallas-tx-1-data-center",
       "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
@@ -2608,6 +2914,23 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "im3-va-h5-ashburn",
+    "metric": "ratedMw",
+    "scope": "utility",
+    "value": 42,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "H5 lists 42 MW of power available from Dominion Power at 21800 Beaumeade Cir, its Ashburn location. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "H5 Data Centers | Ashburn data center",
+      "publisher": "H5 Data Centers",
+      "url": "https://h5datacenters.com/ashburn-data-center.html",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "im3-va-iron-mountain-va-1",
     "metric": "annualWaterMgy",
     "value": 1.1980003,
@@ -2620,6 +2943,91 @@
       "date": "2026-10-25",
       "kind": "public_reporting",
       "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-va-ntt-va1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 12.6,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 12.6 MW of critical IT load for VA1 at 44664 Guilford Dr., Ashburn, VA 20147. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Ashburn VA1 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/northern-virginia-data-centers/ashburn-va-1-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-va-ntt-va2",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 14.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 14 MW of critical IT load for VA2 at 44610 Guilford Dr., Ashburn, VA 20147. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Ashburn VA2 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/northern-virginia-data-centers/ashburn-va-2-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-va-ntt-va4",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 32.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 32 MW of critical IT load for VA4 at 21583 Megawatt Dr., Ashburn, VA 20147. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Ashburn VA4 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/northern-virginia-data-centers/ashburn-va-4-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-va-ntt-va5",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 32.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 32 MW of critical IT load for VA5 at 21583 Megawatt Dr., Ashburn, VA 20147. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Ashburn VA5 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/northern-virginia-data-centers/ashburn-va-5-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-va-ntt-va7",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 36.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "NTT DATA lists 36 MW of critical IT load for VA7 at 44371 Gigabit Plaza, Ashburn, VA 20147. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "NTT DATA | Ashburn VA7 Data Center",
+      "publisher": "NTT DATA",
+      "url": "https://www.nttdata.com/en-us/services/global-data-centers/global-locations/americas/northern-virginia-data-centers/ashburn-va7-data-center",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
   },
@@ -2715,6 +3123,23 @@
       "title": "SEA10 | 2001 Sixth Avenue | Digital Realty",
       "publisher": "Digital Realty",
       "url": "https://www.digitalrealty.com/data-centers/americas/seattle/sea10",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "im3-wi-expedient-milwaukee",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 1.6,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 1.6 MW of critical IT load for MKE1 at 4777 W Ironwood, Franklin, WI 53132. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | MKE1 | 4777 W Ironwood, Franklin, WI 53132",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/milwaukee/",
       "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
@@ -2974,6 +3399,74 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-12234-ark-data-centers-boise-id",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 1.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 1 MW of facility capacity for Boise, ID. The registry locates this facility at 2653 S Victory View Way. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Boise, ID",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/idaho/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-12235-ark-data-centers-cleveland-oh",
+    "metric": "ratedMw",
+    "scope": "utility",
+    "value": 2.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 2.5 MW of utility power capacity for Cleveland, OH. The registry locates this facility at 7300 E Pleasant Valley Rd. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Cleveland, OH",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/ohio/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-12237-ark-data-centers-canton-oh",
+    "metric": "ratedMw",
+    "scope": "utility",
+    "value": 1.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 1.5 MW of utility power capacity for Canton, OH. The registry locates this facility at 4726 Hills and Dales Rd NW. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Canton, OH",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/ohio/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-12239-ark-data-centers-pittsburgh-pa",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 1.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 1.5 MW of facility capacity for Pittsburgh, PA. The registry locates this facility at 161 Armstrong Dr. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Pittsburgh, PA",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/pennsylvania/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-12488-digital-realty-chi-9333-grand-ave",
     "metric": "ratedMw",
     "scope": "utility",
@@ -3038,6 +3531,23 @@
       "date": "2017-09-12",
       "kind": "operator_disclosure",
       "url": "https://evoswitch.com/wp-content/uploads/2016/05/17-304-EvoSwitch-factsheet-WDC1_def-internet.pdf"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-13669-dartpoints-baton-rouge-la-btr1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.5 MW of critical IT load for BTR01 at 7127 Florida Blvd, Baton Rouge, LA 70806. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | BTR01 | 7127 Florida Blvd, Baton Rouge, LA 70806",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/louisiana-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
   },
@@ -3127,6 +3637,40 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-15844-dartpoints-baton-rouge-la-btr2",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.4,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.4 MW of critical IT load for BTR02 at 7139 Florida Blvd, Baton Rouge, LA 70806. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | BTR02 | 7139 Florida Blvd, Baton Rouge, LA 70806",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/louisiana-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-15892-dartpoints-shreveport-la-shv1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.215,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.215 MW of critical IT load for SHV01 at 601 Milam St, Shreveport, LA 71101. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | SHV01 | 601 Milam St, Shreveport, LA 71101",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/louisiana-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-16-digital-realty-nyc-111-8th-ave",
     "metric": "ratedMw",
     "scope": "utility",
@@ -3138,6 +3682,23 @@
       "title": "JFK10 | 111 8th Avenue | Digital Realty",
       "publisher": "Digital Realty",
       "url": "https://www.digitalrealty.com/data-centers/americas/new-york/jfk10",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-16043-h5-data-centers-omaha",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 17.3,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "H5 lists 17.3 MW of N+1 critical capacity at 10917 Harry Watanabe Pkwy, its Omaha location. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "H5 Data Centers | Omaha data center",
+      "publisher": "H5 Data Centers",
+      "url": "https://h5datacenters.com/omaha-data-center.html",
       "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
@@ -3540,7 +4101,7 @@
     "value": 0.25,
     "epistemic": "disclosed",
     "asOf": "2026-03-12",
-    "basis": "EdgeConneX lists 0.25 MW of facility power for TAL01 in its Tallahassee technical specifications. The registry locates it at 1531 Commonwealth Business Dr.. Page 2. Date follows the operator PDF revision metadata.",
+    "basis": "EdgeConneX lists 0.25 MW of facility power for TAL01 in its Tallahassee technical specifications. The registry locates it at 1531 Commonwealth Business Dr. Page 2. Date follows the operator PDF revision metadata.",
     "source": {
       "title": "EdgeConneX | Tallahassee data sheet | TAL01",
       "publisher": "EdgeConneX",
@@ -3914,7 +4475,7 @@
     "value": 19.1,
     "epistemic": "disclosed",
     "asOf": "2026-06-11",
-    "basis": "Centersquare lists 19.1 MW of utility capacity for MSP1 at 4450 Dean Lakes Blvd.. Page 2. Date follows the operator PDF revision metadata.",
+    "basis": "Centersquare lists 19.1 MW of utility capacity for MSP1 at 4450 Dean Lakes Blvd. Page 2. Date follows the operator PDF revision metadata.",
     "source": {
       "title": "Centersquare | MSP market specifications | MSP1",
       "publisher": "Centersquare",
@@ -3931,7 +4492,7 @@
     "value": 24.9,
     "epistemic": "disclosed",
     "asOf": "2026-09-30",
-    "basis": "Centersquare lists 24.9 MW of utility capacity for LAX3 at 17836 Gilette Ave.. Page 2. Date follows the operator PDF revision metadata.",
+    "basis": "Centersquare lists 24.9 MW of utility capacity for LAX3 at 17836 Gilette Ave. Page 2. Date follows the operator PDF revision metadata.",
     "source": {
       "title": "Centersquare | LAX market specifications | LAX3",
       "publisher": "Centersquare",
@@ -4174,6 +4735,74 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-3663-dartpoints-cincinnati-oh-cvg1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.18,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.18 MW of critical IT load for CVG01 at 302 W 3rd St UNIT 400, Cincinnati, OH 45202. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | CVG01 | 302 W 3rd St UNIT 400, Cincinnati, OH 45202",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/ohio-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-3668-dartpoints-asheville-nc-avl1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.296,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.296 MW of critical IT load for AVL01 at 100 Technology Dr Ste C, Asheville, NC 28803. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | AVL01 | 100 Technology Dr Ste C, Asheville, NC 28803",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/north-carolina-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-3669-dartpoints-greenville-sc-gsp1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.19,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.19 MW of critical IT load for GSP01 at 78 Global Dr # 100, Greenville, SC 29607. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | GSP01 | 78 Global Dr # 100, Greenville, SC 29607",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/south-carolina-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-3670-dartpoints-columbia-sc-cae1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.11,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.11 MW of critical IT load for CAE01 at 1000 Catawba St ste 180, Columbia, SC 29201. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | CAE01 | 1000 Catawba St ste 180, Columbia, SC 29201",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/south-carolina-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-3725-digital-realty-atl14-atlanta",
     "metric": "ratedMw",
     "scope": "utility",
@@ -4360,6 +4989,40 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-4548-lightedge-kansas-city-subtropolis-kci1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 2.7,
+    "epistemic": "disclosed",
+    "asOf": "2025-03-05",
+    "basis": "Lightedge specifies 2.7 MW of critical IT load for its Kansas City facility at 9050 NE Underground Drive. Page 1. Date follows the operator PDF revision metadata.",
+    "source": {
+      "title": "Lightedge | Kansas City data center",
+      "publisher": "Lightedge",
+      "url": "https://lightedge.com/wp-content/uploads/2026/03/Lightedge-Data-Center-Kansas-City.pdf#page=1",
+      "date": "2025-03-05",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-4549-lightedge-omaha-oma1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 1.6,
+    "epistemic": "disclosed",
+    "asOf": "2025-03-05",
+    "basis": "Lightedge specifies 1.6 MW of critical IT load for its Omaha facility at 1148 American Parkway. Page 1. Date follows the operator PDF revision metadata.",
+    "source": {
+      "title": "Lightedge | Omaha data center",
+      "publisher": "Lightedge",
+      "url": "https://lightedge.com/wp-content/uploads/2026/03/Lightedge-Data-Center-Omaha.pdf#page=1",
+      "date": "2025-03-05",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-4675-digital-realty-sjc-3205-alfred-st",
     "metric": "annualElectricityMwh",
     "value": 20614.827,
@@ -4528,6 +5191,57 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-5435-serverfarm-atl1-atlanta",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 12.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Serverfarm lists 12 MW of IT capacity for ATL1 – Atlanta Data Center. The registry locates this facility at 305 Satellite Blvd. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Serverfarm | ATL1 – Atlanta Data Center",
+      "publisher": "Serverfarm",
+      "url": "https://www.serverfarmllc.com/atlanta-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-582-qts-miami-mia1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 2,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "QTS lists 2 MW of critical power for its Miami data center at 11234 NW 20th Street. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "QTS Data Centers | Miami",
+      "publisher": "QTS Data Centers",
+      "url": "https://q.com/data-centers/miami/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-5890-evocative-atl1",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 15.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 15 MW of facility capacity for ATL1. The registry locates this facility at 250 Williams Street. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | ATL1",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/atlanta-ga-data-center-atl1/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-6085-365-data-centers-bridgewater-bw1",
     "metric": "ratedMw",
     "scope": "site",
@@ -4557,6 +5271,23 @@
       "publisher": "Centersquare",
       "url": "https://www.csquare.com/hubfs/Centersquare%20website/docs/Csquare-PHX-SpecSheet.pdf#page=3",
       "date": "2026-06-16",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-6317-ark-data-centers-duluth-mn",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 1.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 1 MW of facility capacity for Duluth, MN. The registry locates this facility at 3401 Technology Drive. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Duluth, MN",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/minnesota/",
+      "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
     "reviewed": "2026-12-14"
@@ -4746,6 +5477,23 @@
     "reviewed": "2026-12-14"
   },
   {
+    "id": "peeringdb-7109-evocative-dal6",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 12.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 12 MW of facility capacity for DAL6. The registry locates this facility at 1221 Coit Rd. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | DAL6",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/dallas-tx-data-center-dal6/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
     "id": "peeringdb-7271-tierpoint-omaha-bellevue",
     "metric": "ratedMw",
     "scope": "utility",
@@ -4807,6 +5555,176 @@
       "title": "Cologix MIN1 | 511 11th Avenue South, Minneapolis, Minnesota",
       "publisher": "Cologix",
       "url": "https://cologix.com/data-centers/minneapolis/min1/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8336-ark-data-centers-tucson-az",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 2.072,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 2.072 MW of facility capacity for Tucson, AZ. The registry locates this facility at 1215 E Pennsylvania St. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Tucson, AZ",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/arizona/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8337-ark-data-centers-akron-oh",
+    "metric": "ratedMw",
+    "scope": "utility",
+    "value": 5.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 5 MW of utility power capacity for Akron, OH. The registry locates this facility at 191 E. Miller Ave. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Akron, OH",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/ohio/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8338-ark-data-centers-cedar-rapids-ia",
+    "metric": "ratedMw",
+    "scope": "site",
+    "value": 0.81,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Ark Data Centers lists 0.81 MW of facility capacity for Cedar Rapids, IA. The registry locates this facility at 5055 Rec Dr. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Ark Data Centers | Cedar Rapids, IA",
+      "publisher": "Ark Data Centers",
+      "url": "https://www.arkdna.com/data-centers/iowa/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8458-expedient-indianapolis",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 4.4,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 4.4 MW of critical IT load for IND1 at 701 Congressional Blvd., Carmel, IN 46032. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | IND1 | 701 Congressional Blvd., Carmel, IN 46032",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/indianapolis/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8464-expedient-cleveland-151-neo",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 2.7,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 2.7 MW of critical IT load for CLE1 at 15166 Neo Pkwy, Cleveland, OH 44128. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | CLE1 | 15166 Neo Pkwy, Cleveland, OH 44128",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/cleveland/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8468-expedient-baltimore-owings-mills",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.8,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 0.8 MW of critical IT load for BWI1 at 11155 Red Run Blvd., Suite 200, Owings Mills, MD 21117. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | BWI1 | 11155 Red Run Blvd., Suite 200, Owings Mills, MD 21117",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/baltimore/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8470-expedient-cleveland-152-neo",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 2.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 2 MW of critical IT load for CLE2 at 15248 NEO Parkway, Cleveland, OH 44128. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | CLE2 | 15248 NEO Parkway, Cleveland, OH 44128",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/cleveland/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8471-expedient-columbus-dublin",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 4.8,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 4.8 MW of critical IT load for CMH2 at 5700 Innovation Drive, Dublin, OH 43016. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | CMH2 | 5700 Innovation Drive, Dublin, OH 43016",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/columbus/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8472-expedient-columbus-upper-arlington",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 1.6,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 1.6 MW of critical IT load for CMH1 at 5000 Arlington Centre Blvd Building One, Arlington Centre Blvd, Upper Arlington, OH 43220. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | CMH1 | 5000 Arlington Centre Blvd Building One, Arlington Centre Blvd, Upper Arlington, OH 43220",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/columbus/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-8473-expedient-memphis",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 1.5,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Expedient lists 1.5 MW of critical IT load for MEM1 at 3180 Players Lane, Memphis, TN 38125. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Expedient | MEM1 | 3180 Players Lane, Memphis, TN 38125",
+      "publisher": "Expedient",
+      "url": "https://expedient.com/data-centers/memphis/",
       "date": "2026-12-14",
       "kind": "operator_disclosure"
     },
@@ -4875,6 +5793,40 @@
       "title": "DFW12 | 2440 Marsh Lane | Digital Realty",
       "publisher": "Digital Realty",
       "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw12",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-9390-dartpoints-dublin-oh-cmh1",
+    "metric": "ratedMw",
+    "scope": "it",
+    "value": 0.345,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "DartPoints lists 0.345 MW of critical IT load for CMH01 at 565 Metro Pl S Ste 300, Dublin, OH 43017. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "DartPoints | CMH01 | 565 Metro Pl S Ste 300, Dublin, OH 43017",
+      "publisher": "DartPoints",
+      "url": "https://dartpoints.com/data-centers/ohio-data-center/",
+      "date": "2026-12-14",
+      "kind": "operator_disclosure"
+    },
+    "reviewed": "2026-12-14"
+  },
+  {
+    "id": "peeringdb-9460-evocative-bos1",
+    "metric": "ratedMw",
+    "scope": "utility",
+    "value": 6.0,
+    "epistemic": "disclosed",
+    "asOf": "2026-12-14",
+    "basis": "Evocative lists 6 MW of total utility power for BOS1. The registry locates this facility at 50 Inner Belt Road. Date reflects retrieval of the undated specification.",
+    "source": {
+      "title": "Evocative | BOS1",
+      "publisher": "Evocative",
+      "url": "https://evocative.com/data-centers/boston-ma-data-center-bos1/",
       "date": "2026-12-14",
       "kind": "operator_disclosure"
     },

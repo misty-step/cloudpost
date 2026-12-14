@@ -289,11 +289,10 @@ for (const row of evidence as SiteEvidence[]) {
   hydratedRecordCache.set(row.id, site);
 }
 
+const reviewedSites = new Map([...hydratedRecordCache].map(([id, site]) => [id, recordToIndexItem(site)]));
+
 export function withSiteEvidence(items: FacilityIndexItem[]) {
-  return items.map(item => {
-    const record = hydratedRecordCache.get(item.id);
-    return record && record.sources.some(s => s.id.startsWith("evidence-")) ? recordToIndexItem(record) : item;
-  });
+  return items.map(item => reviewedSites.get(item.id) ?? item);
 }
 
 export const ALL_INDEX_ITEMS = withSiteEvidence(BASE_INDEX_ITEMS);

@@ -26,9 +26,11 @@ export function ComparisonModal({ facilities, onSelect, onRemove }: Props) {
       {isProposalFacilityItem(f) && <small className="cp-warning">Proposed</small>}
     </span>],
     ["Capacity rating", f => f.ratingScope ? <>{amount(f.ratedMw ?? null, "MW", f.ratingEpistemic)}<small>{RATING_LABEL[f.ratingScope]}</small></> : "Undisclosed"],
-    ["Annual electricity", f => amount(f.annualElectricityMwh ?? null, "MWh", f.electricityEpistemic ?? "undisclosed")],
+    ["Annual electricity", f => <>{amount(f.annualElectricityMwh ?? null, "MWh", f.electricityEpistemic ?? "undisclosed")}
+      {f.electricityAsOf && <small>Year ending {asOf(f.electricityAsOf)}</small>}</>],
     ["Daily water", f => amount(f.peakOrAvgWaterMgd, "M gal/day", f.waterEpistemic)],
-    ["Annual water", (_, d) => d ? metricAmount(d.facility.waterAndCooling.annualWaterMgy) : missing],
+    ["Annual water", (f, d) => d ? <>{metricAmount(d.facility.waterAndCooling.annualWaterMgy)}
+      {f.annualWaterAsOf && <small>As of {asOf(f.annualWaterAsOf)}</small>}</> : missing],
     ["Cooling", f => COOLING_LABELS[f.coolingArchitecture]],
     ["Water stress", f => f.catalogTier === "registry" ? "Unknown" : WATERSHED_STRESS_LABELS[f.watershedStress]],
     ["Operator", operator],

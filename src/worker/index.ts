@@ -34,6 +34,7 @@ import { fetchLiveGridFeed, getGridSnapshotForIso } from "./grid.ts";
 import { filterFacilityIndex, isTruthyParam, parseActivityWindow } from "../shared/query.ts";
 export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
+import { importResearch, liveResearch } from "./research.ts";
 import { fetchRegulatoryFeed } from "./regulatory.ts";
 import {
   fetchFacilityTelemetry,
@@ -90,6 +91,9 @@ function toFacilitiesCsv(
     "lifecycleStatus",
     "lon",
     "lat",
+    "ratingAsOf",
+    "electricityAsOf",
+    "annualWaterAsOf",
     "ratedMw",
     "ratingScope",
     "ratingEpistemic",
@@ -137,6 +141,9 @@ function toFacilitiesCsv(
       item.lifecycleStatus,
       item.coordinates[0],
       item.coordinates[1],
+      item.ratingAsOf,
+      item.electricityAsOf,
+      item.annualWaterAsOf,
       item.ratedMw,
       item.ratingScope,
       item.ratingEpistemic,
@@ -201,6 +208,9 @@ function toFacilitiesGeoJson(
           state: item.state,
           isoRegion: item.isoRegion,
           lifecycleStatus: item.lifecycleStatus,
+          ratingAsOf: item.ratingAsOf,
+          electricityAsOf: item.electricityAsOf,
+          annualWaterAsOf: item.annualWaterAsOf,
           ratedMw: item.ratedMw,
           ratingScope: item.ratingScope,
           ratingEpistemic: item.ratingEpistemic,
@@ -330,6 +340,19 @@ export async function handleRequest(
   }
 
   const ctx = resolveDatasetContext(runtimeOpts);
+  const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path.startsWith("/api/facilities"))
+    ? await liveResearch(env.DB) : undefined;
+  if (path === "/api/research") {
+    if (!research) return jsonResponse({ error: "no_receipt" }, 503);
+    const { day, counts } = research.report;
+    const stale = Date.now() - Date.parse(day) > 48 * 3600000;
+    const partial = counts.benchmarkFailures || counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3;
+    return jsonResponse({ ...research.report, status: stale ? "stale" : partial ? "partial" : "current" });
+  }
+  if (research?.records.size) {
+    ctx.indexItems = ctx.indexItems.map(site => research.index.get(site.id) ?? site);
+    ctx.resolveRecord = id => research.records.get(id) ?? getFacilityRecordById(id);
+  }
   const refresh = isTruthyParam(url.searchParams.get("refresh"));
   const fetchOpts: TelemetryFetchOptions = {
     refresh,
@@ -632,5 +655,6 @@ export default {
     ctx: ExecutionContext,
   ): Promise<void> {
     ctx.waitUntil(runScheduledIngest(env));
+    if (env.DB) ctx.waitUntil(importResearch(env.DB));
   },
 };

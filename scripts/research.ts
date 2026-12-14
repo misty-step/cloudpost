@@ -7,7 +7,7 @@ import {
 import dossiersJson from "../src/data/flagship-dossiers.json" with { type: "json" };
 import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
 import { STATE_NAMES } from "../src/shared/query.ts";
-import { computeFleetSummary } from "../src/shared/fleet.ts";
+import { computeFleetSummary, hasPowerFigure, hasWaterFigure } from "../src/shared/fleet.ts";
 import type { FacilityIndexItem, FacilityRecord } from "../src/shared/types.ts";
 import { isCalendarDate, validateFacilities, validateFacilityIndex } from "../src/shared/validate.ts";
 
@@ -99,5 +99,17 @@ export function worklist(date: string) {
     reviewed: site.lastVerified,
     sources: getFacilityRecordById(site.id)!.sources.map(source => source.url),
   }));
-  return { date, discover, sites };
+  // Sites with one quantity get a separate search for the missing one every two weeks.
+  const gaps = indexGaps(ALL_INDEX_ITEMS, day).map(site => {
+    const need = hasWaterFigure(site) ? "annual electricity MWh or site power capacity MW" :
+      "water utility bills, annual water use in gallons, water permit or withdrawal";
+    const address = getFacilityRecordById(site.id)!.parcel.parcelNote;
+    return { id: site.id + "-gap", query: `${site.name} ${address} data center ${need}` };
+  });
+  return { date, discover, sites, gaps };
+}
+
+export function indexGaps(index: FacilityIndexItem[], day: number) {
+  return index.filter(site => hasPowerFigure(site) !== hasWaterFigure(site) &&
+    createHash("sha256").update("gap/" + site.id).digest().readUInt32BE() % 14 === day % 14);
 }

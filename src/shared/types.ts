@@ -208,6 +208,9 @@ export interface FacilityIndexItem {
   utilityProvider: string;
   interconnectionStatus: FacilityRecord["power"]["interconnectionStatus"];
   ratedMw?: number;
+  ratingAsOf?: string;
+  annualWaterAsOf?: string;
+  electricityAsOf?: string;
   ratingScope?: RatingScope;
   ratingEpistemic?: EpistemicStatus;
   annualElectricityMwh?: number;

@@ -491,24 +491,24 @@
     },
     "power": {
       "operationalMw": {
-        "value": 120,
+        "value": null,
         "unit": "MW",
-        "epistemic": "estimated",
-        "asOf": "2026-06-01",
-        "basis": "Estimated energized critical capacity across operational Haymarket IAD55 corridor buildings",
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "Amazon reports its Virginia investment across multiple locations. It gives no operating load for the Haymarket buildings.",
         "sourceId": "src-aws-va"
       },
       "totalPlannedMw": {
-        "value": 240,
+        "value": null,
         "unit": "MW",
-        "epistemic": "estimated",
-        "asOf": "2026-06-01",
-        "basis": "Estimated combined capacity including Warrenton Blackwell Rd 230 kV substation expansion",
+        "epistemic": "undisclosed",
+        "asOf": "2026-12-14",
+        "basis": "The preliminary line routes describe transmission service for Blackwell Road. Neither the routes nor the line voltage establish a combined capacity for Haymarket and Warrenton.",
         "sourceId": "src-dominion-bw"
       },
       "utilityProvider": "Dominion Energy Virginia / NOVEC",
       "interconnectionStatus": "ferc_or_puc_contested",
-      "substationVoltage": "230 kV Dominion Energy transmission & on-site substation",
+      "substationVoltage": "230 kV service proposed for Blackwell Road",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Emergency diesel generation subject to VA DEQ minor NSR limits; Warrenton neighbors challenged generator noise and exhaust.",
       "cleanPowerAndTariffSummary": "Amazon matches Virginia operations with 100% renewable PPAs, while Dominion Energy's proposed 230 kV transmission feeder to Blackwell Rd faces routing scrutiny."
@@ -559,12 +559,12 @@
           "url": "https://www.warrentonva.gov/500/Frequently-Asked-Questions-FAQs"
         },
         {
-          "title": "Blackwell Road 230 kV Electric Transmission Project",
+          "title": "Blackwell Road transmission routing study",
           "agency": "Dominion Energy / VA SCC",
-          "docketOrPermitId": "DOM-BLACKWELL-230KV",
-          "date": "2025-05-01",
-          "status": "Route Evaluation",
-          "url": "https://www.dominionenergy.com/blackwellroad"
+          "docketOrPermitId": "Blackwell Road routing study",
+          "date": "2022-06-01",
+          "status": "Preliminary routes published in June 2022",
+          "url": "https://engage.erm.com/sites/warrentonblackwell/downloads/June-2022-Parcel-Maps.pdf"
         }
       ]
     },
@@ -613,11 +613,11 @@
       },
       {
         "id": "src-dominion-bw",
-        "title": "Dominion Energy Blackwell Road Transmission Project",
+        "title": "Blackwell Road preliminary parcel routes, June 2022",
         "publisher": "Dominion Energy",
-        "date": "2025-05-01",
+        "date": "2022-06-01",
         "kind": "utility_iso_record",
-        "url": "https://www.dominionenergy.com/blackwellroad"
+        "url": "https://engage.erm.com/sites/warrentonblackwell/downloads/June-2022-Parcel-Maps.pdf"
       },
       {
         "id": "src-pec-warrenton",
@@ -644,9 +644,9 @@
         "url": "https://echo.epa.gov/detailed-facility-report?fid=110056292168"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -9576,22 +9576,23 @@
       "cleanPowerAndTariffSummary": "Grandfathered municipal tax incentive history challenged by Pioneer Valley climate groups over municipal electric grid capacity."
     },
     "waterAndCooling": {
-      "coolingArchitecture": "undisclosed",
+      "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.01,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-10-13",
-        "basis": "Site-level cooling water draw not finalized in current extension filings",
-        "sourceId": "src-wamc-westfield"
+        "epistemic": "disclosed",
+        "asOf": "2026-06-11",
+        "basis": "Servistar projects 5,000 to 10,000 gallons of potable water per day for uses outside cooling. The figure shown is the upper end. The developer expects minimal additional water for cooling system maintenance.",
+        "sourceId": "src-water-westfield-servistar-campus",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-10-13",
-        "basis": "Annual water allocation unpublished",
-        "sourceId": "src-wamc-westfield"
+        "asOf": "2026-06-11",
+        "basis": "The developer gives a daily range for uses outside cooling. The document does not state an annual total.",
+        "sourceId": "src-water-westfield-servistar-campus"
       },
       "pue": {
         "value": null,
@@ -9642,10 +9643,18 @@
         "date": "2026-08-01",
         "kind": "public_reporting",
         "url": "https://www.drawdown.dev/facilities/servistar-westfield"
+      },
+      {
+        "id": "src-water-westfield-servistar-campus",
+        "title": "Servistar Data Center Campus water and energy fact sheet, page 1",
+        "publisher": "Servistar Realties via City of Westfield",
+        "url": "https://www.cityofwestfield.org/DocumentCenter/View/17988/Servistar-Data-Center-Campus-Water-Energy-Fact-Sheet#page=1",
+        "date": "2026-06-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-10-13",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -12398,22 +12407,23 @@
       "cleanPowerAndTariffSummary": "Alabama law effective October 2026 requires Alabama PSC review of electric contracts >=150 MW to safeguard residential ratepayers."
     },
     "waterAndCooling": {
-      "coolingArchitecture": "undisclosed",
+      "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.13,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Cooling water withdrawals from Bessemer/Birmingham municipal utilities remain undisclosed",
-        "sourceId": "src-bessemer-wbhm"
+        "epistemic": "reported",
+        "asOf": "2026-09-23",
+        "basis": "The Birmingham Free Press reports that the revised QTS plan lists up to 130,000 gallons of municipal water per day. Earlier plans called for up to two million. Neither figure measures consumption.",
+        "sourceId": "src-water-qts-bessemer-project-marvel",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Annual water draw undisclosed",
-        "sourceId": "src-bessemer-wbhm"
+        "asOf": "2026-12-10",
+        "basis": "QTS says the cooling system will recirculate water. Its announcement gives no annual figure for the whole campus.",
+        "sourceId": "src-qts-bessemer-water-2026"
       },
       "pue": {
         "value": null,
@@ -12486,10 +12496,26 @@
         "date": "2026-04-01",
         "kind": "municipal_or_court_record",
         "url": "https://www.selc.org/press-release/bessemer-city-council-greenlights-controversial-data-center-rezoning/"
+      },
+      {
+        "id": "src-water-qts-bessemer-project-marvel",
+        "title": "Bessemer mayoral runoff and the Project Marvel development",
+        "publisher": "Birmingham Free Press",
+        "url": "https://birminghamfreepress.com/2026/09/23/bessemer-mayor-kenneth-gulley-loses-runoff-as-14-5-billion-data-center-becomes-defining-issue/",
+        "date": "2026-09-23",
+        "kind": "public_reporting"
+      },
+      {
+        "id": "src-qts-bessemer-water-2026",
+        "title": "Building Bessemer’s next chapter",
+        "publisher": "QTS Data Centers",
+        "date": "2026-12-10",
+        "kind": "operator_disclosure",
+        "url": "https://q.com/resources/building-bessemers-next-chapter-the-facts-about-qtss-investment/"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-11-16",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -12928,12 +12954,13 @@
         "projection": true
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 7.99,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2025-11-18",
-        "basis": "The project documents describe expected daily use. Actual annual water use remains unknown.",
-        "sourceId": "src-water-vantage-port-washington-lighthouse"
+        "epistemic": "filed",
+        "asOf": "2026-02-13",
+        "basis": "Wisconsin’s groundwater council lists about 666,000 gallons a month for Vantage’s Port Washington campus. This annual projection multiplies that estimate by 12. Actual use remains unknown.",
+        "sourceId": "src-wi-groundwater-2026",
+        "projection": true
       },
       "pue": {
         "value": null,
@@ -13022,6 +13049,14 @@
         "url": "https://portdatacenter.com/wp-content/uploads/2026/01/Fact-sheet-11.18.25-v3-for-posting.pdf#page=2",
         "date": "2025-11-18",
         "kind": "municipal_or_court_record"
+      },
+      {
+        "id": "src-wi-groundwater-2026",
+        "title": "Groundwater Coordinating Council meeting minutes, page 2",
+        "publisher": "Wisconsin Department of Natural Resources",
+        "date": "2026-02-13",
+        "kind": "regulatory_filing",
+        "url": "https://dnr.wisconsin.gov/sites/default/files/topic/Groundwater/GCCMinutes/Minutes202602.pdf#page=2"
       }
     ],
     "lastVerified": "2026-12-14",
@@ -13109,20 +13144,22 @@
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.3,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2025-11-12",
-        "basis": "Meta commits to water-restoration investments in Dodge County but has not published daily MGD caps",
-        "sourceId": "src-beaver-meta"
+        "epistemic": "permitted",
+        "asOf": "2025-12-15",
+        "basis": "The city’s utilities director said that its agreement allocates 300,000 gallons per day to the data center. The allocation is a ceiling. Expected use is much lower.",
+        "sourceId": "src-water-meta-beaver-dam-wisconsin",
+        "projection": true
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 2.88,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2025-11-12",
-        "basis": "Annual water draw unpublished prior to operations",
-        "sourceId": "src-beaver-meta"
+        "epistemic": "filed",
+        "asOf": "2026-02-13",
+        "basis": "Wisconsin’s groundwater council lists about 240,000 gallons a month for Meta’s Beaver Dam campus. This annual projection multiplies that estimate by 12. Actual use remains unknown.",
+        "sourceId": "src-wi-groundwater-2026",
+        "projection": true
       },
       "pue": {
         "value": null,
@@ -13173,9 +13210,9 @@
           "sourceId": "src-beaver-miso"
         },
         {
-          "claim": "Site-level MGD water ceilings and PUE metrics remain undisclosed prior to commissioning",
-          "evidence": "Meta's announcement omits binding quantitative daily water draw limits for Beaver Dam.",
-          "sourceId": "src-beaver-meta"
+          "claim": "The water allocation leaves actual use uncertain.",
+          "evidence": "The utilities director described a 300,000-gallon daily allocation. The city will need operating records to show how much water Meta draws.",
+          "sourceId": "src-water-meta-beaver-dam-wisconsin"
         }
       ]
     },
@@ -13203,10 +13240,26 @@
         "date": "2026-10-01",
         "kind": "public_reporting",
         "url": "https://www.utilitydive.com/news/miso-large-load-lars-ferc-google-oms/849887/"
+      },
+      {
+        "id": "src-water-meta-beaver-dam-wisconsin",
+        "title": "Operations Committee meeting minutes, water supply plan, page 25",
+        "publisher": "City of Beaver Dam",
+        "url": "https://ci.beaverdam.wi.gov/DocumentCenter/View/2543/05651009-Beaver-Dam-Water-Supply-Service-Area-Plan_w-Public-Comment#page=25",
+        "date": "2025-12-15",
+        "kind": "municipal_or_court_record"
+      },
+      {
+        "id": "src-wi-groundwater-2026",
+        "title": "Groundwater Coordinating Council meeting minutes, page 2",
+        "publisher": "Wisconsin Department of Natural Resources",
+        "date": "2026-02-13",
+        "kind": "regulatory_filing",
+        "url": "https://dnr.wisconsin.gov/sites/default/files/topic/Groundwater/GCCMinutes/Minutes202602.pdf#page=2"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-04-01",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -13290,20 +13343,21 @@
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.02,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-01-20",
-        "basis": "Site-level water withdrawal volumes undisclosed in MPSC tariff filings",
-        "sourceId": "src-saline-pd"
+        "epistemic": "filed",
+        "asOf": "2026-01-28",
+        "basis": "Saline Township cites the developers’ estimate of 20,000 gallons a day for the facility. Water demand was still under review when the township issued its FAQ.",
+        "sourceId": "src-water-related-saline-township-barn",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-01-20",
-        "basis": "Annual water draw undisclosed",
-        "sourceId": "src-saline-pd"
+        "asOf": "2026-01-28",
+        "basis": "The township describes estimated daily use. Actual annual demand remains unknown.",
+        "sourceId": "src-water-related-saline-township-barn"
       },
       "pue": {
         "value": null,
@@ -13354,9 +13408,9 @@
           "sourceId": "src-saline-pd"
         },
         {
-          "claim": "Washtenaw County neighbors challenged fast-track farmland conversion and undisclosed water draw",
-          "evidence": "Township hearings and neighboring Delhi Township moratorium highlight growing Michigan grassroots opposition.",
-          "sourceId": "src-saline-dte"
+          "claim": "Water demand could change as the design is completed.",
+          "evidence": "Saline Township says it will review the developer’s estimate as the equipment list and construction plans take shape.",
+          "sourceId": "src-water-related-saline-township-barn"
         }
       ]
     },
@@ -13376,10 +13430,18 @@
         "date": "2026-03-01",
         "kind": "utility_iso_record",
         "url": "https://www.dteenergy.com/"
+      },
+      {
+        "id": "src-water-related-saline-township-barn",
+        "title": "Saline Township Data Center FAQ, page 6",
+        "publisher": "Saline Township",
+        "url": "https://salinetownship.org/wp-content/uploads/2026/09/01-28-2026_2-54-02_Saline-Township-Data-Center-FAQ-01.28.2026.pdf#page=6",
+        "date": "2026-01-28",
+        "kind": "municipal_or_court_record"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-01-20",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -16299,16 +16361,16 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2021-12-23",
-        "basis": "The draft review estimates annual demand. It gives no daily peak in section 3.6.2.",
+        "asOf": "2022-07-01",
+        "basis": "The committee estimated annual demand. It did not give a daily peak for the cooling system.",
         "sourceId": "src-water-microsoft-san-jose-alviso"
       },
       "annualWaterMgy": {
         "value": 137.8,
         "unit": "MGY",
         "epistemic": "filed",
-        "asOf": "2021-12-23",
-        "basis": "California’s draft review for 1657 Alviso-Milpitas Road projects about 423 acre-feet per year, equivalent to 137.8 million gallons. Almost all of it would be recycled water.",
+        "asOf": "2022-07-01",
+        "basis": "The committee projects about 423 acre-feet a year at 1657 Alviso-Milpitas Road, about 137.8 million gallons. Its detailed analysis also allows up to one acre-foot of potable water alongside 423 acre-feet of recycled water.",
         "sourceId": "src-water-microsoft-san-jose-alviso",
         "projection": true
       },
@@ -16386,11 +16448,11 @@
       },
       {
         "id": "src-water-microsoft-san-jose-alviso",
-        "title": "San Jose Data Center draft environmental impact report, section 3.6.2",
+        "title": "San Jose Data Center committee proposed decision, pages 84 and 397",
         "publisher": "California Energy Commission",
-        "date": "2021-12-23",
+        "date": "2022-07-01",
         "kind": "regulatory_filing",
-        "url": "https://efiling.energy.ca.gov/GetDocument.aspx?DocumentContentId=74907&tn=241076#page=50"
+        "url": "https://efiling.energy.ca.gov/GetDocument.aspx?DocumentContentId=77756&tn=243824-1#page=84"
       }
     ],
     "lastVerified": "2026-12-14",

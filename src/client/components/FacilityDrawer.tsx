@@ -15,7 +15,7 @@ function Citation({ record, id }: { record: FacilityRecord; id: string }) {
 
 function Metric({ label, value, record }: { label: string; value: MetricValue; record: FacilityRecord }) {
   return <details className="cp-metric">
-    <summary>{label}{metricAmount(value)}</summary>
+    <summary>{label}{value.value !== null && (value.unit === "MWh" || value.unit === "MGY") && !value.projection ? " · " + value.asOf.slice(0,4) : ""}{metricAmount(value)}</summary>
     <p>{value.basis}</p>
     <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}</small>
   </details>;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
 import { STATE_NAMES } from "@shared/query";
@@ -7,7 +7,8 @@ import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIF
 import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
 import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, RATING_LABEL, LIFECYCLE_LABELS } from "../lib/format";
 import type { FilterState, SortKey } from "../lib/types";
-import { siteStage } from "./Evidence";
+import { getResearch } from "../lib/api";
+import { siteStage, Source, useReading } from "./Evidence";
 
 interface DirectoryProps {
   sites: FacilityIndexItem[];
@@ -95,7 +96,7 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
       {formatMw(site.ratedMw)}<small>{RATING_LABEL[site.ratingScope]}</small>
     </span>;
     if (site.annualElectricityMwh != null) return <span className="figure">
-      {site.annualElectricityMwh.toLocaleString("en-US")} MWh<small>Annual electricity</small>
+      {site.annualElectricityMwh.toLocaleString("en-US")} MWh<small>Electricity · {site.electricityAsOf?.slice(0, 4)}</small>
     </span>;
   }
   const evidence = operational ? site.operationalMwEpistemic : site.totalPlannedMwEpistemic;
@@ -108,6 +109,7 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
 }
 
 export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: string }) {
+  const report = useReading(useCallback((_: boolean, signal: AbortSignal) => getResearch(signal), [])).data;
   const totals = computeFleetSummary(sites, date);
   const capacity = sites.map(classifyFacilityMwSplit);
   const figures = [
@@ -116,9 +118,8 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
     ["Reported or proposed", totals.reportedOrProposedMwTotal, "reportedOrProposedMw"],
   ] as const;
   return <section className="coverage-detail">
-    <p>These totals cover your {sites.length.toLocaleString("en-US")} results. The atlas includes registry listings and individual buildings. Some share a campus.</p>
-    <p>{totals.powerFacilityCount} have electricity figures, {totals.disclosedWaterFacilityCount} have water figures and {totals.bothFacilityCount} have both.</p>
-    <p>Power coverage includes {sites.filter(s => s.ratedMw != null).length} capacity ratings and {sites.filter(s => s.annualElectricityMwh != null).length} annual electricity figures. These are excluded from the totals below.</p>
+    <p>Of {sites.length.toLocaleString("en-US")} sites, {totals.powerFacilityCount} have electricity figures, {totals.disclosedWaterFacilityCount} have water figures and {totals.bothFacilityCount} have both.</p>
+    <p>These totals exclude {sites.filter(s => s.ratedMw != null).length} capacity ratings and {sites.filter(s => s.annualElectricityMwh != null).length} annual electricity figures.</p>
     {figures.map(([label, total, field]) => {
       const count = capacity.filter(row => row[field] !== null).length;
       return <div key={label}>
@@ -128,7 +129,12 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
     })}
     <p>Full build-out can include operating capacity. Both figures include estimates. Reported figures and proposals are separate. Adding these numbers would double-count some projects.</p>
     <p>A water permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
-    <small>National inventory · {formatDate(date)}<br/>Individual records show their own review dates.</small>
+    <small>National inventory · {formatDate(date)}<br/>Some buildings share a campus. Check each figure for the reporting period.</small>
+    {report && <small><Source url={report.run}>Nightly research · {formatDate(report.day)}</Source>
+      {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Incomplete" : ""}
+      <br/>{report.counts.searched} searches · {report.counts.matched} operator ratings checked
+      {!!report.counts.benchmarks && <> · {report.counts.benchmarks} annual figures checked</>}
+    </small>}
   </section>;
 }
 

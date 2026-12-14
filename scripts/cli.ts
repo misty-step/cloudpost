@@ -17,7 +17,7 @@ function printHelp(): void {
 
 Usage:
   bun run cli summary [--json]
-  bun run cli list [--tier flagship,registry] [--verified-only] [--iso PJM] [--status contested] [--state VA] [--window 30d] [--cooling closed_loop_liquid] [--contested] [--undisclosed-water] [--min-mw 100] [--q term] [--limit 20] [--json]
+  bun run cli list [--tier flagship,registry] [--verified-only] [--iso PJM] [--status contested] [--state VA] [--window 30d] [--cooling closed_loop_liquid] [--contested] [--has-power] [--has-water] [--undisclosed-water] [--min-mw 100] [--q term] [--limit 20] [--json]
   bun run cli get <facility-id> [--json]
   bun run cli live <facility-id> [--json]
   bun run cli grid [--iso PJM] [--json]
@@ -112,6 +112,8 @@ async function main(): Promise<void> {
     if (typeof flags.window === "string") params.set("window", flags.window);
     if (typeof flags.cooling === "string") params.set("cooling", flags.cooling);
     if (flags.contested) params.set("contested", "1");
+    if (flags["has-power"]) params.set("hasPower", "1");
+    if (flags["has-water"]) params.set("hasWater", "1");
     if (flags["undisclosed-water"]) params.set("undisclosedWater", "1");
     if (typeof flags["min-mw"] === "string") params.set("minMw", flags["min-mw"]);
     if (typeof flags.q === "string") params.set("q", flags.q);

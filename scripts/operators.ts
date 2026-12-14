@@ -40,14 +40,16 @@ export async function checkOperators() {
   const rows = (facts as SiteEvidence[]).filter(f => f.metric === "ratedMw" &&
     ((f.source.publisher === "DataBank" && f.scope === "it" && f.source.url.startsWith("https://www.databank.com/data-centers/")) ||
      (f.source.publisher === "Digital Realty" && f.scope === "utility")));
-  const directory = await page("https://www.digitalrealty.com/data-centers").then(digitalRealty).catch(() => new Map<string, number>());
+  const directory = await page("https://www.digitalrealty.com/data-centers").then(digitalRealty)
+    .catch((e: unknown) => e instanceof Error ? e : new Error("Directory unavailable"));
   const results = [];
   for (let i = 0; i < rows.length; i += 3) {
     results.push(...await Promise.all(rows.slice(i, i + 3).map(async ({ id, source, scope, value: baseline }) => {
       const [code, address] = source.title.split(" | ");
       const { url } = source;
       try {
-        const value = scope === "utility" ? directory.get(code + "|" + url) : dataBank(await page(url), code, address);
+        if (scope === "utility" && directory instanceof Error) throw directory;
+        const value = scope === "utility" && directory instanceof Map ? directory.get(code + "|" + url) : dataBank(await page(url), code, address);
         if (!value || !Number.isFinite(value)) throw new Error("No unambiguous building match");
         return { id, url, scope, baseline, value };
       } catch (e) {

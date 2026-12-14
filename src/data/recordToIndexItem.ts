@@ -50,10 +50,12 @@ export function recordToIndexItem(
     utilityProvider: f.power.utilityProvider,
     interconnectionStatus: f.power.interconnectionStatus,
     ...(f.power.ratedMw?.value != null && {
-      ratedMw: f.power.ratedMw.value, ratingScope: f.power.ratedMw.scope, ratingEpistemic: f.power.ratedMw.epistemic,
+      ratedMw: f.power.ratedMw.value, ratingAsOf: f.power.ratedMw.asOf, ratingScope: f.power.ratedMw.scope, ratingEpistemic: f.power.ratedMw.epistemic,
     }),
     ...(f.power.annualElectricityMwh?.value != null && {
-      annualElectricityMwh: f.power.annualElectricityMwh.value, electricityEpistemic: f.power.annualElectricityMwh.epistemic,
+      annualElectricityMwh: f.power.annualElectricityMwh.value,
+      electricityAsOf: f.power.annualElectricityMwh.asOf,
+      electricityEpistemic: f.power.annualElectricityMwh.epistemic,
     }),
     operationalMw: f.power.operationalMw.value,
     operationalMwEpistemic: f.power.operationalMw.epistemic,
@@ -64,6 +66,7 @@ export function recordToIndexItem(
       waterEpistemic === "undisclosed" ? null : peakWater.value,
     annualWaterMgy:
       waterEpistemic === "undisclosed" ? null : annualWater.value,
+    ...(annualWater.value !== null && { annualWaterAsOf: annualWater.asOf }),
     waterEpistemic,
     ...((peakWater.value !== null ? peakWater : annualWater).projection && { waterProjection: true }),
     watershedStress: f.waterAndCooling.watershedStress,

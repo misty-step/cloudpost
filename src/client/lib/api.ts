@@ -25,6 +25,10 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T;
 }
 
+export function getResearch(signal: AbortSignal) {
+  return getJson<{ run: string; day: string; status: string; counts: Record<string, number> }>("/api/research", signal);
+}
+
 export function fetchFacilitiesIndex(signal: AbortSignal) {
   return getJson<FacilitiesIndexApiResponse>("/api/facilities?view=index", signal);
 }
