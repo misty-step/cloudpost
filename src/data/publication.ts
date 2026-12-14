@@ -235,6 +235,15 @@ export function publish(day: string, prior: Finding[], candidates: Finding[], di
   return { findings: [...current.values()], changes, review: [...review.values()], rejected };
 }
 
+const confirmationTitles: Partial<Record<Finding["method"], string>> = {
+  bulk_meter: "Oregon permit and service address",
+  planning: "Local reporting on the proposal",
+  georgia: "Regional planning review",
+  utility: "South Jordan council packet",
+  agreement: "Developer’s project FAQ",
+  supplement: "Chattahoochee Riverkeeper fact sheet",
+};
+
 export function applyFindings(findings: Finding[], records = new Map<string, FacilityRecord>()) {
   for (const f of findings) {
     const site = records.get(f.id) ?? structuredClone(getFacilityRecordById(f.id)!);
@@ -242,7 +251,7 @@ export function applyFindings(findings: Finding[], records = new Map<string, Fac
     if (base?.value != null && !base.projection && (f.projection || base.asOf >= f.asOf)) continue;
     addEvidence(site, { ...f, basis: f.basis + " " + f.identity }, "nightly");
     if (f.corroboration) site.sources.push({ id: "confirmation-" + f.metric,
-      title: f.method === "bulk_meter" ? "Oregon permit and service address" : "Independent water report", publisher: trusted(f.corroboration),
+      title: confirmationTitles[f.method] ?? "Supporting source", publisher: trusted(f.corroboration),
       url: f.corroboration, date: f.reviewed, kind: f.method === "bulk_meter" || f.method === "supplement" || f.method === "planning" ? "public_reporting" :
         f.method === "georgia" || trusted(f.corroboration).endsWith(".gov") ? "municipal_or_court_record" : "operator_disclosure" });
     records.set(f.id, site);

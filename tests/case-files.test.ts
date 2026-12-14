@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyze, readPartitions, candidateLinks } from "../scripts/case-files";
-import { validFinding, type Finding } from "../src/data/publication";
+import { applyFindings, validFinding, type Finding } from "../src/data/publication";
 const id="im3-or-google-taylor-lake-data-center";
 const day="2026-12-14";
 test("rate limits, missing documents and rejected links never create a successful case",()=>{
@@ -81,6 +81,8 @@ test("a site-wide utility report cannot move to a different building or period",
     corroboration:"https://www.utah.gov/pmn/files/1414237.pdf#page=14",
   };
   expect(validFinding(item,day)).toBe(true);
+  const site = applyFindings([item]).get(item.id)!;
+  expect(site.sources.find(s=>s.url===item.corroboration)?.title).toBe("South Jordan council packet");
   for(const bad of [{asOf:"2025-12-31"},{id:"peeringdb-7865-aligned-salt-lake-slc-01"},{projection:true},
     {corroboration:item.source.url},{epistemic:"filed" as const}])
     expect(validFinding({...item,...bad},day)).toBe(false);
