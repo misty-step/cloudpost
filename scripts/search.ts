@@ -29,6 +29,12 @@ async function exa(name: string, args: Record<string, unknown>) {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
         signal: AbortSignal.timeout(30000),
       });
+      if (res.status === 429 && !attempt) {
+        const retry = Number(res.headers.get("retry-after")) || 20;
+        if (retry > 90) return Promise.reject(new Error("Rate limited for " + retry + " seconds"));
+        await Bun.sleep(Math.max(20, retry) * 1000);
+        continue;
+      }
       if (!res.ok) throw new Error("Exa HTTP " + res.status);
       return toolText((await res.text()).trim());
     } catch (e) {
@@ -59,7 +65,7 @@ export function figures(text: string) {
 
 export interface Original { url: string; body: string; published?: string }
 export async function investigate(assignments: Assignment[], originals = new Map<string, Original[]>(),
-  objective = "Find original site-specific water records, operator specifications, planning filings or public utility decisions. Prioritize dated primary documents with an address, MW, MWh or gallons.") {
+  objective = "Find original site-specific water records, operator specifications, planning filings or public utility decisions. Prioritize dated primary documents with an address, MW, MWh or gallons.", allPages = false) {
   const tasks = assignments.slice();
   const results = new Map<string, { hits: ReturnType<typeof extractLeads>; error?: string }>();
   const worker = async () => {
@@ -77,14 +83,13 @@ export async function investigate(assignments: Assignment[], originals = new Map
   };
   await Promise.all([worker(), worker()]);
   const selected = (hits: ReturnType<typeof extractLeads>) => hits.filter((h, i) =>
-    i === 0 || (h.url.startsWith("https:") && new URL(h.url).hostname.endsWith(".gov")));
+    allPages || i === 0 || (h.url.startsWith("https:") && new URL(h.url).hostname.endsWith(".gov")));
   const urls = [...new Set([...results.values()].flatMap(r => selected(r.hits).map(h => h.url)))];
   const bodies = new Map<string, string>();
   const documents = new Map<string, { excerpts?: string[]; error?: string }>();
-  for (let i = 0; i < urls.length; i += 4) {
-    const batch = urls.slice(i, i + 4);
+  const read = async (batch:string[]) => {
     try {
-      const text = await exa("web_fetch_exa", { urls: batch, maxCharacters: 9500 });
+      const text = await exa("web_fetch_exa", { urls: batch, maxCharacters: allPages ? 18000 : 9500 });
       for (const doc of text.split(/\n(?=# [^\n]+\nURL: )/)) {
         const url = doc.match(/^URL: (\S+)/m)?.[1];
         if (url && batch.includes(url) && doc.length > 300) {
@@ -94,6 +99,12 @@ export async function investigate(assignments: Assignment[], originals = new Map
       }
     } catch { /* Mark each missing document below. */ }
     for (const url of batch) if (!documents.has(url)) documents.set(url, { error: "Document unavailable or incomplete" });
+  };
+  const size = allPages ? 8 : 4;
+  for (let i = 0; i < urls.length; i += size) {
+    const tasks = [read(urls.slice(i, i + 4))];
+    if (allPages && i + 4 < urls.length) tasks.push(read(urls.slice(i + 4, i + 8)));
+    await Promise.all(tasks);
   }
   return assignments.map(task => {
     const { hits, error } = results.get(task.id)!;

@@ -1,0 +1,52 @@
+name: Individual water research
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: water-sweep
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      evidence: ${{ steps.pin.outputs.evidence }}
+    steps:
+      - id: pin
+        run: |
+          revision=$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/codex/nightly-evidence | cut -f1)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "evidence=$revision" >> "$GITHUB_OUTPUT"
+  investigate:
+    needs: inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - name: Research each uncovered site and read original documents
+        env:
+          REVISION: ${{ needs.inventory.outputs.evidence }}
+          PART: ${{ matrix.part }}
+          COUNT: ${{ strategy.job-total }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$REVISION"
+          git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/sites.json"
+          bun scripts/site-sweep.ts "$RUNNER_TEMP/sites.json" "$PART" "$COUNT"
+      - name: Save the case files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: water-part-${{ matrix.part }}
+          path: out/sweep/*.json
+          retention-days: 3
+          if-no-files-found: error

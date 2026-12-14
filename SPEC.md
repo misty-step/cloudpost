@@ -77,3 +77,19 @@ Account for each site once, including those with insufficient location data.
 Record which sources were discovered, used or unavailable, the mapping and
 row counts, and why a site still has no attributable water quantity. Keep the
 same verification, citation and conflict rules as individual research.
+
+## Site research and new source formats
+
+Give every site without water evidence its own investigation on demand. Start
+from the published inventory. Search by its best known name, address and local
+identifiers, read underlying documents and check attribution and scope. Record
+each site's searches, documents, results and failed attempts separately.
+Empty or unavailable sources cannot count as verified evidence. Make failures
+resumable without redoing successful work.
+
+Have the cloud researcher write source-specific adapters for unfamiliar formats,
+generate tests against observed examples and negative cases, and reuse only
+adapters that pass. Keep generated instructions constrained to data extraction.
+Require independent verification before automatic publication and keep citations.
+Measure progress against 50 percent coverage without weakening the standard
+of evidence or counting a site more than once.
