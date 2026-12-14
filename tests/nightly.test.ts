@@ -102,3 +102,10 @@ test("the research migration preserves existing audit history, grid data and sig
   }
   db.close();
 });
+
+test("an annual disclosure keeps its own evidence type alongside a daily permit", () => {
+  const mesa = ALL_INDEX_ITEMS.find(s => s.id === "meta-mesa")!;
+  expect(mesa.waterEpistemic).toBe("permitted");
+  expect(mesa.annualWaterEpistemic).toBe("disclosed");
+  expect(mesa.annualWaterProjection).toBeFalse();
+});

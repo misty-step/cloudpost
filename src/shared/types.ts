@@ -210,6 +210,8 @@ export interface FacilityIndexItem {
   ratedMw?: number;
   ratingAsOf?: string;
   annualWaterAsOf?: string;
+  annualWaterEpistemic?: EpistemicStatus;
+  annualWaterProjection?: boolean;
   electricityAsOf?: string;
   ratingScope?: RatingScope;
   ratingEpistemic?: EpistemicStatus;

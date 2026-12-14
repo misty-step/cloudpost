@@ -160,7 +160,7 @@ function Site({ site }: { site: FacilityIndexItem }) {
         <div>Operating{amount(site.operationalMw, "MW", site.operationalMwEpistemic)}</div>
         <div>{planned}{amount(site.totalPlannedMw, "MW", site.totalPlannedMwEpistemic)}</div>
         <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic)}</div>
-        <div>Annual water{amount(site.annualWaterMgy, "M gal/year", site.waterEpistemic, site.waterProjection)}</div>
+        <div>Annual water{amount(site.annualWaterMgy, "M gal/year", site.annualWaterEpistemic ?? site.waterEpistemic, site.annualWaterProjection)}</div>
       </>}
     </div>
     {site.ratedMw != null && <small>Capacity describes what the site can support. Actual electricity use can differ.</small>}

@@ -66,7 +66,11 @@ export function recordToIndexItem(
       waterEpistemic === "undisclosed" ? null : peakWater.value,
     annualWaterMgy:
       waterEpistemic === "undisclosed" ? null : annualWater.value,
-    ...(annualWater.value !== null && { annualWaterAsOf: annualWater.asOf }),
+    ...(annualWater.value !== null && {
+      annualWaterAsOf: annualWater.asOf,
+      annualWaterEpistemic: annualWater.epistemic,
+      annualWaterProjection: annualWater.projection ?? false,
+    }),
     waterEpistemic,
     ...((peakWater.value !== null ? peakWater : annualWater).projection && { waterProjection: true }),
     watershedStress: f.waterAndCooling.watershedStress,
