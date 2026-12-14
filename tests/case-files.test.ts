@@ -57,3 +57,31 @@ test("external searches are bound to a particular sweep and can only supply publ
   expect(r.retry).toEqual([id]);
   expect(r.claims).toHaveLength(0);
 });
+
+test("project filings must match the exact site, independent article and forecast scope",()=>{
+  const item: Finding={
+    id:"openai-project-camellia-effingham",method:"planning",metric:"peakOrAvgWaterMgd",
+    reviewed:day,asOf:"2026-09-16",epistemic:"filed",projection:true,value:0.03,
+    basis:"Projected water supply at buildout.",identity:"Effingham County Project Camellia.",
+    source:{date:"2026-09-16",title:"DRI 4801",publisher:"Georgia Department of Community Affairs",
+      kind:"municipal_or_court_record",url:"https://apps.dca.ga.gov/DRI/AdditionalForm.aspx?driid=4801"},
+    corroboration:"https://www.wtoc.com/2026/09/16/state-reveals-full-dri-report-openais-data-center-project/",
+  };
+  expect(validFinding(item,day)).toBe(true);
+  for(const bad of [{projection:false},{id:"tract-hanover-tech-park"},{metric:"annualWaterMgy" as const},
+    {source:{...item.source,url:item.source.url.replace("4801","4256")}},{corroboration:undefined},{value:0}])
+    expect(validFinding({...item,...bad},day)).toBe(false);
+});
+test("a site-wide utility report cannot move to a different building or period",()=>{
+  const item: Finding={
+    id:"im3-ut-ebay",method:"utility",metric:"annualWaterMgy",epistemic:"reported",
+    reviewed:day,asOf:"2025-09-30",value:19.487,basis:"Twelve months of reported use.",identity:"South Jordan site.",
+    source:{date:"2026-01-14",title:"Utah data centers",publisher:"Salt Lake Tribune",kind:"public_reporting",
+      url:"https://greatsaltlakenews.org/latest-news/salt-lake-tribune/can-utah-become-a-data-center-hub-without-draining-its-water-supply"},
+    corroboration:"https://www.utah.gov/pmn/files/1414237.pdf#page=14",
+  };
+  expect(validFinding(item,day)).toBe(true);
+  for(const bad of [{asOf:"2025-12-31"},{id:"peeringdb-7865-aligned-salt-lake-slc-01"},{projection:true},
+    {corroboration:item.source.url},{epistemic:"filed" as const}])
+    expect(validFinding({...item,...bad},day)).toBe(false);
+});
