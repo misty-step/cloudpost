@@ -6,10 +6,15 @@ on:
         description: Search every original atlas community
         type: boolean
         default: true
+      resume:
+        description: Resume an interrupted full search from this workflow run
+        type: string
+        required: false
   schedule:
     - cron: '11 8 * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: local-source-discovery
   cancel-in-progress: false
@@ -22,6 +27,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Check origin of prior leads
+        if: inputs.resume
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ inputs.resume }}
+        run: |
+          [[ "$PRIOR" =~ ^[0-9]{1,14}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRIOR" | jq -e '.path == ".github/workflows/local-discovery.yml" and .event == "workflow_dispatch" and .head_branch == "main" and .conclusion == "success"'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: inputs.resume
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.resume }}
+          name: official-leads
+          path: prior
       - run: |
           python3 -m venv "$RUNNER_TEMP/lookup"
           "$RUNNER_TEMP/lookup/bin/pip" install --only-binary=:all: requests==2.34.2

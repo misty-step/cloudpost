@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import re
 import threading
+from email.utils import parsedate_to_datetime
 import time
 from pathlib import Path
 from local_official import directory, domain, search_civic
@@ -17,6 +18,25 @@ TOPICS = ["noise study ordinance decibels residents", "tax revenue property taxe
           "residential water rates fee schedule 1000 gallons"]
 ENDPOINT = "https://mcp.exa.ai/mcp"
 pause = threading.Event()
+guard = threading.Lock()
+next_search = 0.
+
+
+def schedule(wait=0):
+    global next_search
+    with guard:
+        if wait:
+            next_search = max(next_search, time.monotonic()+wait)
+        else:
+            time.sleep(max(0, next_search-time.monotonic()))
+            next_search = time.monotonic()+1.1
+
+
+def delay(header):
+    try:
+        return max(65, int(header))
+    except ValueError:
+        return max(65, int(parsedate_to_datetime(header).timestamp()-time.time()))
 
 
 def links(body):
@@ -35,7 +55,7 @@ def links(body):
     return urls[:6]
 
 
-def search(task):
+def search(task, attempt=0):
     place, query = task
     outcome = {"place": place, "query": query, "urls": [], "status": "unavailable"}
     if pause.is_set():
@@ -43,9 +63,15 @@ def search(task):
     try:
         request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
             "name": "web_search_exa", "arguments": {"query": query, "numResults": 6}}}
+        schedule()
         res = requests.post(ENDPOINT, headers={"Accept": "application/json, text/event-stream"},
                             json=request, timeout=(5, 22), allow_redirects=False)
         if res.status_code == 429:
+            wait = delay(res.headers.get("Retry-After", "65"))
+            print("Search service requested backoff", wait, flush=True)
+            if not attempt and wait <= 150:
+                schedule(wait)
+                return search(task, attempt+1)
             pause.set()
             return dict(outcome, status="limited")
         res.raise_for_status()
@@ -69,7 +95,7 @@ def assignments(groups, day, full):
     for i, key in enumerate(chosen):
         g = groups[key]
         phrase = TOPICS[(day + i) % len(TOPICS)]
-        subject = "data center tax revenue jobs noise construction permit" if full else (
+        subject = '"data center" tax revenue jobs noise construction permit' if full else (
             phrase if phrase == TOPICS[-1] else "data center " + phrase)
         yield key, f'site:gov "{g["name"]}" {g["state"]} {subject}'
 
@@ -80,14 +106,23 @@ def main():
     args = parser.parse_args()
     groups = json.loads((ROOT / "src/shared/areas.json").read_text())["groups"]
     tasks = list(assignments(groups, dt.date.today().toordinal(), args.full))
-    roots = directory(groups)
+    try:
+        roots = directory(groups)
+    except (requests.RequestException, KeyError, ValueError):
+        roots = {k:[] for k in groups}
+    known = {}
+    if args.full and Path("prior/leads.jsonl").exists():
+        known = {r["place"]:r for r in map(json.loads, Path("prior/leads.jsonl").read_text().splitlines())
+                 if r["status"] in {"found","no-match"}}
+    def lookup(task):
+        return known.get(task[0]) or search(task)
     # Each county gets an independent registry lookup even when web search is unavailable.
     targets = [(k, roots[k]) for k, _ in tasks]
     with concurrent.futures.ThreadPoolExecutor(max_workers=18) as civic, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         direct = list(civic.submit(search_civic, target) for target in targets)
         results = []
         with open("leads.jsonl", "w") as f:
-            for item, job in zip(pool.map(search, tasks), direct):
+            for item, job in zip(pool.map(lookup, tasks), direct):
                 item.update(job.result())
                 results.append(item)
                 print(json.dumps(item), file=f, flush=True)
