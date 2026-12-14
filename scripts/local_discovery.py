@@ -7,7 +7,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from local_official import directory, domain, search_civic
 
 import requests
 
@@ -17,15 +17,6 @@ TOPICS = ["noise study ordinance decibels residents", "tax revenue property taxe
           "residential water rates fee schedule 1000 gallons"]
 ENDPOINT = "https://mcp.exa.ai/mcp"
 pause = threading.Event()
-
-
-def official(url):
-    try:
-        p = urlsplit(url)
-        return (p.scheme == "https" and re.fullmatch(r"[a-zA-Z0-9.-]+\.gov", p.netloc)
-                and len(url) < 1200 and not re.search(r"[\\\s]", url))
-    except ValueError:
-        return False
 
 
 def links(body):
@@ -39,7 +30,7 @@ def links(body):
             raise ValueError("Search unavailable")
         for block in result["content"]:
             for url in re.findall(r"^URL: (\S+)", block.get("text", ""), re.M):
-                if official(url) and url not in urls:
+                if domain(url) and url not in urls:
                     urls.append(url)
     return urls[:6]
 
@@ -89,14 +80,20 @@ def main():
     args = parser.parse_args()
     groups = json.loads((ROOT / "src/shared/areas.json").read_text())["groups"]
     tasks = list(assignments(groups, dt.date.today().toordinal(), args.full))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    roots = directory(groups)
+    # Each county gets an independent registry lookup even when web search is unavailable.
+    targets = [(k, roots[k]) for k, _ in tasks]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=18) as civic, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        direct = list(civic.submit(search_civic, target) for target in targets)
         results = []
         with open("leads.jsonl", "w") as f:
-            for item in pool.map(search, tasks):
+            for item, job in zip(pool.map(search, tasks), direct):
+                item.update(job.result())
                 results.append(item)
                 print(json.dumps(item), file=f, flush=True)
                 if len(results) % 50 == 0:
                     print(len(results), "assignments,", sum(len(i["urls"]) for i in results), "links", flush=True)
+    print(sum(bool(i["read"]) for i in results), "sitemaps,", sum(len(i["civic"]) for i in results), "direct leads")
     print({s: sum(i["status"] == s for i in results) for s in set(i["status"] for i in results)})
 
 
