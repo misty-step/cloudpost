@@ -31,7 +31,7 @@ def run(plan):
                     raise ValueError("Claim outside the backfill")
                 combined["sources"].extend(dict(item, method=method) for item in result["sources"])
                 combined["claims"].extend(dict(item, method=method) for item in result["claims"])
-                combined["review"].extend(item for item in result["review"] if item["id"] in keys)
+                combined["review"].extend(dict(item, metric="annualWaterMgy") for item in result["review"] if item["id"] in keys)
                 combined["matches"].update(result.get("matches", {}))
                 combined["failures"].extend(f"{name} — {reason}" for reason in result["failures"])
                 print(name, len(result["sources"]), "sources,", len(result["claims"]), "new measurements,",

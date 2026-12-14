@@ -58,14 +58,15 @@ export function figures(text: string) {
 }
 
 export interface Original { url: string; body: string; published?: string }
-export async function investigate(assignments: Assignment[], originals = new Map<string, Original[]>()) {
+export async function investigate(assignments: Assignment[], originals = new Map<string, Original[]>(),
+  objective = "Find original site-specific water records, operator specifications, planning filings or public utility decisions. Prioritize dated primary documents with an address, MW, MWh or gallons.") {
   const tasks = assignments.slice();
   const results = new Map<string, { hits: ReturnType<typeof extractLeads>; error?: string }>();
   const worker = async () => {
     for (let job; (job = tasks.shift());) {
       try {
         const text = await exa("web_search_exa", { query: job.query, numResults: 4,
-          objective: "Find original site-specific water records, operator specifications, planning filings or public utility decisions. Prioritize dated primary documents with an address, MW, MWh or gallons." });
+          objective });
         const hits = extractLeads(text);
         results.set(job.id, hits.length ? { hits } : { hits, error: "No usable search results" });
       } catch (e) {

@@ -53,7 +53,7 @@ const ratings = operators.flatMap(o => o.value == null ? [] : [{ id: o.id, url: 
 const unusual = operators.flatMap(o => o.value != null && Math.abs(o.value / o.baseline - 1) > 0.25 ?
   [{ id: o.id, url: o.url, reason: "The operator rating differs by more than 25% from the published baseline" }] : []);
 const candidates = [...discovery.claims, ...web.claims, ...directory.claims, ...bulk.claims];
-const newIssues = bulk.review.filter(r => !discovery.review.some(issue => issue.id === r.id));
+const newIssues = bulk.review.filter(r => !discovery.review.some(issue => issue.id === r.id && issue.url === r.url && !r.asOf));
 const { findings, review, changes, rejected } = publish(day, prior, candidates,
   [...discovery.review, ...web.review, ...directory.review, ...unusual, ...newIssues]);
 const after = inventory(findings);

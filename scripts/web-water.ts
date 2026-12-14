@@ -44,7 +44,7 @@ export function webWater(originals: Map<string, Original[]>, day: string) {
     if (!others.length) continue;
     const { value, asOf, verb, url, published, host } = first;
     if (readings.some(r => r.asOf === asOf && (r.value !== value || r.verb !== verb))) {
-      review.push({id, reason: "Government records disagree on the annual water figure for " + asOf, url});
+      review.push({id, asOf, metric:"annualWaterMgy", reason: "Government records disagree on the annual water figure for " + asOf, url});
       continue;
     }
     claims.push({

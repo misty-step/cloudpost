@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlsplit
 import json
 import math
 import re
+import time
 
 import requests
 from shapely.geometry import Point, shape
@@ -33,7 +34,7 @@ ROLES = {
     "address": ["building address", "street address", "address 1", "address", "property address"],
     "use": ["primary property type portfolio manager calculated", "primary property type epa calculated",
             "primary property type", "primary type", "primary property type self selected", "property type"],
-    "period": ["year ending", "data year", "calendar year", "report year", "reporting year", "program year", "year"],
+    "period": ["year ending", "data year", "calendar year", "report year", "reporting year", "program year"],
     "property": ["property id", "reporting id", "building id", "benchmarking id", "id"],
     "number": ["number of buildings", "buildings included count", "of buildings"],
     "zip": ["postal code", "zip code", "building zip", "zip"],
@@ -48,9 +49,9 @@ FACTORS = {"gal": 1, "gallons": 1, "kgal": 1000, "thousand gallons": 1000, "mill
 
 
 def get(url, **params):
-    for attempt in range(2):
+    for attempt in range(3):
         try:
-            with requests.get(url, params=params, allow_redirects=False, timeout=(8, 35), stream=True) as r:
+            with requests.get(url, params=params, allow_redirects=False, timeout=(12 + attempt * 6, 35), stream=True) as r:
                 if r.status_code != 200:
                     raise OSError(f"HTTP {r.status_code} from {url}")
                 raw = bytearray()
@@ -60,8 +61,9 @@ def get(url, **params):
                         raise ValueError("Response exceeds 24 MiB")
                 return json.loads(raw)
         except (OSError, requests.RequestException):
-            if attempt:
+            if attempt == 2:
                 raise
+            time.sleep(2 ** attempt)
 
 
 def normalized(raw):
@@ -74,6 +76,10 @@ def infer(columns):
     for label, key in columns:
         if FIELD.fullmatch(key):
             labels[normalized(label)].append(key)
+    # A year on a bill or a January-only export does not establish annual coverage.
+    if any(re.search(r"\b(?:monthly|month|quarter|quarterly|daily|week|weekly|billing period|billing date|reading date)\b", label)
+           for label in labels if not label.endswith("weekly operating hours")):
+        return None
     mapping = {}
     for role, names in ROLES.items():
         for name in names:
@@ -230,8 +236,12 @@ def match(targets, sources):
         info = details.get(site["id"], {})
         addresses[site["id"]] = street(info.get("streetAddress") or "")
     shapes = defaultdict(list)
+    non_buildings = set()
     for f in json.loads((DATA / "footprints-us.json").read_text())["features"]:
-        shapes[f["properties"]["facilityId"]].append(shape(f["geometry"]))
+        key = f["properties"]["facilityId"]
+        shapes[key].append(shape(f["geometry"]))
+        if f["properties"]["zoneKind"] != "building":
+            non_buildings.add(key)
     by_address, points = defaultdict(list), []
     crosswalk = defaultdict(list)
     for src, records in sources:
@@ -275,6 +285,9 @@ def match(targets, sources):
             if meters(coords, item[3]) < 1500 and len(polygons) == 1 and polygons[0].contains(Point(item[3])) and item not in candidates:
                 candidates.append(item)
         checked[key] = {"address": bool(address), "outlines": len(polygons), "candidates": 0}
+        # A campus boundary can veto another match. It cannot identify a building.
+        if key in non_buildings or len(polygons) > 1:
+            continue
         verified = []
         for src, record, data, point in candidates:
             exact = bool(address) and address == data.get("crosswalk",street(data["address"]))
@@ -318,14 +331,14 @@ def match(targets, sources):
         best = [r for r in verified if r[2]["asOf"] == latest]
         src, record, data, inside = best[0]
         if len({(r[2]["gallons"], r[2]["property"]) for r in best}) != 1:
-            review.append(dict(id=key, reason="Conflicting building totals for " + latest, url=data["url"]))
+            review.append(dict(id=key, reason="Conflicting building totals for " + latest, url=data["url"], asOf=latest))
             continue
         # Re-read the publisher's property-year without the discovery filter.
         try:
             fresh = get(data["url"])
             if fresh != [record]:
                 if isinstance(fresh, list) and len(fresh) > 1:
-                    review.append(dict(id=key, reason="Several filings for one property and year", url=data["url"]))
+                    review.append(dict(id=key, reason="Several filings for one property and year", url=data["url"], asOf=latest))
                 else:
                     failures.append("Single property could not be confirmed at " + data["url"])
                 continue
@@ -369,7 +382,9 @@ def collect(targets, links=()):
                     unsupported.append(resource_url(*key))
             except Exception as e:
                 failures.append(f"{key[0]} {key[1]} — {e}")
-    result = match(targets, batches)
+    if not batches:
+        failures.append("No usable municipal catalog releases")
+    result = match(targets if batches else [], batches)
     result["failures"].extend(failures)
     result.update(sources=[s for s,_ in batches], unsupported=unsupported, scanned=searched)
     return result

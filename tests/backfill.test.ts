@@ -37,3 +37,19 @@ test("every missing ID has one outcome and no prior water site is searched as mi
     expect(rows.filter(s=>s.outcome==="published").map(s=>s.id)).toEqual([row.id]);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+test("a disputed document or matching annual dispute cannot publish through another adapter", () => {
+  const conflict = {id:row.id, reason:"Conflicting amounts",url:row.source.url};
+  expect(publish(day,[],[row],[conflict]).changes).toHaveLength(0);
+  const other = {...conflict,metric:row.metric,asOf:row.asOf,url:"https://example.gov/filing"};
+  expect(publish(day,[],[row],[other]).changes).toHaveLength(0);
+  expect(publish(day,[],[row],[{...other,asOf:"2023-12-31"}]).changes).toHaveLength(1);
+  expect(publish(day,[row],[row],[other]).findings).toEqual([row]);
+});
+
+test("more precise site attribution can be included without double counting the measurement", () => {
+  const revised = {...row,identity:"The assessor confirms a unique service point."};
+  const result = publish(day,[row],[revised]);
+  expect(result.changes).toHaveLength(0);
+  expect(result.findings).toEqual([revised]);
+});

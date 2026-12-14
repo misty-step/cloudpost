@@ -112,7 +112,7 @@ def inventory():
     shapes = defaultdict(list)
     for f in json.loads((DATA / "footprints-us.json").read_text())["features"]:
         key = f["properties"]["facilityId"]
-        if sites[key]["state"] in {"DC", "PA"}:
+        if sites[key]["state"] in {"DC", "PA"} and f["properties"]["zoneKind"] == "building":
             shapes[key].append(shape(f["geometry"]))
     return sites, details, shapes
 
@@ -216,7 +216,7 @@ def match(targets, releases, today):
                 continue
         if reason:
             matches[key] = reason
-            review.append({"id": key, "reason": reason, "url": row["url"]})
+            review.append({"id": key, "reason": reason, "url": row["url"], "asOf": year + "-12-31"})
             continue
         matches.pop(key, None)
         gallons = f"{row['kgal'] * 1000:,.8f}".rstrip("0").rstrip(".")

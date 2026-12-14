@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -29,6 +30,30 @@ class CatalogTests(unittest.TestCase):
         for label in ("Water Use Intensity (gal/ft²)", "Indoor water use (kgal)", "Water use (MG)",
                       "Water use", "Water cost (USD)", "Annual avoided water use (gallons)"):
             self.assertIsNone(c.infer(COLUMNS[:3]+[(label,"quantity")]+COLUMNS[4:]))
+
+    def test_partial_period_cannot_qualify_as_an_annual_record(self):
+        for label in ("Month", "Billing Period", "Quarter", "Water reading date"):
+            self.assertIsNone(c.infer(COLUMNS + [(label, "date_field")]))
+        self.assertIsNone(c.infer([("Year","yr")] + COLUMNS[1:]))
+        self.assertIsNotNone(c.infer(COLUMNS + [("Office - Weekly Operating Hours", "office")]))
+
+    def test_catalog_outage_is_not_a_full_comparison(self):
+        with patch.object(c,"find",side_effect=OSError("offline")):
+            result=c.collect([dict(id="peeringdb-519-lumen-boston", coordinates=[-71.086779,42.367691])])
+        self.assertFalse(result["checked"])
+        self.assertTrue(result["failures"])
+
+    def test_campus_boundary_cannot_establish_a_unique_building(self):
+        target = dict(id="im3-nc-caldwell-county-2", coordinates=[-81.54,35.9])
+        feature=next(f for f in json.loads((c.DATA / "footprints-us.json").read_text())["features"]
+                     if f["properties"]["facilityId"]==target["id"] and f["properties"]["zoneKind"]=="campus")
+        pt=c.shape(feature["geometry"]).representative_point()
+        target["coordinates"]=[pt.x,pt.y]
+        row=dict(ROW,street="123 Example Street",lat=str(pt.y),lng=str(pt.x))
+        with patch.object(c,"get",return_value=[row]) as reread:
+            result=c.match([target],[(SOURCE,[row])])
+            self.assertEqual(result["checked"][target["id"]]["candidates"],0)
+            reread.assert_not_called()
 
     def test_incomplete_buildings_and_bad_readings(self):
         for change in [dict(quantity="0"),dict(quantity="-1"),dict(quantity="N/A"),dict(use="Office"),

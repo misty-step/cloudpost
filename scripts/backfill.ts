@@ -5,7 +5,7 @@ import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
 import { hasWaterFigure } from "../src/shared/fleet.ts";
 import type { FacilityIndexItem } from "../src/shared/types.ts";
 import { validateFacilities, validateFacilityIndex } from "../src/shared/validate.ts";
-import { investigate } from "./search.ts";
+import { investigate, type Original } from "./search.ts";
 
 type Dataset = {url:string; title:string; rows:number; method:string; mapping:unknown};
 interface Bulk {
@@ -46,8 +46,14 @@ export async function backfill(before: FacilityIndexItem[], previous: string[], 
   const start = Math.floor(Date.now()/86400000) * 4;
   const rotation = Array.from({length:Math.min(4,states.length)}, (_,i) => states[(start+i)%states.length]);
   const jobs = [...queries,...rotation.map(s => `${s} state open data building water use withdrawal annual facilities FOIA data centers dataset`)];
-  const search = await investigate(jobs.map((query,i) => ({id: "bulk-" + i, query})));
-  const links = [...new Set([...previous,...search.flatMap(r => r.hits.map(h => h.url))])];
+  const originals = new Map<string, Original[]>();
+  const search = await investigate(jobs.map((query,i) => ({id: "bulk-" + i, query})), originals,
+    "Find public, downloadable datasets with annual water quantities for many buildings or facilities. Prioritize original government data portals, reporting tables and utility ledgers with addresses, property IDs, units and years.");
+  // A landing page may point to a portal release that never appears in search.
+  // Only validated host and dataset IDs are used to rebuild the request in Python.
+  const linked = [...originals.values()].flat().flatMap(o => o.body.match(/https:\/\/[^\s<>"()]+/g) ?? []);
+  const links = [...new Set([...previous,...search.flatMap(r => r.hits.map(h => h.url)),...linked.filter(url=>
+    url.length < 500 && /\/[a-z0-9]{4}-[a-z0-9]{4}\b/.test(url))])];
   save(dir, "bulk-search", search);
   // Revisit every prior bulk finding for revisions without counting it as a gap.
   const watchIds = new Set(prior.filter(f => f.method.startsWith("bulk_")).map(f => f.id));

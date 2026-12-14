@@ -133,9 +133,10 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
     {report && <>
       <small><Source url={report.run}>Nightly research · {formatDate(report.day)}</Source>
         {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Some sources unavailable" : ""}
-        {report.counts.addedWater != null && <><br/>New sites nationwide · Water {report.counts.addedWater} · Electricity {report.counts.addedPower}
+        {report.counts.addedWater != null && <><br/>Added this run · Water {report.counts.addedWater} · Electricity {report.counts.addedPower}
           {!!report.counts.addedWaterProjections && <> · Includes {report.counts.addedWaterProjections} water projections</>}</>}
-        {report.counts.bulkChecked != null && <><br/>Checked {report.counts.bulkChecked.toLocaleString("en-US")} of {report.counts.bulkTargets.toLocaleString("en-US")} sites missing water figures across {report.counts.bulkSources} sources.</>}
+        {report.counts.bulkChecked != null && <><br/>Checked {report.counts.bulkChecked.toLocaleString("en-US")} of {report.counts.bulkTargets.toLocaleString("en-US")} sites missing water figures across {report.counts.bulkSources} sources.
+          {!!report.counts.bulkRechecked && <> Rechecked {report.counts.bulkRechecked} earlier matches.</>}</>}
       </small>
       {!!report.findings?.length && <details className="published">
         <summary>Published findings and sources ({report.findings.length})</summary>

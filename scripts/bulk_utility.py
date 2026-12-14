@@ -253,6 +253,15 @@ def fairfax(result, targets, outlines, registry, today):
         if not verify(second, street, period):
             result["failures"].append(f"Unconfirmed Fairfax bill dates or amounts at {street}")
             continue
+        identity = (
+            f"Fairfax County’s service address point on parcel {pin} falls inside only the {site['name']} building. "
+            f"Virginia DEQ permit {permit} lists its code."
+        )
+        if registry.get(key) and registry[key] != street:
+            identity += (
+                f" The permit and registry use {registry[key]} for multiple buildings. "
+                f"The bill uses {street}. The county point links that address to this building."
+            )
         result["claims"].append(
             {
                 "id": key,
@@ -261,7 +270,7 @@ def fairfax(result, targets, outlines, registry, today):
                 "epistemic": "reported",
                 "asOf": f"{year}-12-31",
                 "reviewed": today.isoformat(),
-                "identity": f"Fairfax County’s address point on parcel {pin} falls inside only the {site['name']} building. Virginia DEQ permit {permit} lists its code.",
+                "identity": identity,
                 "basis": f"Fairfax Water billed Amazon {gallons:,} gallons at {street} on four quarterly statements issued in {year}, dated {rows[1][0]} through {rows[-1][0]}. The year refers to billed supply at this address. Meter periods can cross calendar years.",
                 "source": {
                     "title": f"Fairfax Water bills, {street}, {year}",

@@ -22,7 +22,7 @@ export interface Finding extends SiteEvidence {
   identity: string;
   corroboration?: string;
 }
-export interface Ambiguity { id: string; reason: string; url: string }
+export interface Ambiguity { id: string; reason: string; url: string; metric?: Finding["metric"]; asOf?: string }
 
 function trusted(url: string) {
   if (typeof url !== "string" || url.length > 1500 || !isSafeHttpUrl(url)) return "";
@@ -100,9 +100,14 @@ export function publish(day: string, prior: Finding[], candidates: Finding[], di
   const review = new Map<string, Ambiguity>();
   const changes: Finding[] = [];
   let rejected = 0;
+  const disputedPeriods = new Set<string>();
+  const disputedDocuments = new Set<string>();
   function flag(issue: Ambiguity) {
-    if (getFacilityRecordById(issue.id) && text(issue.reason) && trusted(issue.url))
-      review.set(issue.id + "/" + issue.reason, issue);
+    if (!getFacilityRecordById(issue.id) || !text(issue.reason) || !trusted(issue.url)) return;
+    review.set([issue.id, issue.metric, issue.asOf, issue.reason, issue.url].join("/"), issue);
+    disputedDocuments.add(issue.id + "/" + issue.url);
+    if (issue.metric && issue.asOf && isCalendarDate(issue.asOf))
+      disputedPeriods.add([issue.id, issue.metric, issue.asOf].join("/"));
   }
   disputed.forEach(flag);
   for (const f of prior) {
@@ -120,6 +125,9 @@ export function publish(day: string, prior: Finding[], candidates: Finding[], di
     // conflicting claims for the same period by input order.
     rows.sort((a,b) => Number(!!a.projection) - Number(!!b.projection) || b.asOf.localeCompare(a.asOf));
     const f = rows[0];
+    // A matching document or an explicit dispute for this metric and period
+    // blocks the candidate, even when a different collector also found it.
+    if (disputedPeriods.has(k + "/" + f.asOf) || disputedDocuments.has(f.id + "/" + f.source.url)) continue;
     const conflict = (reason: string) => flag({ id: f.id, reason, url: f.source.url });
     const site = getFacilityRecordById(f.id)!;
     const base = metricOf(site, f.metric);
@@ -134,6 +142,11 @@ export function publish(day: string, prior: Finding[], candidates: Finding[], di
       if (before.asOf > f.asOf) continue;
       if (before.asOf === f.asOf) {
         if (before.value !== f.value) conflict("A published figure differs for " + f.asOf);
+        else if (old && same(old,f) && old.method === f.method && old.source.url === f.source.url &&
+          old.epistemic === f.epistemic && old.identity !== f.identity) {
+          // A better explanation of the same match is not a new measurement.
+          current.set(k, { ...old, identity: f.identity });
+        }
         continue;
       }
       const previousUrl = old?.source.url ?? site.sources.find(s => s.id === base?.sourceId)?.url;
