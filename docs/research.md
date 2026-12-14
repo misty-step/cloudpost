@@ -188,3 +188,55 @@ Run `bun run research --sync` for bundled data, then `./scripts/check fast`.
 Run the Python tests using the pinned workflow dependencies with
 `python -m unittest discover -s scripts -p 'test_*.py'`. Verify the
 deployed site, citation, coverage totals and following research run.
+
+## Community evidence
+
+[Community evidence](../.github/workflows/community.yml) runs at 09:47 UTC
+and on demand. It compares the latest annual [EIA electricity
+tables](https://www.eia.gov/electricity/data/eia861/) and [BLS QCEW
+records](https://www.bls.gov/cew/additional-resources/open-data/) with
+published history. Only a successful run appends a snapshot to
+`codex/community-evidence`. The Worker validates periods, provider IDs,
+geographies and values again before serving `/api/impact`. A failed check
+leaves the earlier snapshot in place. The API reports the snapshot day, or
+null when serving only the checked-in release. No community series can add a
+facility measurement. The two nightly workflows have separate publication
+histories. The local reports below require editorial review on a new release.
+
+- Rebuild area membership and locator maps with `uv run scripts/impact-areas.py`.
+  The [2025 Census cartographic files](https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html)
+  are generalized at 1:500,000. Use the location of a listing inside a polygon
+  in the same state. Retain unmatched points in the national index. West Des
+  Moines is an additional city view and overlaps county views.
+- Use `scripts/impact-prices.py --rebuild --output <path>` with the workflow
+  dependencies to reproduce state and provider series. Review both the numeric
+  and provider files before adopting a new baseline. County links require
+  repeated presence in EIA service territory records. The comparison uses
+  nominal bundled residential revenue per kWh across each provider's operations
+  in the state. It cannot identify the rate paid by a particular address.
+  The provider comparison counts each utility once per state regardless of size.
+- Run `python3 scripts/impact-jobs.py` to rebuild annual employment. Private
+  payrolls in NAICS 518210 include computing infrastructure, data processing and
+  hosting jobs. Skip suppressed observations. Do not treat these jobs as
+  direct hires or subtract them from a project forecast.
+- Rebuild [Loudoun building milestones](../scripts/impact-milestones.py)
+  and [Texas household water examples](../scripts/impact-water-rates.py) with
+  their source-specific scripts. The municipal sample excludes ambiguous
+  counties, conflicting responses, short or old histories and possible
+  unit errors outside half to twice the city median. Select one city by
+  completeness, recency and name. It illustrates a 5,000-gallon monthly bill.
+  Per-gallon charges from other rate tables exclude fixed charges where noted.
+- [Prince William Water bills](https://www.datacenterwaterleaks.com/data/wateruse.csv)
+  use statement month, calendar 2025. Of 61 addresses, 52 had twelve months
+  and 38 matched annual Cloudpost bills by normalized address and total.
+  [The chart data](../src/shared/bills.json) are monthly sums in millions
+  of gallons, rounded to one gallon. Compare all 52, the 38 and a sensitivity
+  check excluding 13051 Rollins Ford Road. The last address lacks a confirmed
+  parcel match. These views describe sample selection rather than total county
+  demand. The two individual examples each reconcile to their annual bills.
+- Keep [local evidence](../src/shared/localImpact.ts), [milestones](../src/shared/milestones.ts)
+  and [national context](../src/shared/context.ts) tied to their source
+  publication, scope and time. Where a point cites an earlier document,
+  preserve its URL. Track plan revisions separately from realized outcomes.
+  Treat a noise complaint, an operator response and a sound measurement as
+  separate evidence. Do not infer an effect from coincident trends.

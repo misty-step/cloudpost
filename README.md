@@ -1,9 +1,19 @@
 # Cloudpost
 
-[Open the US data center atlas](https://cloudpost.mistystep.io) · [Explore Richland Parish](https://cloudpost.mistystep.io/?facility=meta-richland-parish-hyperion) · [Download the index](https://cloudpost.mistystep.io/api/facilities?format=csv)
+[Community impact](https://cloudpost.mistystep.io) · [National map](https://cloudpost.mistystep.io/?map=1) · [Explore Richland Parish](https://cloudpost.mistystep.io/?facility=meta-richland-parish-hyperion) · [Download the index](https://cloudpost.mistystep.io/api/facilities?format=csv)
 
-Find a site, check the evidence behind its power and water figures, and see
-nearby grid, weather and river readings. Numbers on the map count records.
+**What is the data center boom doing to my community, and how do we know?**
+
+Use **Find a place** to switch between a county, a state and the country.
+Choose a topic and select a bar to inspect a period, or open the table.
+Try [two electricity providers in Virginia](https://cloudpost.mistystep.io/?impact=loudoun&topic=electricity-price&since=2023&period=2024),
+[Prince William’s summer water bills](https://cloudpost.mistystep.io/?impact=prince-william&topic=water&period=2025-06)
+and [a changing jobs forecast in Louisiana](https://cloudpost.mistystep.io/?impact=richland&topic=jobs).
+The project list has its own stage and date filters. A building completion and
+an opening are separate events. Read the [evidence methods](docs/research.md).
+
+On the site map, find a site, check the evidence behind its power and water
+figures and see nearby grid, weather and river readings. Map counts refer to listings.
 Select a group to zoom in, or search a city, state or operator. Use the plus
 beside two or three names to compare them. The address bar preserves the view.
 
@@ -27,6 +37,9 @@ reusing data.
 
 ## Updating the atlas
 
+- [Community evidence](https://github.com/misty-step/cloudpost/actions/workflows/community.yml)
+  checks annual electricity prices and industry payroll employment nightly.
+  Figures from individual reports have their own dates and review process.
 - A [nightly evidence review](docs/research.md) searches for projects and
   checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
   Each night it searches for new public water datasets and compares every site
@@ -66,6 +79,13 @@ Apply local schema changes with
 | `bun run deploy` | Build and publish to Cloudflare using the existing account |
 
 ## API
+
+[Community data](https://cloudpost.mistystep.io/api/impact) returns series,
+periods, scopes, citations, the date of the last successful federal refresh and
+project milestones. A series can appear in multiple local views. Deduplicate
+utility histories by state and EIA utility number before comparing across providers.
+Use `area=loudoun` or another local key from [the area index](src/shared/areas.json)
+on the facilities endpoint for a point-in-boundary selection.
 
 GET requests return JSON by default. The public [health endpoint](https://cloudpost.mistystep.io/api/health)
 includes the inventory date and release. Use `/api/facilities` for the index,

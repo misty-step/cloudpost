@@ -170,6 +170,7 @@ export function readInitialUrlState(): ParsedUrlState {
     lens,
     theme,
     filters: {
+      area: params.get("area") ?? undefined,
       q: params.get("q") || "",
       statuses,
       tiers,

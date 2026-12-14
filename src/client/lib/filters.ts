@@ -73,6 +73,7 @@ export function computeViewportMetrics(sites: FacilityIndexItem[]) {
 
 export function filterParams(filters: FilterState) {
   const params = new URLSearchParams();
+  if (filters.area) params.set("area", filters.area);
   if (filters.hasWater) params.set("hasWater", "1");
   if (filters.hasPower) params.set("hasPower", "1");
   if (filters.statuses.length > 0) {

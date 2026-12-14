@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
-import { STATE_NAMES } from "@shared/query";
+import { placeName, STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
 import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
@@ -176,7 +176,9 @@ export function Filters({ initial, onApply, sites }: { initial: FilterState; onA
   const [draft, setDraft] = useState(initial);
   const update = (patch: Partial<FilterState>) => setDraft({ ...draft, ...patch });
   return <form className="filters" onSubmit={e => { e.preventDefault(); onApply(draft); }}>
-    <label>State<select value={draft.states.join(",")} onChange={e => update({ states: e.target.value ? e.target.value.split(",") : [] })}>
+    {draft.area && <fieldset><button type="button" aria-pressed="true" onClick={() => update({ area: undefined })}>
+      {placeName(draft.area)} <X size={14}/> </button></fieldset>}
+    <label>State<select value={draft.states.join(",")} onChange={e => update({ area: undefined, states: e.target.value ? e.target.value.split(",") : [] })}>
       <option value="">All states</option>
       {draft.states.length > 1 && <option>{draft.states.join(",")}</option>}
       {Object.entries(STATE_NAMES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}

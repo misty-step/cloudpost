@@ -34,6 +34,7 @@ import { fetchLiveGridFeed, getGridSnapshotForIso } from "./grid.ts";
 import { filterFacilityIndex, isTruthyParam, parseActivityWindow } from "../shared/query.ts";
 export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
+import { communityReport, liveCommunity } from "./impact.ts";
 import { importResearch, liveResearch } from "./research.ts";
 import { fetchRegulatoryFeed } from "./regulatory.ts";
 import {
@@ -358,6 +359,7 @@ export async function handleRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
+  if (path === "/api/impact") return jsonResponse(env.DB ? await liveCommunity() : communityReport());
   const ctx = resolveDatasetContext(runtimeOpts);
   const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path === "/api/health" || path.startsWith("/api/facilities"))
     ? await liveResearch(env.DB) : undefined;

@@ -1,3 +1,4 @@
+import { areaOf, placeName } from "@shared/query";
 import { useCallback } from "react";
 import type { FacilityDetailApiResponse, FacilityIndexItem, FacilityRecord, MetricValue } from "@shared/types";
 import { isProposalFacilityItem } from "@shared/fleet";
@@ -142,6 +143,7 @@ function Site({ site }: { site: FacilityIndexItem }) {
   return <article className="cp-reader cp-site">
     <small className="cp-place">{site.city}, {site.state} · {siteStage(site)}</small>
     <h2>{site.name}</h2>
+    <p><a href={"/?impact=" + areaOf(site)}>Community impact · {placeName(areaOf(site))} →</a></p>
     {operator(site) !== site.name && <p>{site.catalogTier === "registry" ? "Listed operator" : "Operator"} · {operator(site)}</p>}
     <div className="cp-metrics">
       {registryOnly ? <details className="cp-metric">

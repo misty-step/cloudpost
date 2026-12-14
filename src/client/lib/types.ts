@@ -19,6 +19,7 @@ export type SortKey =
   | "name";
 
 export interface FilterState {
+  area?: string;
   q: string;
   statuses: LifecycleStatus[];
   tiers: CatalogTier[];

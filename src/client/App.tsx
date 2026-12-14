@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Moon, Plus, Sun, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
+import { Community } from "./components/Community";
+import { mapUrl } from "./lib/community";
 import { ComparisonModal } from "./components/ComparisonModal";
 import { Coverage, DirectoryRail, Filters } from "./components/DirectoryRail";
 import { FacilityDrawer } from "./components/FacilityDrawer";
@@ -8,7 +10,7 @@ import { LivePulseModal } from "./components/LivePulseModal";
 import { MapCanvas } from "./components/MapCanvas";
 import { fetchFacilitiesIndex } from "./lib/api";
 import { BASEMAP_OPTIONS, DEFAULT_FILTERS, LENS_OPTIONS } from "./lib/constants";
-import { filterFacilityIndex } from "@shared/query";
+import { areaOf, filterFacilityIndex } from "@shared/query";
 import { buildFacilityExportUrl, filterFacilities, filterParams, hasActiveFilters, sortSites } from "./lib/filters";
 import type { AnalyticalLens, BasemapMode, ResolvedTheme, SortKey, ThemeMode } from "./lib/types";
 import { readInitialUrlState, writeUrlState } from "./lib/urlState";
@@ -26,6 +28,8 @@ const lensSort: Record<AnalyticalLens, SortKey> = {
 };
 const modes = { system: "light", light: "dark", dark: "system" } as const;
 const initial = readInitialUrlState();
+const page = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+const communityPage = page.has("impact") || [...page.keys()].every(k => k === "theme" || k.startsWith("utm_"));
 
 function CopyLink({ site = false }: { site?: boolean }) {
   const [status, setStatus] = useState<"Copied" | "Copy failed" | null>(null);
@@ -93,7 +97,20 @@ export function App() {
     <img width="32" alt="" src="/mark.svg"/>Cloudpost
     {failed ? <><p>Couldn’t load the site index.</p><button className="pill primary" onClick={() => location.reload()}>Try again</button></> : <p>Loading the atlas…</p>}
   </main>;
-  return <Atlas data={data}/>;
+  return communityPage ? <Overview sites={data.facilities}/> : <Atlas data={data}/>;
+}
+
+function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
+  const [mode, setMode] = useState(initial.theme);
+  const theme = useAppearance(mode);
+  const Icon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
+  return <Community catalog={sites} header={place => <header className="mast overview">
+    <a className="wordmark" href="/" title="Cloudpost">
+      <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="30" height="30" />Cloudpost
+    </a>
+    <nav className="page-links"><a aria-current="page" href={"/?impact="+place}>Community impact</a><a href={mapUrl(place)}>Site map</a></nav>
+    <div className="utilities"><CopyLink/><button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={19}/></button></div>
+  </header>}/>;
 }
 
 function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
@@ -157,10 +174,10 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
 
   return <>
     <header className="mast">
-      <a className="wordmark" href="/" title="Reset atlas">
+      <a className="wordmark" href="/?map=1" title="Reset atlas">
         <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="30" height="30" />Cloudpost
       </a>
-      <span className="subtitle">US data center atlas</span>
+      <nav className="page-links"><a href={"/?impact="+encodeURIComponent(selected ? areaOf(selected) : filters.area ?? (filters.states.length === 1 ? filters.states[0] : "US"))}>Community impact</a><a aria-current="page" href="/?map=1">Site map</a></nav>
       <div className="utilities">
         <button className="pill" onClick={() => setPanel("updates")}><Activity size={17}/>Filings<span> and grid</span></button>
         <button className="icon" title="Download sites" aria-label="Download sites" onClick={() => setPanel("exports")}><Download size={18}/></button>
