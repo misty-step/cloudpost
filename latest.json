@@ -1,15 +1,26 @@
 {
   "day": "2026-12-14",
-  "run": "49359930182",
+  "run": "49365886756",
   "counts": {
-    "gapSearches": 23,
+    "gapSearches": 54,
     "benchmarks": 73,
     "benchmarkCandidates": 0,
     "benchmarkFailures": 0,
-    "assigned": 72,
-    "searched": 72,
-    "documents": 71,
-    "withFigures": 43,
+    "discoveryFailures": 0,
+    "verified": 25,
+    "rejected": 0,
+    "published": 25,
+    "review": 19,
+    "addedWater": 22,
+    "addedPower": 1,
+    "addedWaterProjections": 3,
+    "water": 92,
+    "power": 386,
+    "both": 44,
+    "assigned": 103,
+    "searched": 103,
+    "documents": 142,
+    "withFigures": 78,
     "inventory": 89,
     "matched": 89,
     "differences": 0,
@@ -550,6 +561,558 @@
       "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw12",
       "scope": "utility",
       "value": 12
+    }
+  ],
+  "findings": [
+    {
+      "id": "im3-va-amazon-iad-103",
+      "metric": "annualWaterMgy",
+      "value": 1.206,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7695-62-8723 at 10261 TANNER WAY, exact county premise point inside the building. Virginia DEQ 74129 lists this building under the registry's shared address.",
+      "basis": "Prince William Water billed 1,206,000.0 gallons at 10261 TANNER WAY from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 10261 TANNER WAY, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-iron-mountain-va-5",
+      "metric": "annualWaterMgy",
+      "value": 2.3070001,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-66-0725 at 11580 HAYDEN RD, exact county premise point inside the building. The assessor identifies the facility operator in the owner name.",
+      "basis": "Prince William Water billed 2,307,000.1 gallons at 11580 HAYDEN RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 11580 HAYDEN RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-iron-mountain-va-4",
+      "metric": "annualWaterMgy",
+      "value": 0.6350001,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-66-0725 at 11600 HAYDEN RD, exact county premise point inside the building. The assessor identifies the facility operator in the owner name.",
+      "basis": "Prince William Water billed 635,000.1 gallons at 11600 HAYDEN RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 11600 HAYDEN RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-52",
+      "metric": "annualWaterMgy",
+      "value": 3.2929999,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7597-42-1456 at 11800 BREWERS SPRING RD, exact county premise point inside the building.",
+      "basis": "Prince William Water billed 3,292,999.9 gallons at 11800 BREWERS SPRING RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 11800 BREWERS SPRING RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-14",
+      "metric": "annualWaterMgy",
+      "value": 1.1119998,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7597-42-2107 at 11801 BREWERS SPRING RD, exact county premise point inside the building. Virginia DEQ 73995 groups this building with others at the registered address.",
+      "basis": "Prince William Water billed 1,111,999.8 gallons at 11801 BREWERS SPRING RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 11801 BREWERS SPRING RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-11",
+      "metric": "annualWaterMgy",
+      "value": 17.1400002,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7597-62-3841 at 7510 MASON KING CT, exact county premise point inside the building. Virginia DEQ 73741 groups this building with others at the registered address.",
+      "basis": "Prince William Water billed 17,140,000.2 gallons at 7510 MASON KING CT from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 7510 MASON KING CT, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-59",
+      "metric": "annualWaterMgy",
+      "value": 0.8280005,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7597-42-1395 at 7600 DOANE DR, exact county premise point inside the building.",
+      "basis": "Prince William Water billed 828,000.5 gallons at 7600 DOANE DR from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 7600 DOANE DR, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-iron-mountain-va-6",
+      "metric": "annualWaterMgy",
+      "value": 0.2900001,
+      "epistemic": "reported",
+      "asOf": "2026-04-30",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-64-9220 at 7749 WELLINGTON RD, assessor street and one building wholly within the parcel. The assessor identifies the facility operator in the owner name.",
+      "basis": "Prince William Water billed 290,000.1 gallons at 7749 WELLINGTON RD from May 2025 through April 2026. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 7749 WELLINGTON RD, May 2025 through April 2026",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-prince-william-county",
+      "metric": "annualWaterMgy",
+      "value": 1.7100001,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7697-47-3772 at 7777 INFANTRY RIDGE RD, exact county premise point inside the building.",
+      "basis": "Prince William Water billed 1,710,000.1 gallons at 7777 INFANTRY RIDGE RD from January 2025 through December 2025. The public dataset lists Verizon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 7777 INFANTRY RIDGE RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-95",
+      "metric": "annualWaterMgy",
+      "value": 1.7670002,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-58-8732 at 8180 BETHLEHEM RD, exact county premise point inside the building. Virginia DEQ 74115 lists this building under the registry's shared address.",
+      "basis": "Prince William Water billed 1,767,000.2 gallons at 8180 BETHLEHEM RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 8180 BETHLEHEM RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-75",
+      "metric": "annualWaterMgy",
+      "value": 1.1100001,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-58-8732 at 8200 BETHLEHEM RD, exact county premise point inside the building. Virginia DEQ 74115 groups this building with others at the registered address.",
+      "basis": "Prince William Water billed 1,110,000.1 gallons at 8200 BETHLEHEM RD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 8200 BETHLEHEM RD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-prince-william-county-2",
+      "metric": "annualWaterMgy",
+      "value": 2.0799999,
+      "epistemic": "reported",
+      "asOf": "2026-04-30",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7596-27-0053 at 8300 BUCKEYE TIMBER DR, assessor street and one building wholly within the parcel.",
+      "basis": "Prince William Water billed 2,079,999.9 gallons at 8300 BUCKEYE TIMBER DR from May 2025 through April 2026. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 8300 BUCKEYE TIMBER DR, May 2025 through April 2026",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-131",
+      "metric": "annualWaterMgy",
+      "value": 1.8130002,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7696-21-7764 at 9020 FREEDOM CENTER BLVD, exact county premise point inside the building. Virginia DEQ 74171 lists this building under the registry's shared address.",
+      "basis": "Prince William Water billed 1,813,000.2 gallons at 9020 FREEDOM CENTER BLVD from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 9020 FREEDOM CENTER BLVD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-stack-nva05a",
+      "metric": "annualWaterMgy",
+      "value": 0.5020001,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7696-30-4783 at 9101 FREEDOM CENTER BLVD, exact county premise point inside the building.",
+      "basis": "Prince William Water billed 502,000.1 gallons at 9101 FREEDOM CENTER BLVD from January 2025 through December 2025. The public dataset lists MANASSAS NCP LLC for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 9101 FREEDOM CENTER BLVD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-qts-manassas-dc5",
+      "metric": "annualWaterMgy",
+      "value": 0.2299998,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7695-39-0644 at 9301 FREEDOM CENTER BLVD, assessor street and one building wholly within the parcel.",
+      "basis": "Prince William Water billed 229,999.8 gallons at 9301 FREEDOM CENTER BLVD from January 2025 through December 2025. The public dataset lists QTS Data Centers for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 9301 FREEDOM CENTER BLVD, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-va-amazon-iad-105",
+      "metric": "annualWaterMgy",
+      "value": 1.4190002,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Prince William parcel 7695-26-4469 at 9700 INNOVATION DR, assessor street and one building wholly within the parcel.",
+      "basis": "Prince William Water billed 1,419,000.2 gallons at 9700 INNOVATION DR from January 2025 through December 2025. The public dataset lists Amazon for all 12 monthly bills at this address.",
+      "source": {
+        "title": "Prince William Water bills, 9700 INNOVATION DR, January 2025 through December 2025",
+        "publisher": "Data Center Water Leaks",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bills"
+    },
+    {
+      "id": "im3-il-coresite-chicago-data-center-ch2",
+      "metric": "annualWaterMgy",
+      "value": 1.9766,
+      "asOf": "2023-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "CH2 matches the registry name, 1432 S. Clinton St and ZIP 60607.",
+      "basis": "Chicago reports 1,976.6 thousand gallons of water for the building at 1432 S. Clinton St in 2023.",
+      "source": {
+        "title": "Chicago building disclosure, property 256876, 2023",
+        "publisher": "City of Chicago",
+        "kind": "municipal_or_court_record",
+        "date": "2025-02-05",
+        "url": "https://data.cityofchicago.org/resource/xq83-jr8c.json?id=256876&data_year=2023"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "im3-il-coresite-chicago-data-center-ch2",
+      "metric": "annualElectricityMwh",
+      "value": 6086.383,
+      "asOf": "2023-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "CH2 matches the registry name, 1432 S. Clinton St and ZIP 60607.",
+      "basis": "Chicago reports 20,766,738.4 kBtu of electricity, converted at 3,412 kBtu per MWh for the building at 1432 S. Clinton St in 2023.",
+      "source": {
+        "title": "Chicago building disclosure, property 256876, 2023",
+        "publisher": "City of Chicago",
+        "kind": "municipal_or_court_record",
+        "date": "2025-02-05",
+        "url": "https://data.cityofchicago.org/resource/xq83-jr8c.json?id=256876&data_year=2023"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "im3-wa-westin-building",
+      "metric": "annualElectricityMwh",
+      "value": 73461.52,
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "Westin Building matches the registry name, 2001 6TH AVE and ZIP 98121.",
+      "basis": "Seattle reports 73,461,520 kWh of electricity for the building at 2001 6TH AVE in 2025.",
+      "source": {
+        "title": "Seattle building disclosure, property 753, 2025",
+        "publisher": "City of Seattle",
+        "kind": "municipal_or_court_record",
+        "date": "2026-12-11",
+        "url": "https://cos-data.seattle.gov/resource/teqw-tu6e.json?osebuildingid=753&datayear=2025"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "im3-mo-platte-county-3",
+      "metric": "annualWaterMgy",
+      "value": 9.8769,
+      "asOf": "2023-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "Mastercard Kansas City Data Center at 11530 NW Ambassador Dr. falls inside one IM3 building outline in Kansas City.",
+      "basis": "Kansas City reports 9,876.9 thousand gallons of water for the building at 11530 NW Ambassador Dr. in 2023.",
+      "source": {
+        "title": "Kansas City building disclosure, property 53-CM-11530, 2023",
+        "publisher": "City of Kansas City",
+        "kind": "municipal_or_court_record",
+        "date": "2025-04-01",
+        "url": "https://data.kcmo.org/resource/p92b-cm6v.json?benchmarking_id=53-CM-11530&submission_year=2023"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "peeringdb-33-svtix-san-jose",
+      "metric": "annualWaterMgy",
+      "value": 0.0114,
+      "asOf": "2024-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "Registry EPA facility 110071190129 independently confirms 250 stockton ave and ZIP 95126 in San José.",
+      "basis": "San José reports 11.4 thousand gallons of water for the building at 250 stockton ave in 2024.",
+      "source": {
+        "title": "San José building disclosure, property 0893-0-00, 2024",
+        "publisher": "City of San José",
+        "kind": "municipal_or_court_record",
+        "date": "2025-12-04",
+        "url": "https://data.sanjoseca.gov/api/3/action/datastore_search?resource_id=f7723c73-8ee3-43cd-9a3e-a8761cc29905&filters=%7B%22SAN+JOSE+BUILDING+ID%22%3A+%220893-0-00%22%7D&limit=5000"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "peeringdb-33-svtix-san-jose",
+      "metric": "annualElectricityMwh",
+      "value": 129.4904,
+      "asOf": "2024-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "Registry EPA facility 110071190129 independently confirms 250 stockton ave and ZIP 95126 in San José.",
+      "basis": "San José reports 129,490.4 kWh of electricity for the building at 250 stockton ave in 2024.",
+      "source": {
+        "title": "San José building disclosure, property 0893-0-00, 2024",
+        "publisher": "City of San José",
+        "kind": "municipal_or_court_record",
+        "date": "2025-12-04",
+        "url": "https://data.sanjoseca.gov/api/3/action/datastore_search?resource_id=f7723c73-8ee3-43cd-9a3e-a8761cc29905&filters=%7B%22SAN+JOSE+BUILDING+ID%22%3A+%220893-0-00%22%7D&limit=5000"
+      },
+      "method": "cities"
+    },
+    {
+      "id": "im3-tx-meta-el-paso-data-center",
+      "reviewed": "2026-12-14",
+      "metric": "peakOrAvgWaterMgd",
+      "value": 2.5,
+      "projection": true,
+      "basis": "The city gives Meta a maximum allocation of 2.5 million gallons per day at full build-out and an expected average of 1.5 million. The date is the city's last update to its project page.",
+      "identity": "Meta's Texas fact sheet confirms the named El Paso site in the city agreement. https://datacenters.atmeta.com/wp-content/uploads/2026/09/Meta_s-El-Paso-Data-Center.pdf",
+      "asOf": "2026-03-18",
+      "epistemic": "permitted",
+      "source": {
+        "title": "Northeast El Paso Meta data center, water allocation by phase",
+        "publisher": "City of El Paso",
+        "url": "https://www.elpasotexas.gov/data-centers#e2151",
+        "date": "2026-03-18",
+        "kind": "municipal_or_court_record"
+      },
+      "method": "reports"
+    },
+    {
+      "id": "im3-ca-coresite-sv9",
+      "reviewed": "2026-12-14",
+      "metric": "annualWaterMgy",
+      "value": 5.9,
+      "projection": true,
+      "basis": "The city's environmental study forecasts about 5.9 million gallons per year for CoreSite SV9. This is the project total, including cooling.",
+      "identity": "CoreSite lists SV9 at 2915 Stender Way. The Santa Clara filing names the same SV9 site at its planning address, 2905 Stender Way. https://www.coresite.com/data-centers/locations",
+      "asOf": "2020-07-29",
+      "epistemic": "filed",
+      "source": {
+        "title": "CoreSite SV9 initial study, environmental checklist, page 54",
+        "publisher": "City of Santa Clara",
+        "url": "https://files.ceqanet.lci.ca.gov/263590-2/attachment/9KM8EAnNjEBXtgjQxT2esQw3pU1oO9o4HGhEankvJ0ivtXgyDrYaX08ZokumGWpdUINxYE5V67nJBPSh0#page=54",
+        "date": "2020-07-29",
+        "kind": "municipal_or_court_record"
+      },
+      "method": "reports"
+    },
+    {
+      "id": "im3-ca-edgecore-silicon-valley",
+      "reviewed": "2026-12-14",
+      "metric": "annualWaterMgy",
+      "value": 5.4,
+      "projection": true,
+      "basis": "The California Energy Commission committee projected about 5.4 million gallons annually for the Laurelwood project, excluding minor landscaping and maintenance uses.",
+      "identity": "PeeringDB #13478 identifies EdgeCore Silicon Valley at 2201 Laurelwood Rd, Santa Clara. The commission identifies the same address in docket 19-SPPE-01.",
+      "asOf": "2020-01-24",
+      "epistemic": "filed",
+      "source": {
+        "title": "Laurelwood Data Center committee proposed decision, page 75",
+        "publisher": "California Energy Commission",
+        "url": "https://efiling.energy.ca.gov/GetDocument.aspx?DocumentContentId=63556&tn=231721#page=75",
+        "date": "2020-01-24",
+        "kind": "regulatory_filing"
+      },
+      "method": "reports"
+    }
+  ],
+  "review": [
+    {
+      "id": "im3-va-digital-realty-iad51",
+      "reason": "10051 BRICKYARD WAY: Billing name Amazon differs from operator DIGITAL REALTY",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-google-mango-farm-building-1",
+      "reason": "13051 ROLLINS FORD RD: County does not classify this tax parcel as a data center",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-microsoft-data-center-2",
+      "reason": "13710 UNIVERSITY BLVD: County premise and registry address differ (13760 UNIVERSITY BLVD)",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-microsoft-data-center-1",
+      "reason": "13760 UNIVERSITY BLVD: A separate registry record claims the same service address",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-amazon-iad601",
+      "reason": "7080 WELLINGTON RD: County premise and registry address differ (7086 WELLINGTON RD)",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-ntt-va10",
+      "reason": "7253 GROVE HILL BLVD: County premise and registry address differ (14300 JOHN MARSHALL HWY)",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-amazon-iad-7",
+      "reason": "7505 MASON KING CT: County premise and registry address differ (11801 BREWERS SPRING RD)",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "im3-va-copt-dc-6",
+      "reason": "9651 HORNBAKER RD: A separate registry record claims the same service address",
+      "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv"
+    },
+    {
+      "id": "peeringdb-440-coresite-chicago-ch1",
+      "reason": "427 S. Lasalle — Multiple registry facilities share this building",
+      "url": "https://data.cityofchicago.org/resource/xq83-jr8c.json?id=131236&data_year=2023"
+    },
+    {
+      "id": "peeringdb-3488-crown-castle-chicago-725-s-wells",
+      "reason": "725 S. Wells — Street matches but the filing does not identify the registry facility or building",
+      "url": "https://data.cityofchicago.org/resource/xq83-jr8c.json?id=257174&data_year=2023"
+    },
+    {
+      "id": "peeringdb-981-quadranet-dtla",
+      "reason": "530 W 6TH ST — Street matches but the filing does not identify the registry facility or building",
+      "url": "https://data.lacity.org/resource/9yda-i4ya.json?building_id=484421840069&program_year=2025"
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw28",
+      "reason": "DFW28 — The operator lists 850 E. Collins Boulevard, Richardson, TX 75081 and the registry lists 1232 Alma Rd., Dallas, TX",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw28"
+    },
+    {
+      "id": "im3-nj-digital-realty-new-jersey-ewr20",
+      "reason": "EWR20 — The operator lists 100 Delawanna Avenue, Clifton, NJ 07014 and the registry lists 2 Peekay Drive, Passaic, NJ",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/ewr20"
+    },
+    {
+      "id": "im3-nj-digital-realty-new-jersey-ewr21",
+      "reason": "EWR21 — The operator lists 2 Peekay Drive, Clifton, NJ 07014 and the registry lists 100 Delawanna Avenue, Passaic, NJ",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/ewr21"
+    },
+    {
+      "id": "im3-va-digital-realty-iad24",
+      "reason": "IAD24 — The operator lists 43830 Devin Shafron Drive (Bldg F), Ashburn, VA 20147 and the registry lists 43940 DEVIN SHAFRON DR, Loudoun, VA",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/iad24"
+    },
+    {
+      "id": "im3-va-digital-realty-iad38",
+      "reason": "IAD38 — The operator lists 44100 Digital Loudoun Plaza, Bldg J, Ashburn, VA 20147 and the registry lists 44060 Digital Loudoun Plaza, Loudoun, VA",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/iad38"
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc15",
+      "reason": "SJC15 — The operator lists 1201 Comstock Street, Santa Clara, CA 95054 and the registry lists 1500 Space Park Drive, Santa Clara, CA",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc15"
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc16",
+      "reason": "SJC16 — The operator lists 1525 Comstock Street, Santa Clara, CA 95054 and the registry lists 1201 Comstock Street, Santa Clara, CA",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc16"
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc37",
+      "reason": "SJC37 — The operator lists 641 Walsh Ave, Santa Clara, CA 95050 and the registry lists 2805 Lafayette St, Santa Clara, CA",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc37"
     }
   ]
 }
