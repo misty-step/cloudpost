@@ -1,26 +1,35 @@
 {
   "day": "2026-12-14",
-  "run": "49365886756",
+  "run": "49371955800",
   "counts": {
-    "gapSearches": 54,
+    "bulkTargets": 2173,
+    "bulkRechecked": 0,
+    "bulkChecked": 2173,
+    "bulkSearches": 10,
+    "bulkCatalogEntries": 727,
+    "bulkSources": 41,
+    "bulkNewSources": 22,
+    "bulkRows": 4027,
+    "bulkFailures": 1,
+    "gapSearches": 58,
     "benchmarks": 73,
     "benchmarkCandidates": 0,
     "benchmarkFailures": 0,
     "discoveryFailures": 0,
-    "verified": 25,
+    "verified": 38,
     "rejected": 0,
-    "published": 25,
-    "review": 19,
-    "addedWater": 22,
-    "addedPower": 1,
-    "addedWaterProjections": 3,
-    "water": 92,
+    "published": 13,
+    "review": 20,
+    "addedWater": 13,
+    "addedPower": 0,
+    "addedWaterProjections": 0,
+    "water": 105,
     "power": 386,
-    "both": 44,
-    "assigned": 103,
-    "searched": 103,
+    "both": 45,
+    "assigned": 107,
+    "searched": 107,
     "documents": 142,
-    "withFigures": 78,
+    "withFigures": 75,
     "inventory": 89,
     "matched": 89,
     "differences": 0,
@@ -1016,6 +1025,240 @@
         "kind": "regulatory_filing"
       },
       "method": "reports"
+    },
+    {
+      "id": "im3-mo-platte-county",
+      "metric": "annualWaterMgy",
+      "value": 2.9859,
+      "asOf": "2019-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "Its reporting point falls in the mapped facility outline. The city uses 11155 N AIRWORLD DR in another release for the same property number, name and ZIP. See https://data.kcmo.org/resource/eys4-sd8d.json.",
+      "basis": "The building at 11155 NW Airworld Dr reported 2,985,900.0 gallons in 2019. This is a building total for a property classified as a data center.",
+      "source": {
+        "url": "https://data.kcmo.org/resource/p8a5-sdg4.json?kansas_city_building_reporting=53-CM-11130&year_ending=2019-12-31T00%3A00%3A00.000",
+        "title": "2019 Kansas City Energy and Water Consumption Benchmarking for Community-Wide Buildings, property 53-CM-11130",
+        "publisher": "Office of Environmental Quality",
+        "kind": "municipal_or_court_record",
+        "date": "2020-08-31"
+      },
+      "method": "bulk_catalog"
+    },
+    {
+      "id": "peeringdb-519-lumen-boston",
+      "metric": "annualWaterMgy",
+      "value": 0.0789,
+      "asOf": "2024-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "The registered street matches one building and its independently mapped location.",
+      "basis": "The building at 300 Bent Street reported 78,900.0 gallons in 2024. This is a building total for a property classified as a data center.",
+      "source": {
+        "url": "https://data.cambridgema.gov/resource/72g6-j7aq.json?reporting_id=B1558&data_year=2024",
+        "title": "Cambridge Building Energy Use Disclosure Ordinance (BEUDO) Data 2015-2024, property B1558",
+        "publisher": "Community Development Department",
+        "kind": "municipal_or_court_record",
+        "date": "2025-12-15"
+      },
+      "method": "bulk_catalog"
+    },
+    {
+      "id": "im3-pa-terminal-commerce-building",
+      "metric": "annualWaterMgy",
+      "value": 7.9476,
+      "asOf": "2023-12-31",
+      "reviewed": "2026-12-14",
+      "epistemic": "filed",
+      "identity": "The city reporting point falls inside the building's single, unique mapped outline.",
+      "basis": "The 2023 filing for 401 North Broad reports 7,947,600 gallons from all sources. The total covers one building classified as a data center.",
+      "source": {
+        "title": "City of Philadelphia building disclosures 2023, property 3830317",
+        "url": "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/properties_reported_2023/FeatureServer/0/query?f=json&outFields=%2A&outSR=4326&returnGeometry=true&where=portfolio_manager_id%3D3830317+AND+data_year%3D2023",
+        "publisher": "City of Philadelphia",
+        "date": "2025-09-24",
+        "kind": "municipal_or_court_record"
+      },
+      "method": "bulk_city"
+    },
+    {
+      "id": "im3-va-amazon-iad-134",
+      "metric": "annualWaterMgy",
+      "value": 0.091,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Fairfax County’s address point on parcel 0341 03  0013 falls inside only the Amazon IAD-134 building. Virginia DEQ permit 74239 lists its code.",
+      "basis": "Fairfax Water billed Amazon 91,000 gallons at 3980 VIRGINIA MALLORY DR on four quarterly statements issued in 2025, dated 2025-01-28 through 2025-10-23. The year refers to billed supply at this address. Meter periods can cross calendar years.",
+      "source": {
+        "title": "Fairfax Water bills, 3980 VIRGINIA MALLORY DR, 2025",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "publisher": "Data Center Water Leaks",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bulk_utility"
+    },
+    {
+      "id": "im3-va-amazon-iad-9",
+      "metric": "annualWaterMgy",
+      "value": 9.062,
+      "epistemic": "reported",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "identity": "Fairfax County’s address point on parcel 0343 09  0003A falls inside only the Amazon IAD-9 building. Virginia DEQ permit 73294 lists its code.",
+      "basis": "Fairfax Water billed Amazon 9,062,000 gallons at 4100 WESTFAX DR on four quarterly statements issued in 2025, dated 2025-02-03 through 2025-10-29. The year refers to billed supply at this address. Meter periods can cross calendar years.",
+      "source": {
+        "title": "Fairfax Water bills, 4100 WESTFAX DR, 2025",
+        "url": "https://www.datacenterwaterleaks.com/data/wateruse.csv",
+        "publisher": "Data Center Water Leaks",
+        "kind": "public_reporting",
+        "date": "2026-10-25"
+      },
+      "method": "bulk_utility"
+    },
+    {
+      "id": "im3-nc-caldwell-county-2",
+      "metric": "annualWaterMgy",
+      "value": 344.3,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Google reports 344.3 million US gallons consumed at Lenoir, NC, during 2025.",
+      "identity": "The IM3 campus boundary labeled Google Lenoir Data Center identifies this site in Caldwell County, NC. The figure covers the whole campus.",
+      "source": {
+        "title": "Google 2026 Environmental Report, page 97 (PDF revision)",
+        "publisher": "Google",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-07-10"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-az-maricopa-county-4",
+      "metric": "annualWaterMgy",
+      "value": 9.7,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Google reports 9.7 million US gallons consumed at Mesa, AZ, during 2025.",
+      "identity": "The IM3 campus boundary labeled Google Data Center identifies this site in Maricopa County, AZ. The figure covers the whole campus. Mesa permit PMT24-12148 identifies Google at the catalog address, 7232 E Elliot Rd.",
+      "source": {
+        "title": "Google 2026 Environmental Report, page 97 (PDF revision)",
+        "publisher": "Google",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-07-10"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-ne-google",
+      "metric": "annualWaterMgy",
+      "value": 183.9,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Google reports 183.9 million US gallons consumed at Omaha, NE, during 2025.",
+      "identity": "The IM3 campus boundary labeled Google Omaha Data Center identifies this site in Douglas County, NE. The figure covers the whole campus.",
+      "source": {
+        "title": "Google 2026 Environmental Report, page 97 (PDF revision)",
+        "publisher": "Google",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-07-10"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-il-meta-3",
+      "metric": "annualWaterMgy",
+      "value": 1,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Meta reports 1 million US gallons consumed at DeKalb, IL, during 2025. Meta rounds to whole millions.",
+      "identity": "The IM3 campus boundary labeled DeKalb Meta Data Center identifies this site in DeKalb County, IL. The figure covers the whole campus.",
+      "source": {
+        "title": "Meta 2026 Sustainability Report, page 76 (PDF revision)",
+        "publisher": "Meta",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-al-madison-county",
+      "metric": "annualWaterMgy",
+      "value": 85,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Meta reports 85 million US gallons consumed at Huntsville, AL, during 2025. Meta rounds to whole millions.",
+      "identity": "The IM3 campus boundary labeled Meta Huntsville Data Center identifies this site in Madison County, AL. The figure covers the whole campus.",
+      "source": {
+        "title": "Meta 2026 Sustainability Report, page 76 (PDF revision)",
+        "publisher": "Meta",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "meta-kuna-idaho",
+      "metric": "annualWaterMgy",
+      "value": 1,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Meta reports 1 million US gallons withdrawn at Kuna, ID, during 2025. Meta rounds to whole millions. Consumption rounds to zero, so the exact volume consumed is unknown. This period predates the September 2026 launch.",
+      "identity": "The reviewed Kuna, ID campus and Meta’s directory identify the same site.",
+      "source": {
+        "title": "Meta 2026 Sustainability Report, page 75 (PDF revision)",
+        "publisher": "Meta",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=75",
+        "date": "2026-12-11"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-or-meta-2",
+      "metric": "annualWaterMgy",
+      "value": 38,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Meta reports 38 million US gallons consumed at Prineville, OR, during 2025. Meta rounds to whole millions.",
+      "identity": "The IM3 campus boundary labeled Meta Prineville Data Center identifies this site in Crook County, OR. The figure covers the whole campus.",
+      "source": {
+        "title": "Meta 2026 Sustainability Report, page 76 (PDF revision)",
+        "publisher": "Meta",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11"
+      },
+      "method": "bulk_operator"
+    },
+    {
+      "id": "im3-ga-meta-2",
+      "metric": "annualWaterMgy",
+      "value": 27,
+      "epistemic": "disclosed",
+      "asOf": "2025-12-31",
+      "reviewed": "2026-12-14",
+      "basis": "Meta reports 27 million US gallons consumed at Stanton Springs, GA, during 2025. Meta rounds to whole millions.",
+      "identity": "The IM3 campus boundary labeled Meta Stanton Springs Data Center identifies this site in Newton County, GA. The figure covers the whole campus.",
+      "source": {
+        "title": "Meta 2026 Sustainability Report, page 76 (PDF revision)",
+        "publisher": "Meta",
+        "kind": "operator_disclosure",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11"
+      },
+      "method": "bulk_operator"
     }
   ],
   "review": [
@@ -1113,6 +1356,35 @@
       "id": "im3-ca-digital-realty-silicon-valley-sjc37",
       "reason": "SJC37 — The operator lists 641 Walsh Ave, Santa Clara, CA 95050 and the registry lists 2805 Lafayette St, Santa Clara, CA",
       "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc37"
+    },
+    {
+      "id": "peeringdb-10-digital-realty-nyc-60-hudson",
+      "reason": "City records overlap another building or conflict with the registered street.",
+      "url": "https://data.cityofnewyork.us/resource/4tys-3tzj.json?property_id=2614608&year_ending=2018-12-31T00%3A00%3A00.000"
     }
+  ],
+  "catalog": [
+    "https://data.cambridgema.gov/resource/72g6-j7aq.json",
+    "https://data.cityofchicago.org/resource/xq83-jr8c.json",
+    "https://data.cityofnewyork.us/resource/4t62-jm4m.json",
+    "https://data.cityofnewyork.us/resource/4tys-3tzj.json",
+    "https://data.cityofnewyork.us/resource/5zyy-y8am.json",
+    "https://data.cityofnewyork.us/resource/77q4-nkfh.json",
+    "https://data.cityofnewyork.us/resource/7x5e-2fxh.json",
+    "https://data.cityofnewyork.us/resource/nbun-wekj.json",
+    "https://data.cityofnewyork.us/resource/usc3-8zwd.json",
+    "https://data.cityofnewyork.us/resource/utpj-74fz.json",
+    "https://data.cityofnewyork.us/resource/wcm8-aq5w.json",
+    "https://data.cityofnewyork.us/resource/yr5p-wjer.json",
+    "https://data.kcmo.org/resource/6yz6-u3jm.json",
+    "https://data.kcmo.org/resource/8ygr-6znk.json",
+    "https://data.kcmo.org/resource/9xwa-2b59.json",
+    "https://data.kcmo.org/resource/c3sg-zqga.json",
+    "https://data.kcmo.org/resource/eys4-sd8d.json",
+    "https://data.kcmo.org/resource/iy94-ug87.json",
+    "https://data.kcmo.org/resource/j5a7-mcmg.json",
+    "https://data.kcmo.org/resource/p8a5-sdg4.json",
+    "https://data.kcmo.org/resource/p92b-cm6v.json",
+    "https://data.lacity.org/resource/9yda-i4ya.json"
   ]
 }
