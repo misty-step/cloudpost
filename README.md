@@ -29,6 +29,8 @@ reusing data.
 
 - A [nightly evidence review](docs/research.md) searches for projects and
   checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
+  Each night it searches for new public water datasets and compares every site
+  missing a water figure with the available bulk records.
   It publishes new figures and citations after verifying site identity, units,
   scope and reporting period. The [latest receipt](https://cloudpost.mistystep.io/api/research)
   lists findings, coverage changes and ambiguous cases. Use `bun run cli summary --published`
@@ -54,6 +56,7 @@ Apply local schema changes with
 | `./scripts/check verify` | Also check upstream availability, CLI and local HTTP responses |
 | `bun run capture --size 390x844 --theme dark` | Exercise the running Worker on port 8788 in headless Chromium |
 | `bun run research` | Print the scheduled sites, missing figures and discovery states |
+| `bun run backfill` | Compare all water gaps without publishing using the [research dependencies](docs/research.md) |
 | `bun run nightly` | Check operators, filings and web evidence without publishing |
 | `uv run scripts/benchmarks.py` | Check annual electricity and water records |
 | `bun run cli --help` | Query the catalog, sites and observations without a browser |

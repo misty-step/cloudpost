@@ -3,7 +3,7 @@
 [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml)
 runs daily at 10:17 UTC on hosted Linux. Trigger an extra run from main with
 `gh workflow run research.yml --ref main`. The job needs no Mac, personal login
-session or Cloudflare deployment key. Cloudflare imports the data hourly.
+session or Cloudflare deployment key. Cloudflare checks for a new receipt every ten minutes.
 
 [The latest run](https://cloudpost.mistystep.io/api/research) shows new
 coverage, cited findings and the review queue. In the atlas open **Data
@@ -11,7 +11,55 @@ coverage** and expand **Published findings and sources**. Select a building
 and open a measurement to see its period and basis. CSV and GeoJSON exports
 include the citation links.
 
-## Discovery and verification
+## Bulk water search
+
+Every night the job compares **every site missing water** with the available
+bulk records. It also revisits earlier bulk findings for revisions, keeping
+those IDs out of the missing count. The individual search rotation runs
+separately. A comparison can end without a match, especially when the registry
+provides only a point or the source combines multiple sites.
+
+- Exa searches the web for datasets and links from publisher pages, including
+  four rotating state searches. The collector also queries the US Socrata
+  catalog and remembers working dataset URLs between runs. It reconstructs
+  requests from validated portal names and identifiers. It checks official
+  provenance on the publisher's portal and infers property, address,
+  classification, period, total water and unit fields. Newly discovered
+  releases with compatible schemas work without a code change.
+- The ArcGIS collector looks up public releases from Philadelphia and
+  Washington, DC. Both municipal collectors retrieve a matching property
+  separately and check the site against the entire registry, including sites
+  with water data. A building total stays with that building.
+- The operator collector locates annual reports for Google, Meta and
+  Microsoft. It checks units, tables, years, location directories and
+  campus boundaries. It distinguishes consumption from withdrawal and
+  skips market totals and figures rounded to zero.
+- The utility collector checks quarterly Fairfax Water bills against county
+  address points, individual buildings and Virginia permits. It verifies four
+  statements and the preceding billing date. Billing and meter periods may
+  differ. Recycled water benefits alone cannot establish deliveries.
+
+Unknown layouts and unmatched records stay out of the published figures.
+A new portal type or incompatible report format needs an adapter. Downloaded
+code is never executed. The GitHub artifact contains the following audit files.
+
+| File | Contents |
+| --- | --- |
+| `backfill.csv` and `backfill.json` | One result per missing site with the reason and any citation. The candidate count covers Socrata only. |
+| `bulk-search.json` | Search leads and page retrieval outcomes |
+| `bulk-plan.json` | Original missing IDs, earlier findings to recheck and candidate links |
+| `bulk-sources.json` | Sources, mappings, row counts, unsupported datasets and errors |
+| `bulk-results.json` | Candidate figures, excluded matches, disputes and checks |
+
+Counts of catalog listings can include the same release in several searches.
+Source and row counts include identity records such as address points.
+A failed catalog sweep stays incomplete. Failed downloads are retried on
+later runs. To compare locally without publishing, install the Python
+dependencies pinned in the workflow and run
+`METRICS_PYTHON=/path/to/venv/bin/python bun run backfill`. Inspect
+`out/backfill/`. The local result labels eligible figures as verified.
+
+## Individual searches and verification
 
 - Each night the job downloads the previous receipt as JSON. It uses published
   coverage to choose gaps. Sites with one figure get a focused search every
@@ -81,5 +129,5 @@ period. Update the relevant adapter and test, or record authoritative
 evidence in `src/data/site-evidence.json` or `src/data/flagship-dossiers.json`.
 Run `bun run research --sync` for bundled data, then `./scripts/check fast`.
 Run the Python tests using the pinned workflow dependencies with
-`python -m unittest discover -s scripts -p 'test_discover*.py'`. Verify the
+`python -m unittest discover -s scripts -p 'test_*.py'`. Verify the
 deployed site, citation, coverage totals and following research run.
