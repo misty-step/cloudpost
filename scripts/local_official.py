@@ -56,7 +56,7 @@ def directory(groups):
     res.raise_for_status()
     rows = {}
     for r in csv.DictReader(io.StringIO(res.content.decode("utf-8-sig"))):
-        if r["Domain type"] in {"County", "City", "State"}:
+        if r["Domain type"] in {"County", "City", "State"} or r["Domain name"] == "dc.gov":
             rows.setdefault(r["State"], []).append(r)
     if len(rows) < 51:
         raise ValueError("Incomplete .gov directory")
@@ -65,7 +65,7 @@ def directory(groups):
         county = norm(g["name"])
         stem = re.sub("county$|city$|parish$|borough$|municipality$", "", county)
         candidates = set()
-        for row in rows[g["state"]]:
+        for row in rows.get(g["state"], []):
             org = norm(row["Organization name"])
             name = row["Domain name"].lower()
             if (org in {county, "countyof"+stem, "cityandcountyof"+stem, "cityof"+stem, "parishof"+stem,
