@@ -72,7 +72,8 @@ async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOu
     let res: Response;
     try {
       res = await attempt("HEAD");
-      if (res.status === 405 || res.status === 403 || res.status === 400 || res.status === 406) {
+      // Some municipal document systems return a 404 for HEAD on a valid PDF.
+      if ([400, 403, 404, 405, 406].includes(res.status)) {
         await res.body?.cancel();
         res = await attempt("GET");
       }
@@ -277,10 +278,10 @@ async function main(): Promise<void> {
   );
   const uniqueUrls = Array.from(
     new Set(
-      curatedFacilities.flatMap((f) => [
-        ...f.sources.map((s) => s.url),
-        ...f.regulatory.permits.map((p) => p.url),
-      ]),
+      ALL_FACILITIES.flatMap(f => f.catalogTier === "registry"
+        ? f.sources.filter(s => s.id.startsWith("evidence-")).map(s => s.url)
+        : [...f.sources.map(s => s.url), ...f.regulatory.permits.map(p => p.url)]
+      ).map(url => url.split("#")[0]),
     ),
   );
 

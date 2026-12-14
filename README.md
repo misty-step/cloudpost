@@ -12,7 +12,11 @@ beside two or three names to compare them. The address bar preserves the view.
 This is a public inventory with gaps. Some listings describe individual
 buildings on a larger campus. A registry entry alone cannot establish
 commissioning, power use or a permit. A site's full build-out can include
-operating capacity. Proposals and press figures stay separate. Blank export
+operating capacity. The electricity filter also finds operator ratings and
+annual building electricity in MWh. Neither contributes to the operating or
+planned MW totals. Water figures can be consumption, withdrawals, municipal
+bills or projections. Check the reporting period and scope before comparing
+two sites. Proposals and press figures stay separate. Blank export
 cells mean unknown. Open a figure for its definition, date and source.
 
 The national inventory combines [IM3](https://github.com/IMMM-SFA/datacenter-atlas),
@@ -24,9 +28,9 @@ reusing data.
 ## Updating the atlas
 
 - A [nightly evidence review](docs/research.md) searches for projects and
-  checks existing sites against original documents. Run `bun run research`
-  to see the assignment. The local Codex schedule requires an available host
-  and signed-in tools. An assigned site has not necessarily been reviewed.
+  checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
+  The [latest receipt](https://cloudpost.mistystep.io/api/research) lists completed checks
+  and refreshed ratings. Search matches await review.
 - The Cloudflare Worker refreshes regional grid data, filings and priority
   weather and river stations hourly. Opening a site checks its own stations.
   Times on readings come from the source. A late or failed feed stays visible.
@@ -47,6 +51,9 @@ Apply local schema changes with
 | `./scripts/check fast` | Check types, tests, catalog and production build |
 | `./scripts/check verify` | Also check upstream availability, CLI and local HTTP responses |
 | `bun run capture --size 390x844 --theme dark` | Exercise the running Worker on port 8788 in headless Chromium |
+| `bun run research` | Print the scheduled sites, missing figures and discovery states |
+| `bun run nightly` | Check operators, filings and web evidence without publishing |
+| `uv run scripts/benchmarks.py` | Check annual electricity and water records |
 | `bun run cli --help` | Query the catalog, sites and observations without a browser |
 | `bun run deploy` | Build and publish to Cloudflare using the existing account |
 
