@@ -1,0 +1,551 @@
+{
+  "day": "2026-12-14",
+  "run": "49358173596",
+  "counts": {
+    "assigned": 49,
+    "searched": 49,
+    "documents": 49,
+    "withFigures": 28,
+    "inventory": 89,
+    "matched": 89,
+    "differences": 0,
+    "filings": 32,
+    "liveFeeds": 3
+  },
+  "ratings": [
+    {
+      "id": "im3-az-digital-realty-phoenix-phx15",
+      "url": "https://www.digitalrealty.com/data-centers/americas/phoenix/phx15",
+      "scope": "utility",
+      "value": 54
+    },
+    {
+      "id": "im3-ca-365-main-street-data-center",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sfo12",
+      "scope": "utility",
+      "value": 15
+    },
+    {
+      "id": "im3-ca-databank-santa-clara-sfo1",
+      "url": "https://www.databank.com/data-centers/silicon-valley/santa-clara/",
+      "scope": "it",
+      "value": 3
+    },
+    {
+      "id": "im3-ca-digital-realty",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/oak10",
+      "scope": "utility",
+      "value": 14.5
+    },
+    {
+      "id": "im3-ca-digital-realty-san-francisco-sfo10",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sfo10",
+      "scope": "utility",
+      "value": 45
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sc1",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sc1",
+      "scope": "utility",
+      "value": 60
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc10",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc10",
+      "scope": "utility",
+      "value": 18
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc11",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc11",
+      "scope": "utility",
+      "value": 9
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc30",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc30",
+      "scope": "utility",
+      "value": 9
+    },
+    {
+      "id": "im3-ca-digital-realty-silicon-valley-sjc34",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc34",
+      "scope": "utility",
+      "value": 7.5
+    },
+    {
+      "id": "im3-ca-drt-lax10",
+      "url": "https://www.digitalrealty.com/data-centers/americas/los-angeles/lax10",
+      "scope": "utility",
+      "value": 27
+    },
+    {
+      "id": "im3-ca-drt-lax12",
+      "url": "https://www.digitalrealty.com/data-centers/americas/los-angeles/lax12",
+      "scope": "utility",
+      "value": 18
+    },
+    {
+      "id": "im3-co-databank-den1",
+      "url": "https://www.databank.com/data-centers/denver/englewood/",
+      "scope": "it",
+      "value": 2
+    },
+    {
+      "id": "im3-co-databank-den2",
+      "url": "https://www.databank.com/data-centers/denver/centennial-campus/centennial/",
+      "scope": "it",
+      "value": 4
+    },
+    {
+      "id": "im3-co-databank-den4",
+      "url": "https://www.databank.com/data-centers/denver/westminster/",
+      "scope": "it",
+      "value": 0.5
+    },
+    {
+      "id": "im3-co-databank-den5",
+      "url": "https://www.databank.com/data-centers/denver/centennial-campus/den5/",
+      "scope": "it",
+      "value": 16
+    },
+    {
+      "id": "im3-il-digital-realty-ord11",
+      "url": "https://www.digitalrealty.com/data-centers/americas/chicago/ord11",
+      "scope": "utility",
+      "value": 10
+    },
+    {
+      "id": "im3-mn-databank",
+      "url": "https://www.databank.com/data-centers/minneapolis/brooklyn-park-campus/brooklyn-park/",
+      "scope": "it",
+      "value": 9
+    },
+    {
+      "id": "im3-nj-databank-piscataway-ewr2",
+      "url": "https://www.databank.com/data-centers/new-jersey/piscataway/",
+      "scope": "it",
+      "value": 3
+    },
+    {
+      "id": "im3-nj-digital-realty-new-york-ewr11",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/ewr11",
+      "scope": "utility",
+      "value": 26
+    },
+    {
+      "id": "im3-nj-digital-realty-new-york-ewr12",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/ewr12",
+      "scope": "utility",
+      "value": 34
+    },
+    {
+      "id": "im3-nv-databank-las-vegas-las1",
+      "url": "https://www.databank.com/data-centers/las-vegas/7185-pollock-drive/",
+      "scope": "it",
+      "value": 3.35
+    },
+    {
+      "id": "im3-ny-databank-lga3",
+      "url": "https://www.databank.com/data-centers/new-york-city/orangeburg-campus/lga3/",
+      "scope": "it",
+      "value": 20
+    },
+    {
+      "id": "im3-or-digital-realty-pdx10-data-center",
+      "url": "https://www.digitalrealty.com/data-centers/americas/portland/pdx10",
+      "scope": "utility",
+      "value": 10
+    },
+    {
+      "id": "im3-pa-databank-pittsburgh-pit2",
+      "url": "https://www.databank.com/data-centers/pittsburgh/summit-park-campus/summit-park/",
+      "scope": "it",
+      "value": 5
+    },
+    {
+      "id": "im3-tx-databank",
+      "url": "https://www.databank.com/data-centers/dallas/400-south-akard/",
+      "scope": "it",
+      "value": 7
+    },
+    {
+      "id": "im3-tx-databank-dallas-empire-central-data-center",
+      "url": "https://www.databank.com/data-centers/dallas/1100-empire-central-place/",
+      "scope": "it",
+      "value": 4
+    },
+    {
+      "id": "im3-tx-databank-plano-data-center",
+      "url": "https://www.databank.com/data-centers/dallas/plano-campus/plano-data-center/",
+      "scope": "it",
+      "value": 12
+    },
+    {
+      "id": "im3-tx-digital-realty-austin-aus11",
+      "url": "https://www.digitalrealty.com/data-centers/americas/austin/aus11",
+      "scope": "utility",
+      "value": 16
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw16",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw16",
+      "scope": "utility",
+      "value": 12
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw17",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw17",
+      "scope": "utility",
+      "value": 12.4
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw18",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw18",
+      "scope": "utility",
+      "value": 60
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw29",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw29",
+      "scope": "utility",
+      "value": 12.4
+    },
+    {
+      "id": "im3-tx-digital-realty-dallas-dfw35",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw35",
+      "scope": "utility",
+      "value": 12.75
+    },
+    {
+      "id": "im3-ut-databank-slc2",
+      "url": "https://www.databank.com/data-centers/salt-lake-city/granite-point-campus/14944-s-pony-express-road/",
+      "scope": "it",
+      "value": 3.25
+    },
+    {
+      "id": "im3-ut-databank-slc3",
+      "url": "https://www.databank.com/data-centers/salt-lake-city/granite-point-campus/14926-s-pony-express-road/",
+      "scope": "it",
+      "value": 7
+    },
+    {
+      "id": "im3-ut-databank-slc4",
+      "url": "https://www.databank.com/data-centers/salt-lake-city/granite-point-campus/14860-s-pony-express-road/",
+      "scope": "it",
+      "value": 3.67
+    },
+    {
+      "id": "im3-ut-databank-slc6",
+      "url": "https://www.databank.com/data-centers/salt-lake-city/granite-point-campus/slc6/",
+      "scope": "it",
+      "value": 22
+    },
+    {
+      "id": "im3-va-databank-iad1",
+      "url": "https://www.databank.com/data-centers/northern-virginia/ashburn-campus/ashburn/",
+      "scope": "it",
+      "value": 9.9
+    },
+    {
+      "id": "im3-va-databank-iad3",
+      "url": "https://www.databank.com/data-centers/northern-virginia/ashburn-campus/iad3/",
+      "scope": "it",
+      "value": 40
+    },
+    {
+      "id": "im3-va-databank-iad4",
+      "url": "https://www.databank.com/data-centers/northern-virginia/ashburn-campus/iad4/",
+      "scope": "it",
+      "value": 20
+    },
+    {
+      "id": "im3-va-digital-realty-acc4",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/acc4",
+      "scope": "utility",
+      "value": 34.5
+    },
+    {
+      "id": "im3-va-digital-realty-acc5",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/acc5",
+      "scope": "utility",
+      "value": 34.5
+    },
+    {
+      "id": "im3-va-digital-realty-acc6",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/acc6",
+      "scope": "utility",
+      "value": 34.5
+    },
+    {
+      "id": "im3-va-digital-realty-acc7",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/acc7",
+      "scope": "utility",
+      "value": 34.5
+    },
+    {
+      "id": "im3-va-digital-realty-iad14",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/iad14",
+      "scope": "utility",
+      "value": 12
+    },
+    {
+      "id": "im3-va-digital-realty-va3",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/va3",
+      "scope": "utility",
+      "value": 34.5
+    },
+    {
+      "id": "im3-wa-westin-building",
+      "url": "https://www.digitalrealty.com/data-centers/americas/seattle/sea10",
+      "scope": "utility",
+      "value": 16.5
+    },
+    {
+      "id": "peeringdb-10-digital-realty-nyc-60-hudson",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/jfk12",
+      "scope": "utility",
+      "value": 3.75
+    },
+    {
+      "id": "peeringdb-10910-databank-san-diego-san1",
+      "url": "https://www.databank.com/data-centers/san-diego/12270-world-trade-drive/",
+      "scope": "it",
+      "value": 7.2
+    },
+    {
+      "id": "peeringdb-10916-databank-atlanta-atl3",
+      "url": "https://www.databank.com/data-centers/atlanta/1150-white-street-southwest/",
+      "scope": "it",
+      "value": 6
+    },
+    {
+      "id": "peeringdb-10919-databank-chicago-ord4",
+      "url": "https://www.databank.com/data-centers/chicago/oak-brook/",
+      "scope": "it",
+      "value": 8.75
+    },
+    {
+      "id": "peeringdb-10924-databank-dallas-dfw7",
+      "url": "https://www.databank.com/data-centers/dallas/lbj-freeway/",
+      "scope": "it",
+      "value": 0.94
+    },
+    {
+      "id": "peeringdb-10926-databank-waco-act1",
+      "url": "https://www.databank.com/data-centers/waco/waco-700-austin-avenue/",
+      "scope": "it",
+      "value": 0.8
+    },
+    {
+      "id": "peeringdb-10927-databank-kansas-city-mci3",
+      "url": "https://www.databank.com/data-centers/kansas-city/south-lake-campus/south-lake/",
+      "scope": "it",
+      "value": 12.75
+    },
+    {
+      "id": "peeringdb-10929-databank-indianapolis-ind1",
+      "url": "https://www.databank.com/data-centers/indianapolis/731-west-henry-street/",
+      "scope": "it",
+      "value": 2.1
+    },
+    {
+      "id": "peeringdb-10930-databank-indianapolis-ind2",
+      "url": "https://www.databank.com/data-centers/indianapolis/650-west-henry-street/",
+      "scope": "it",
+      "value": 3.75
+    },
+    {
+      "id": "peeringdb-10933-databank-irvine-sna2",
+      "url": "https://www.databank.com/data-centers/irvine/17400-von-karman-avenue/",
+      "scope": "it",
+      "value": 8
+    },
+    {
+      "id": "peeringdb-120-digital-realty-nyc-32-aofa",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/jfk13",
+      "scope": "utility",
+      "value": 9.5
+    },
+    {
+      "id": "peeringdb-12488-digital-realty-chi-9333-grand-ave",
+      "url": "https://www.digitalrealty.com/data-centers/americas/chicago/ord12",
+      "scope": "utility",
+      "value": 10
+    },
+    {
+      "id": "peeringdb-12489-digital-realty-chi-9355-grand-ave",
+      "url": "https://www.digitalrealty.com/data-centers/americas/chicago/ord13",
+      "scope": "utility",
+      "value": 26
+    },
+    {
+      "id": "peeringdb-125-digital-realty-atl13-atlanta",
+      "url": "https://www.digitalrealty.com/data-centers/americas/atlanta/atl13",
+      "scope": "utility",
+      "value": 9.5
+    },
+    {
+      "id": "peeringdb-1475-databank-houston-galleria-hou5",
+      "url": "https://www.databank.com/data-centers/houston/4201-southwest-freeway/",
+      "scope": "it",
+      "value": 5.25
+    },
+    {
+      "id": "peeringdb-16-digital-realty-nyc-111-8th-ave",
+      "url": "https://www.digitalrealty.com/data-centers/americas/new-york/jfk10",
+      "scope": "utility",
+      "value": 18.5
+    },
+    {
+      "id": "peeringdb-16591-databank-houston-west-hou3",
+      "url": "https://www.databank.com/data-centers/houston/westway-park-campus/11003-corporate-centre-dr/",
+      "scope": "it",
+      "value": 6.5
+    },
+    {
+      "id": "peeringdb-171-digital-realty-phx10-120-e-van-buren",
+      "url": "https://www.digitalrealty.com/data-centers/americas/phoenix/phx10",
+      "scope": "utility",
+      "value": 32
+    },
+    {
+      "id": "peeringdb-1738-databank-dallas-dfw6",
+      "url": "https://www.databank.com/data-centers/dallas/love-field/",
+      "scope": "it",
+      "value": 0.675
+    },
+    {
+      "id": "peeringdb-2251-digital-realty-bos14-boston",
+      "url": "https://www.digitalrealty.com/data-centers/americas/boston/bos14",
+      "scope": "utility",
+      "value": 30
+    },
+    {
+      "id": "peeringdb-2958-databank-memphis-mem1",
+      "url": "https://www.databank.com/data-centers/memphis/7620-appling-center-drive/",
+      "scope": "it",
+      "value": 0.45
+    },
+    {
+      "id": "peeringdb-2960-databank-chicago-ord3",
+      "url": "https://www.databank.com/data-centers/chicago/mount-prospect/",
+      "scope": "it",
+      "value": 2.7
+    },
+    {
+      "id": "peeringdb-2972-databank-seattle-sea2",
+      "url": "https://www.databank.com/data-centers/seattle/seatac/",
+      "scope": "it",
+      "value": 3
+    },
+    {
+      "id": "peeringdb-2980-databank-irvine-sna1",
+      "url": "https://www.databank.com/data-centers/irvine/17222-von-karman-avenue/",
+      "scope": "it",
+      "value": 2.64
+    },
+    {
+      "id": "peeringdb-3263-digital-realty-hou-12001-north-freeway",
+      "url": "https://www.digitalrealty.com/data-centers/americas/houston/iah10",
+      "scope": "utility",
+      "value": 8
+    },
+    {
+      "id": "peeringdb-3725-digital-realty-atl14-atlanta",
+      "url": "https://www.digitalrealty.com/data-centers/americas/atlanta/atl14",
+      "scope": "utility",
+      "value": 1.6
+    },
+    {
+      "id": "peeringdb-3853-databank-atlanta-atl2",
+      "url": "https://www.databank.com/data-centers/atlanta/1100-white-street-southwest/",
+      "scope": "it",
+      "value": 4
+    },
+    {
+      "id": "peeringdb-402-digital-realty-dfw-2323-bryan-st",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw10",
+      "scope": "utility",
+      "value": 24
+    },
+    {
+      "id": "peeringdb-4285-databank-dallas-dfw2",
+      "url": "https://www.databank.com/data-centers/dallas/richardson/",
+      "scope": "it",
+      "value": 4.3
+    },
+    {
+      "id": "peeringdb-4287-databank-minneapolis-msp1",
+      "url": "https://www.databank.com/data-centers/minneapolis/edina/",
+      "scope": "it",
+      "value": 1.35
+    },
+    {
+      "id": "peeringdb-4288-databank-minneapolis-msp2",
+      "url": "https://www.databank.com/data-centers/minneapolis/eagan/",
+      "scope": "it",
+      "value": 5
+    },
+    {
+      "id": "peeringdb-4290-databank-kansas-city-mci2",
+      "url": "https://www.databank.com/data-centers/kansas-city/pine-ridge/",
+      "scope": "it",
+      "value": 2
+    },
+    {
+      "id": "peeringdb-4292-databank-pittsburgh-pit1",
+      "url": "https://www.databank.com/data-centers/pittsburgh/100-south-commons/",
+      "scope": "it",
+      "value": 1.9
+    },
+    {
+      "id": "peeringdb-4293-databank-salt-lake-city-slc1",
+      "url": "https://www.databank.com/data-centers/salt-lake-city/179-e-social-hall-avenue/",
+      "scope": "it",
+      "value": 0.5
+    },
+    {
+      "id": "peeringdb-4675-digital-realty-sjc-3205-alfred-st",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc35",
+      "scope": "utility",
+      "value": 13.5
+    },
+    {
+      "id": "peeringdb-4679-digital-realty-sjc-1725-comstock-st",
+      "url": "https://www.digitalrealty.com/data-centers/americas/silicon-valley/sjc29",
+      "scope": "utility",
+      "value": 6.2
+    },
+    {
+      "id": "peeringdb-4751-digital-realty-iad-43881-devin-shafron",
+      "url": "https://www.digitalrealty.com/data-centers/americas/northern-virginia/iad12",
+      "scope": "utility",
+      "value": 16
+    },
+    {
+      "id": "peeringdb-4770-digital-realty-clt-113-n-myers-st",
+      "url": "https://www.digitalrealty.com/data-centers/americas/charlotte/clt10",
+      "scope": "utility",
+      "value": 2.5
+    },
+    {
+      "id": "peeringdb-8484-databank-atlanta-atl1",
+      "url": "https://www.databank.com/data-centers/atlanta/760-peachtree-street/",
+      "scope": "it",
+      "value": 7.1
+    },
+    {
+      "id": "peeringdb-8931-digital-realty-dfw-4025-midway-road",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw11",
+      "scope": "utility",
+      "value": 10
+    },
+    {
+      "id": "peeringdb-8932-digital-realty-dfw-2440-marsh-lane",
+      "url": "https://www.digitalrealty.com/data-centers/americas/dallas/dfw12",
+      "scope": "utility",
+      "value": 12
+    }
+  ]
+}
