@@ -68,7 +68,7 @@ jobs:
       - name: Install and test water collectors
         run: |
           python3 -m venv "$RUNNER_TEMP/metrics"
-          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5 PyMuPDF==2.2
+          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5 PyMuPDF==2.2 pyshp==3.2.0 beautifulsoup4==4.14.3
           "$RUNNER_TEMP/metrics/bin/python" -m unittest discover -s scripts -p 'test_*.py'
       - name: Discover and verify public bills, municipal disclosures and environmental filings
         id: discovery

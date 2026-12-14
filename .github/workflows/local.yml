@@ -1,0 +1,113 @@
+name: Local publications
+on:
+  workflow_dispatch:
+    inputs:
+      discovery:
+        description: Completed Local source discovery run to verify
+        type: string
+        required: false
+  workflow_run:
+    workflows: ['Local source discovery']
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: local-publications
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DISCOVERY: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id || inputs.discovery || '' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate prior publication and search origin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/local-evidence
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            git show FETCH_HEAD:latest.json > previous.json
+          else
+            test "$?" = 2
+          fi
+          if [[ -n "$DISCOVERY" ]]; then
+            [[ "$DISCOVERY" =~ ^[0-9]{1,14}$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DISCOVERY" | jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/local-discovery.yml" and .head_repository.full_name == $repo and
+              .head_branch == "main" and (.event == "workflow_dispatch" or .event == "schedule") and .conclusion == "success"'
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: env.DISCOVERY != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.DISCOVERY }}
+          name: official-leads
+          path: incoming
+      - name: Test collectors and match all jurisdictions
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/metrics"
+          source "$RUNNER_TEMP/metrics/bin/activate"
+          pip install --only-binary=:all: requests==2.34.2 shapely==2.2.0 pyshp==3.2.0 openpyxl==3.1.5 PyMuPDF==2.2 beautifulsoup4==4.14.3
+          python -m unittest discover -s scripts -p 'test_local_*.py'
+          mkdir -p out/evidence
+          for feed in history rates events; do
+            (python -u "scripts/local_$feed.py" --output "out/evidence/$feed.json" ||
+             echo "::warning::No current $feed release. Retaining prior evidence.") &
+          done
+          wait
+          python scripts/local_publish.py --folder out/evidence --previous previous.json --leads incoming/leads.jsonl
+          jq .summary out/evidence/latest.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: local-evidence
+          path: out/evidence/latest.json
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: collisions
+          path: out/evidence/held.json
+          if-no-files-found: ignore
+          retention-days: 30
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: local-evidence
+          path: out
+      - name: Append the validated tables
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/local-evidence
+          parent=()
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            parent=(-p FETCH_HEAD)
+          else
+            test "$?" = 2
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w out/latest.json)
+          tree=$(printf '100644 blob %s\tlatest.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Local evidence $GITHUB_RUN_ID")
+          git push origin "$commit:$ref"

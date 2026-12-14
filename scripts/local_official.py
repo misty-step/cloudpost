@@ -100,3 +100,58 @@ def search_civic(assignment):
         if links:
             break
     return {"place":key, "roots":roots, "read":read, "civic":links[:30]}
+
+
+def parse_page(place, url, document):
+    """Only match statements with explicit tense, units and periods. Never infer a vote or a reading."""
+    from bs4 import BeautifulSoup
+    from datetime import date
+    soup = BeautifulSoup(document, "html.parser")
+    for tag in soup.select("script,style,nav,footer,header,form input,aside"):
+        tag.decompose()
+    title = " ".join(t.get_text(" ", strip=True) for t in soup.select("title,h1"))
+    if not re.search(r"\bdata[ -]?centers?\b", title, re.I):
+        return []
+    paragraphs = [" ".join(t.get_text(" ", strip=True).split()) for t in soup.select("p,li,td")]
+    label = domain(url)
+    common = dict(place=place, url=url, source=label+" · Local government")
+    rows = []
+    for body in paragraphs:
+        for hit in re.finditer(r"In fiscal year (20\d\d), data centers generated \$([\d,.]+) (million|billion) in "
+                               r"(real and personal property|property) tax revenue, representing (\d{1,2})% "
+                               r"of the county['’]s (?:overall |total )?budget", body, re.I):
+            year, amount, scale, tax, share = hit.groups()
+            if not re.fullmatch(r"[1-9]\d{0,3}(?:\.\d{1,3})?", amount) or int(year) > date.today().year:
+                continue
+            n = float(amount) * (1000 if scale.lower() == "billion" else 1)
+            if not 1 <= n <= 10000 or not 0 < int(share) < 100:
+                continue
+            rows.append(dict(common, date=year, title="Data center property taxes · FY "+year, topic="tax",
+                             kind="observed", value=n, unit="million USD",
+                             text=f"The county puts {tax.lower()} taxes from data centers at {share}% of its budget. This gross figure includes equipment taxes where applicable."))
+        # Index only the subject of official guidance, never a measurement or an event date.
+        if len(body) <= 2000 and re.search(r"\bdata[ -]?centers?\b",body,re.I) and re.search(
+                r"\b(?:noise|sound levels?|decibels?|sound mitigation)\b",body,re.I):
+            rows.append(dict(common, date=date.today().isoformat(), topic="noise", kind="reference",
+                             title="Noise in local guidance",
+                             text="This government page discusses sound in connection with data centers. It does not establish exposure at a particular home."))
+    return list({(r["title"],r["date"],r.get("value")):r for r in rows}.values())
+
+
+def verify_pages(job):
+    k, roots, leads = job
+    urls = set(leads.get("urls", []) + leads.get("civic", []))
+    urls = sorted(url for url in urls if domain(url) in roots and
+                  re.search(r"data[\W_]*cent|noise",unquote(urlsplit(url).path),re.I))
+    records = []
+    checked = 0
+    for u in urls[:9]:
+        try:
+            url, page = download(u, roots)
+            if not page.lstrip().startswith(b"<"):
+                continue
+            checked += 1
+            records.extend(parse_page(k, url, page))
+        except (ValueError, OSError, requests.RequestException):
+            continue
+    return k, records, checked
