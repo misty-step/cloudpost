@@ -1,4 +1,6 @@
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { analyze, candidateLinks, completeSweep, reportCases } from "./case-files.ts";
+import { queryFor, type CaseFile } from "./site-sweep.ts";
 import { audit, backfill, inventory } from "./backfill.ts";
 import { publish, type Ambiguity, type Finding } from "../src/data/publication.ts";
 import { hasPowerFigure, hasWaterFigure } from "../src/shared/fleet.ts";
@@ -21,9 +23,20 @@ const previous = process.env.PREVIOUS_RECEIPT ? await Bun.file(process.env.PREVI
 const prior: Finding[] = previous.findings ?? [];
 const before = inventory(prior);
 const plan = worklist(day, before);
+const sweep = process.env.SWEEP_RUN;
+if (sweep && !/^[0-9]{1,15}$/.test(sweep)) throw Error("Invalid sweep ID");
+const files = sweep ? await completeSweep("out/incoming",before) : [];
+const coveredBySweep = new Set(files.map(c=>c.id));
+const remaining = new Set(before.filter(s=>!hasWaterFigure(s)).map(s=>s.id));
+const targeted = plan.gaps.filter(job=>!coveredBySweep.has(job.id.replace(/-gap$/,"")));
+const retryIds = new Set<string>((previous.retry ?? []).filter((id:string)=>remaining.has(id)));
+for (const id of [...retryIds].slice(0,80)) {
+  if(!sweep && !targeted.some(t=>t.id===id+"-gap"))
+    targeted.push({id:id+"-gap",query:queryFor(before.find(s=>s.id===id)!,true)});
+}
 const assignments = [
   ...plan.sites.map(({ id, query }) => ({ id, query })),
-  ...plan.gaps,
+  ...targeted,
   ...plan.discover.map(state => ({ id: "state-" + state,
     query: `Recent data center proposals, approvals, cancellations and water utility hearings in ${STATE_NAMES[state]}, United States` })),
 ];
@@ -31,7 +44,7 @@ save("worklist", plan);
 const originals = new Map<string, Original[]>();
 // Complete bulk discovery before the normal Exa rotation to avoid competing
 // for the same search service. Direct public records still work without Exa.
-const bulk = await backfill(before, previous.catalog ?? [], dir, prior);
+const bulk = await backfill(before, previous.catalog ?? [], dir, prior, previous.programs ?? [], candidateLinks(files));
 const [searches, operators, pulse, directory] = await Promise.all([
   investigate(assignments, originals),
   checkOperators(),
@@ -42,6 +55,13 @@ save("search", searches);
 save("operators", operators);
 save("pulse", pulse);
 save("directory", directory);
+const rotation:CaseFile[] = searches.filter(s=>s.id.endsWith("-gap")).map(s=>{
+  const id=s.id.replace(/-gap$/,"");
+  return {id,searches:[s],documents:originals.get(id)??[]};
+}).filter(c=>remaining.has(c.id));
+const individual=analyze(sweep ? files : rotation, day);
+for (const c of individual.cases) retryIds.delete(c.id);
+for (const id of individual.retry) retryIds.add(id);
 const web = webWater(originals, day);
 save("web-water", web);
 const file = Bun.file(dir + "/benchmarks.json");
@@ -52,18 +72,19 @@ const discovery: {claims: Finding[]; review: Ambiguity[]; failures: string[]} = 
 const ratings = operators.flatMap(o => o.value == null ? [] : [{ id: o.id, url: o.url, scope: o.scope, value: o.value }]);
 const unusual = operators.flatMap(o => o.value != null && Math.abs(o.value / o.baseline - 1) > 0.25 ?
   [{ id: o.id, url: o.url, reason: "The operator rating differs by more than 25% from the published baseline" }] : []);
-const candidates = [...discovery.claims, ...web.claims, ...directory.claims, ...bulk.claims];
+const candidates = [...discovery.claims, ...web.claims, ...directory.claims, ...bulk.claims, ...individual.claims];
 const newIssues = bulk.review.filter(r => !discovery.review.some(issue => issue.id === r.id && issue.url === r.url && !r.asOf));
 const { findings, review, changes, rejected } = publish(day, prior, candidates,
-  [...discovery.review, ...web.review, ...directory.review, ...unusual, ...newIssues]);
+  [...discovery.review, ...web.review, ...directory.review, ...unusual, ...newIssues, ...individual.review]);
 const after = inventory(findings);
 audit(dir, before, after, bulk, review, changes);
+reportCases(dir,individual,before,after,changes,review);
 const addWater = after.filter((s,i) => !hasWaterFigure(before[i]) && hasWaterFigure(s));
 const addPower = after.filter((s,i) => !hasPowerFigure(before[i]) && hasPowerFigure(s));
 const pages = searches.flatMap(s => s.pages);
 const counts = {
-  ...bulk.counts,
-  gapSearches: plan.gaps.length,
+  ...bulk.counts, ...individual.counts,
+  gapSearches: targeted.length,
   benchmarks: benchmarks?.checked.length ?? 0,
   benchmarkCandidates: benchmarks?.candidates.length ?? 0,
   benchmarkFailures: benchmarks?.failures.length ?? 1,
@@ -84,6 +105,10 @@ const counts = {
 };
 const summary = [
   "## Cloudpost · " + day,
+  "Searched " + counts.individualSearched + " of " + counts.individualTargets + " individual water cases. Read " +
+    counts.individualDocuments + " distinct documents across " + counts.individualRead + " sites. " + counts.individualRetries + " need another attempt.",
+  "Wrote " + counts.writtenAdapters + " adapters and revalidated " + counts.reusedAdapters + ". Ran " +
+    counts.adapterChecks + " checks and set aside " + counts.unsupportedAdapters + " unsupported formats.",
   `Checked ${counts.bulkChecked} of ${counts.bulkTargets} water gaps against ${counts.bulkSources} bulk sources. Compared ${counts.bulkRows} records. Found ${counts.bulkNewSources} new catalog datasets.`,
   `Published ${counts.published} findings. Added water for ${counts.addedWater} sites (including ${counts.addedWaterProjections} projections) and electricity for ${counts.addedPower}. ${counts.review} cases need review.`,
   `Electricity now covers ${counts.power} sites, water ${counts.water} and both ${counts.both}.`,
@@ -96,7 +121,8 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 save("changes", changes);
 save("review", review);
 if (!counts.matched && !counts.documents && !counts.benchmarks && !counts.verified) throw new Error("No sources available");
-if (counts.bulkFailures || counts.benchmarkFailures || counts.discoveryFailures || counts.rejected ||
+if (counts.individualRetries || counts.bulkFailures || counts.benchmarkFailures || counts.discoveryFailures || counts.rejected ||
     counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3)
   console.warn("::warning::Some sources failed. Retaining prior findings and publishing verified results.");
-save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review, catalog:bulk.remembered });
+save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review, catalog:bulk.remembered,
+  programs:bulk.recipes, retry:[...retryIds], ...(sweep ? {sweep} : {}) });

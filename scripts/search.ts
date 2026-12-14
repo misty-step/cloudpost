@@ -20,7 +20,9 @@ export function toolText(body: string) {
   throw new Error("Missing Exa response");
 }
 
+let retryAt = 0;
 async function exa(name: string, args: Record<string, unknown>) {
+  if (retryAt > Date.now()) throw Error("Exa quota unavailable until " + new Date(retryAt).toISOString());
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await fetch("https://mcp.exa.ai/mcp", {
@@ -31,7 +33,10 @@ async function exa(name: string, args: Record<string, unknown>) {
       });
       if (res.status === 429 && !attempt) {
         const retry = Number(res.headers.get("retry-after")) || 20;
-        if (retry > 90) return Promise.reject(new Error("Rate limited for " + retry + " seconds"));
+        if (retry > 90) {
+          retryAt = Date.now() + retry * 1000;
+          return Promise.reject(new Error("Rate limited for " + retry + " seconds"));
+        }
         await Bun.sleep(Math.max(20, retry) * 1000);
         continue;
       }
@@ -78,7 +83,7 @@ export async function investigate(assignments: Assignment[], originals = new Map
       } catch (e) {
         results.set(job.id, { hits: [], error: String(e).slice(0, 140) });
       }
-      await Bun.sleep(900);
+      if (Date.now() >= retryAt) await Bun.sleep(900);
     }
   };
   await Promise.all([worker(), worker()]);

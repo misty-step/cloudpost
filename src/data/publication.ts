@@ -14,7 +14,8 @@ const hosts = {
   bulk_city: ["services.arcgis.com", "maps2.dcgis.dc.gov"],
   bulk_operator: ["sustainability.google", "sustainability.atmeta.com", "cdn-dynmedia-1.microsoft.com"],
   bulk_utility: bills,
-  web: [],
+  bulk_meter: ["www.thedalles.gov"],
+  web: [], site: [], georgia: ["apps.dca.ga.gov"], supplement: ["www.cowetaprojectsail.com"],
 };
 
 export interface Finding extends SiteEvidence {
@@ -30,6 +31,24 @@ function trusted(url: string) {
   return parsed.protocol === "https:" && !parsed.port && !parsed.username && !parsed.password ? parsed.hostname : "";
 }
 
+const operatorDomains = [
+  "google.com", "sustainability.google", "aboutamazon.com", "amazon.com", "microsoft.com",
+  "meta.com", "atmeta.com", "equinix.com", "digitalrealty.com", "databank.com", "cyrusone.com",
+  "qtsdatacenters.com", "stackinfra.com", "vantage-dc.com", "aligneddc.com", "flexential.com",
+  "coresite.com", "ironmountain.com", "edgeconnex.com", "tierpoint.com", "switch.com", "centersquaredc.com", "oracle.com",
+];
+
+export function siteAuthority(url: string) {
+  const h = trusted(url);
+  if (h.endsWith(".gov")) return h.split(".").slice(-2).join(".");
+  const domain = operatorDomains.find(d => h === d || h.endsWith("." + d));
+  if (domain === "amazon.com" && !["aws.amazon.com", "sustainability.aboutamazon.com"].includes(h)) return "";
+  if (domain === "aboutamazon.com") return "amazon.com";
+  if (domain === "sustainability.google") return "google.com";
+  if (domain === "atmeta.com") return "meta.com";
+  return domain ?? "";
+}
+
 function text(value: unknown) {
   return typeof value === "string" && !!value.trim() && value.length <= 1200;
 }
@@ -43,11 +62,43 @@ export function validFinding(f: Finding, day: string) {
       f.reviewed > day || f.source.date < f.asOf || !Number.isFinite(f.value) || f.value < 0 ||
       (f.projection !== undefined && typeof f.projection !== "boolean")) return false;
   const host = trusted(f.source.url);
+  if (f.method === "georgia" || f.method === "supplement") {
+    if (!f.projection || f.scope || f.metric !== "peakOrAvgWaterMgd" || f.value<=0 ||
+        f.source.date!==f.asOf || !f.corroboration) return false;
+    if (f.method === "georgia") return getFacilityRecordById(f.id)?.state==="GA" &&
+      f.epistemic === "filed" && f.source.kind === "municipal_or_court_record" &&
+      /^https:\/\/apps\.dca\.ga\.gov\/DRI\/AdditionalForm\.aspx\?driid=\d{3,6}$/.test(f.source.url) &&
+      trusted(f.corroboration)==="documents.atlantaregional.com" &&
+      /^\/Land%20Use\/Reviews\/.+\.pdf#page=\d+$/i.test(f.corroboration.slice("https://documents.atlantaregional.com".length));
+    return f.id==="prologis-project-sail-coweta" && f.epistemic==="disclosed" && f.source.kind==="operator_disclosure" &&
+      f.source.url==="https://www.cowetaprojectsail.com/coweta-lp/" &&
+      f.corroboration==="https://chattahoochee.org/wp-content/uploads/2026/03/Project-Sail-Fact-Sheet-March-2026.pdf#page=2";
+  }
+  if (f.method === "site") {
+    const second = siteAuthority(f.corroboration ?? "");
+    if (!host.endsWith(".gov") || !second || second === siteAuthority(f.source.url) ||
+        f.source.kind !== "municipal_or_court_record" || f.value <= 0 || f.scope ||
+        !["annualWaterMgy", "peakOrAvgWaterMgd"].includes(f.metric)) return false;
+    return f.projection ? f.asOf === f.source.date && ["filed","permitted"].includes(f.epistemic) :
+      f.asOf.endsWith("-12-31") && f.epistemic === "reported";
+  }
   if (f.method === "web") {
     const other = trusted(f.corroboration ?? "");
     return host.endsWith(".gov") && other.endsWith(".gov") && host.split(".").slice(-2).join(".") !== other.split(".").slice(-2).join(".") &&
       f.metric === "annualWaterMgy" && f.value > 0 && f.epistemic === "reported" && !f.projection &&
       f.source.kind === "municipal_or_court_record" && !f.scope && f.asOf.endsWith("-12-31");
+  }
+  if (f.method === "bulk_meter") {
+    const permits: Record<string,string> = {
+      "im3-or-google-data-center-the-dalles-oregon": "33-0022",
+      "im3-or-google-taylor-lake-data-center": "33-0028",
+    };
+    const permit = permits[f.id];
+    return !!permit && !f.projection && !f.scope && f.epistemic === "filed" && f.value > 0 &&
+      f.metric === "annualWaterMgy" && f.asOf.endsWith("-12-31") &&
+      f.source.kind === "municipal_or_court_record" && hosts.bulk_meter.includes(host) &&
+      /^\/departments\/city%20clerk\/Data%20Center%20Webpages\/Google%20Water%20Meter%20Readings[^/]*\.xlsx$/i.test(new URL(f.source.url).pathname) &&
+      f.corroboration === "https://www.datacenterpermits.org/reports/or-permit-record-2026-09/#p-" + permit + "-st-01-%C2%B7-standard-acdp";
   }
   if (f.method.startsWith("bulk_")) {
     if (f.scope || f.corroboration || f.projection || f.value <= 0 || f.metric !== "annualWaterMgy") return false;
@@ -168,8 +219,9 @@ export function applyFindings(findings: Finding[], records = new Map<string, Fac
     if (base?.value != null && !base.projection && (f.projection || base.asOf >= f.asOf)) continue;
     addEvidence(site, { ...f, basis: f.basis + " " + f.identity }, "nightly");
     if (f.corroboration) site.sources.push({ id: "confirmation-" + f.metric,
-      title: "Independent water report", publisher: trusted(f.corroboration),
-      url: f.corroboration, date: f.reviewed, kind: "municipal_or_court_record" });
+      title: f.method === "bulk_meter" ? "Oregon permit and service address" : "Independent water report", publisher: trusted(f.corroboration),
+      url: f.corroboration, date: f.reviewed, kind: f.method === "bulk_meter" || f.method === "supplement" ? "public_reporting" :
+        f.method === "georgia" || trusted(f.corroboration).endsWith(".gov") ? "municipal_or_court_record" : "operator_disclosure" });
     records.set(f.id, site);
   }
   return records;

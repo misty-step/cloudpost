@@ -365,7 +365,7 @@ export async function handleRequest(
     if (!research) return jsonResponse({ error: "no_receipt" }, 503);
     const { day, counts } = research.report;
     const stale = Date.now() - Date.parse(day) > 48 * 3600000;
-    const partial = counts.bulkFailures || counts.discoveryFailures || counts.rejected || counts.benchmarkFailures || counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3;
+    const partial = counts.individualRetries || counts.bulkFailures || counts.discoveryFailures || counts.rejected || counts.benchmarkFailures || counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3;
     return jsonResponse({ ...research.report, status: stale ? "stale" : partial ? "partial" : "current" });
   }
   if (research?.records.size) {

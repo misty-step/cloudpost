@@ -3,18 +3,35 @@ on:
   schedule:
     - cron: '17 10 * * *'
   workflow_dispatch:
+    inputs:
+      sweep:
+        description: Reassess a completed individual water research run
+        type: string
+        required: false
+  workflow_run:
+    workflows: ['Individual water research']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: nightly-research
   cancel-in-progress: false
 
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success'))
+    env:
+      SWEEP_RUN: ${{ github.event.workflow_run.id || inputs.sweep || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -26,6 +43,24 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/codex/nightly-evidence
           git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json"
+      - name: Validate the origin of the case files
+        if: env.SWEEP_RUN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$SWEEP_RUN" =~ ^[0-9]{1,15}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SWEEP_RUN" | jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/site-sweep.yml" and .status == "completed" and
+            .head_repository.full_name == $repo and .head_branch == "main" and .event == "workflow_dispatch"'
+      - name: Load individual research as data
+        if: env.SWEEP_RUN != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SWEEP_RUN }}
+          pattern: water-part-*
+          merge-multiple: true
+          path: out/incoming
       - name: Install and test water collectors
         run: |
           python3 -m venv "$RUNNER_TEMP/metrics"

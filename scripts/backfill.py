@@ -14,14 +14,28 @@ def run(plan):
     if len(keys) != len(targets) or any(r["annualWaterMgy"] is not None or r["peakOrAvgWaterMgd"] is not None for r in targets):
         raise ValueError("Expected distinct missing sites")
     combined = dict(claims=[], review=[], failures=[], sources=[], matches={}, checked={}, unsupported=[], scanned=0)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    combined.update(programs=[], tests=[], rejected=[])
+    previous = plan.get("programs", [])
+    with ThreadPoolExecutor(max_workers=6) as pool:
         jobs = {"catalog": pool.submit(catalog, targets, plan["links"])}
         for name in ("city", "utility", "operator"):
             jobs[name] = pool.submit(lambda n: import_module("bulk_" + n).collect(targets), name)
+        for name in ("adapter", "meter"):
+            jobs[name] = pool.submit(lambda n: import_module(n + "_writer").collect(
+                targets, plan["links"], previous), name)
         for name, task in jobs.items():
             try:
                 result = task.result()
                 method = "bulk_" + name
+                if name in ("adapter", "meter"):
+                    validated = {t["url"] for t in result["tests"] if t["passed"] and
+                                 min(t["examples"], t["heldOut"], t["negative"]) > 0}
+                    if any(p["url"] not in validated for p in result["programs"]) or any(
+                            claim["source"]["url"].split("?")[0] not in {url.split("?")[0] for url in validated}
+                            for claim in result["claims"]):
+                        raise ValueError("Untested generated adapter")
+                    for field in ("programs", "tests", "rejected"):
+                        combined[field].extend(result[field])
                 if name == "catalog":
                     combined["checked"] = result["checked"]
                     combined["scanned"] = result["scanned"]
@@ -30,7 +44,7 @@ def run(plan):
                        for c in result["claims"]):
                     raise ValueError("Claim outside the backfill")
                 combined["sources"].extend(dict(item, method=method) for item in result["sources"])
-                combined["claims"].extend(dict(item, method=method) for item in result["claims"])
+                combined["claims"].extend(dict(item, method="bulk_catalog" if name=="adapter" else method) for item in result["claims"])
                 combined["review"].extend(dict(item, metric="annualWaterMgy") for item in result["review"] if item["id"] in keys)
                 combined["matches"].update(result.get("matches", {}))
                 combined["failures"].extend(f"{name} — {reason}" for reason in result["failures"])

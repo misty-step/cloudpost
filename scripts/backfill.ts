@@ -8,7 +8,10 @@ import { validateFacilities, validateFacilityIndex } from "../src/shared/validat
 import { investigate, type Original } from "./search.ts";
 
 type Dataset = {url:string; title:string; rows:number; method:string; mapping:unknown};
+export interface Program { url:string; version:number }
+type Trial = {url:string; mode:string; passed:boolean; examples:number; heldOut:number; negative:number};
 interface Bulk {
+  programs?:Program[]; tests?:Trial[]; rejected?:{url:string;reason:string}[];
   claims: Finding[]; review: Ambiguity[]; failures: string[]; sources: Dataset[];
   matches: Record<string,string>; checked: Record<string,{address:boolean;outlines:number;candidates:number}>;
   scanned: number; unsupported:string[];
@@ -36,7 +39,8 @@ function save(dir:string, file:string, value:unknown) {
   writeFileSync(dir + "/" + file + ".json", JSON.stringify(value,null,2) + "\n");
 }
 
-export async function backfill(before: FacilityIndexItem[], previous: string[], dir:string, prior: Finding[] = []) {
+export async function backfill(before: FacilityIndexItem[], previous: string[], dir:string, prior: Finding[] = [],
+  programs:Program[] = [], siteLinks:string[] = []) {
   const targets = before.filter(s => !hasWaterFigure(s));
   if (targets.length + before.filter(hasWaterFigure).length !== ALL_INDEX_ITEMS.length ||
       new Set(targets.map(s => s.id)).size !== targets.length) throw new Error("Incomplete inventory");
@@ -52,13 +56,13 @@ export async function backfill(before: FacilityIndexItem[], previous: string[], 
   // A landing page may point to a portal release that never appears in search.
   // Only validated host and dataset IDs are used to rebuild the request in Python.
   const linked = [...originals.values()].flat().flatMap(o => o.body.match(/https:\/\/[^\s<>"()]+/g) ?? []);
-  const links = [...new Set([...previous,...search.flatMap(r => r.hits.map(h => h.url)),...linked.filter(url=>
+  const links = [...new Set([...previous,...siteLinks,...search.flatMap(r => r.hits.map(h => h.url)),...linked.filter(url=>
     url.length < 500 && /\/[a-z0-9]{4}-[a-z0-9]{4}\b/.test(url))])];
   save(dir, "bulk-search", search);
   // Revisit every prior bulk finding for revisions without counting it as a gap.
   const watchIds = new Set(prior.filter(f => f.method.startsWith("bulk_")).map(f => f.id));
   const watched = ALL_INDEX_ITEMS.filter(s => watchIds.has(s.id) && !hasWaterFigure(s));
-  save(dir, "bulk-plan", { targets, watched, links });
+  save(dir, "bulk-plan", { targets, watched, links, programs });
   const proc = Bun.spawn([process.env.METRICS_PYTHON || "python3","scripts/backfill.py",dir], {
     stdout:"inherit",stderr:"inherit",
   });
@@ -72,7 +76,15 @@ export async function backfill(before: FacilityIndexItem[], previous: string[], 
   }
   const catalog = result.sources.filter(s => s.method === "bulk_catalog");
   const remembered = [...new Set([...catalog.map(s => s.url),...previous])].slice(0,100);
+  const trials = result.tests ?? [];
+  save(dir, "adapters", { programs:result.programs, tests:trials, rejected:result.rejected });
+  // Preserve previously tested recipes across outages. Replay still requires regeneration and tests.
+  const recipes = [...new Map([...programs,...result.programs ?? []].map(p=>[p.url,p])).values()].slice(-80);
   const counts = {
+    writtenAdapters:trials.filter(t=>t.passed && t.mode==="generated").length,
+    reusedAdapters:trials.filter(t=>t.passed && t.mode==="replayed").length,
+    adapterChecks:trials.reduce((n,t)=>n+t.heldOut+t.negative+t.examples,0),
+    unsupportedAdapters:result.rejected?.length ?? 0,
     bulkTargets:targets.length, bulkRechecked:watched.length, bulkChecked:Object.keys(result.checked).length,
     bulkSearches:search.filter(r=>!r.error).length, bulkCatalogEntries:result.scanned,
     bulkSources:new Set(result.sources.map(s=>s.url)).size,
@@ -80,7 +92,7 @@ export async function backfill(before: FacilityIndexItem[], previous: string[], 
     bulkRows:result.sources.reduce((n,s)=>n+s.rows,0), bulkFailures:result.failures.length,
   };
   save(dir, "bulk-sources", { counts, sources:result.sources, unavailable:result.failures, unsupported:result.unsupported });
-  return {...result, counts, remembered};
+  return {...result, counts, remembered, recipes};
 }
 
 export function audit(dir:string, before:FacilityIndexItem[], after:FacilityIndexItem[], bulk:Bulk, review:Ambiguity[], changes:Finding[], dryRun = false) {
@@ -110,9 +122,9 @@ if (import.meta.main) {
   const response = await fetch("https://raw.githubusercontent.com/misty-step/cloudpost/codex/nightly-evidence/latest.json",
     {redirect:"error",signal:AbortSignal.timeout(20000)});
   if (!response.ok) throw new Error("Prior receipt HTTP " + response.status);
-  const prior = await response.json() as {day:string; findings:Finding[]; catalog?:string[]};
+  const prior = await response.json() as {day:string; findings:Finding[]; catalog?:string[];programs?:Program[]};
   const before = inventory(prior.findings);
-  const result = await backfill(before, prior.catalog ?? [],dir,prior.findings);
+  const result = await backfill(before, prior.catalog ?? [],dir,prior.findings,prior.programs);
   const merged = publish(new Date().toISOString().slice(0,10), prior.findings, result.claims,result.review);
   audit(dir,before,inventory(merged.findings),result,merged.review,merged.changes,true);
   console.log({...result.counts,verified:merged.changes.length,rejected:merged.rejected,ambiguous:merged.review.length});
