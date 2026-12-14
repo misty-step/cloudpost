@@ -10,6 +10,10 @@ const hosts = {
   benchmarks: [...cities, ...bills, "www.energy.ca.gov"],
   reports: ["efiling.energy.ca.gov", "files.ceqanet.lci.ca.gov", "www.elpasotexas.gov"],
   operator: ["www.digitalrealty.com"],
+  bulk_catalog: [...cities],
+  bulk_city: ["services.arcgis.com", "maps2.dcgis.dc.gov"],
+  bulk_operator: ["sustainability.google", "sustainability.atmeta.com", "cdn-dynmedia-1.microsoft.com"],
+  bulk_utility: bills,
   web: [],
 };
 
@@ -44,6 +48,22 @@ export function validFinding(f: Finding, day: string) {
     return host.endsWith(".gov") && other.endsWith(".gov") && host.split(".").slice(-2).join(".") !== other.split(".").slice(-2).join(".") &&
       f.metric === "annualWaterMgy" && f.value > 0 && f.epistemic === "reported" && !f.projection &&
       f.source.kind === "municipal_or_court_record" && !f.scope && f.asOf.endsWith("-12-31");
+  }
+  if (f.method.startsWith("bulk_")) {
+    if (f.scope || f.corroboration || f.projection || f.value <= 0 || f.metric !== "annualWaterMgy") return false;
+    const approved = (hosts[f.method] as string[]).includes(host);
+    if (!approved && !(f.method === "bulk_catalog" && host.endsWith(".gov"))) return false;
+    const { pathname, hash, search } = new URL(f.source.url);
+    if (f.method === "bulk_operator") return f.epistemic === "disclosed" && f.source.kind === "operator_disclosure" &&
+      f.asOf.endsWith(host.endsWith(".microsoft.com") ? "-06-30" : "-12-31") && /^#page=\d+$/.test(hash);
+    if (!f.asOf.endsWith("-12-31")) return false;
+    if (f.method === "bulk_utility") return f.epistemic === "reported" && f.source.kind === "public_reporting" &&
+      f.source.url === "https://www.datacenterwaterleaks.com/data/wateruse.csv";
+    if (f.epistemic !== "filed" || f.source.kind !== "municipal_or_court_record" || !search) return false;
+    if (f.method === "bulk_catalog") return /^\/resource\/[a-z0-9]{4}-[a-z0-9]{4}\.json$/.test(pathname);
+    return (host === "services.arcgis.com" && pathname.startsWith("/fLeGjb7u4uXqeF9q/arcgis/rest/services/") ||
+      host === "maps2.dcgis.dc.gov" && pathname.startsWith("/DCGIS/rest/services/DCGIS_DATA/Environment_Energy_WebMercator/FeatureServer/")) &&
+      pathname.endsWith("/query");
   }
   if (!(hosts[f.method] as string[]).includes(host) || f.corroboration) return false;
   if (f.method === "operator") return f.metric === "ratedMw" && f.value > 0 && f.scope === "utility" &&

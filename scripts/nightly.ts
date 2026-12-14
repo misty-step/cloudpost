@@ -1,9 +1,7 @@
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
-import { ALL_INDEX_ITEMS } from "../src/data/index.ts";
-import { applyFindings, publish, type Ambiguity, type Finding } from "../src/data/publication.ts";
-import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
+import { audit, backfill, inventory } from "./backfill.ts";
+import { publish, type Ambiguity, type Finding } from "../src/data/publication.ts";
 import { hasPowerFigure, hasWaterFigure } from "../src/shared/fleet.ts";
-import { validateFacilities, validateFacilityIndex } from "../src/shared/validate.ts";
 import { STATE_NAMES } from "../src/shared/query.ts";
 import { fetchLivePulseFeed } from "../src/worker/pulse.ts";
 import { worklist } from "./research.ts";
@@ -16,17 +14,6 @@ const dir = "out/research";
 mkdirSync(dir, { recursive: true });
 function save(name: string, value: unknown) {
   writeFileSync(dir + "/" + name + ".json", JSON.stringify(value, null, 2) + "\n");
-}
-
-function inventory(findings: Finding[]) {
-  const records = applyFindings(findings);
-  const index = ALL_INDEX_ITEMS.map(base => {
-    const site = records.get(base.id);
-    return site ? recordToIndexItem(site) : base;
-  });
-  const validation = [validateFacilities([...records.values()]), validateFacilityIndex(index)];
-  for (const v of validation) if (!v.valid && records.size) throw new Error(v.errors.join("\n"));
-  return index;
 }
 
 const day = new Date().toISOString().slice(0, 10);
@@ -42,6 +29,9 @@ const assignments = [
 ];
 save("worklist", plan);
 const originals = new Map<string, Original[]>();
+// Complete bulk discovery before the normal Exa rotation to avoid competing
+// for the same search service. Direct public records still work without Exa.
+const bulk = await backfill(before, previous.catalog ?? [], dir, prior);
 const [searches, operators, pulse, directory] = await Promise.all([
   investigate(assignments, originals),
   checkOperators(),
@@ -62,14 +52,17 @@ const discovery: {claims: Finding[]; review: Ambiguity[]; failures: string[]} = 
 const ratings = operators.flatMap(o => o.value == null ? [] : [{ id: o.id, url: o.url, scope: o.scope, value: o.value }]);
 const unusual = operators.flatMap(o => o.value != null && Math.abs(o.value / o.baseline - 1) > 0.25 ?
   [{ id: o.id, url: o.url, reason: "The operator rating differs by more than 25% from the published baseline" }] : []);
-const candidates = [...discovery.claims, ...web.claims, ...directory.claims];
+const candidates = [...discovery.claims, ...web.claims, ...directory.claims, ...bulk.claims];
+const newIssues = bulk.review.filter(r => !discovery.review.some(issue => issue.id === r.id));
 const { findings, review, changes, rejected } = publish(day, prior, candidates,
-  [...discovery.review, ...web.review, ...directory.review, ...unusual]);
+  [...discovery.review, ...web.review, ...directory.review, ...unusual, ...newIssues]);
 const after = inventory(findings);
+audit(dir, before, after, bulk, review, changes);
 const addWater = after.filter((s,i) => !hasWaterFigure(before[i]) && hasWaterFigure(s));
 const addPower = after.filter((s,i) => !hasPowerFigure(before[i]) && hasPowerFigure(s));
 const pages = searches.flatMap(s => s.pages);
 const counts = {
+  ...bulk.counts,
   gapSearches: plan.gaps.length,
   benchmarks: benchmarks?.checked.length ?? 0,
   benchmarkCandidates: benchmarks?.candidates.length ?? 0,
@@ -91,18 +84,19 @@ const counts = {
 };
 const summary = [
   "## Cloudpost · " + day,
+  `Checked ${counts.bulkChecked} of ${counts.bulkTargets} water gaps against ${counts.bulkSources} bulk sources. Compared ${counts.bulkRows} records. Found ${counts.bulkNewSources} new catalog datasets.`,
   `Published ${counts.published} findings. Added water for ${counts.addedWater} sites (including ${counts.addedWaterProjections} projections) and electricity for ${counts.addedPower}. ${counts.review} cases need review.`,
   `Electricity now covers ${counts.power} sites, water ${counts.water} and both ${counts.both}.`,
   `Checked ${counts.searched} of ${counts.assigned} searches, including ${counts.gapSearches} targeted gaps. Read ${counts.documents} documents and found quantities on ${counts.withFigures}.`,
   `Rechecked ${counts.benchmarks} annual figures and ${counts.matched} operator ratings. Found ${counts.filings} leads across ${counts.liveFeeds} live feeds.`,
-  `Source failures ${counts.discoveryFailures + counts.benchmarkFailures} · Invalid results ${counts.rejected}. See the artifact for citations and retries.`,
+  `Source failures ${counts.discoveryFailures + counts.benchmarkFailures + counts.bulkFailures} · Invalid results ${counts.rejected}. See the artifact for citations and retries.`,
 ].join("\n\n") + "\n";
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
 save("changes", changes);
 save("review", review);
 if (!counts.matched && !counts.documents && !counts.benchmarks && !counts.verified) throw new Error("No sources available");
-if (counts.benchmarkFailures || counts.discoveryFailures || counts.rejected ||
+if (counts.bulkFailures || counts.benchmarkFailures || counts.discoveryFailures || counts.rejected ||
     counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3)
   console.warn("::warning::Some sources failed. Retaining prior findings and publishing verified results.");
-save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review });
+save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review, catalog:bulk.remembered });

@@ -14,7 +14,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -26,17 +26,20 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/codex/nightly-evidence
           git show FETCH_HEAD:latest.json > "$RUNNER_TEMP/previous.json"
+      - name: Install and test water collectors
+        run: |
+          python3 -m venv "$RUNNER_TEMP/metrics"
+          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5 PyMuPDF==2.2
+          "$RUNNER_TEMP/metrics/bin/python" -m unittest discover -s scripts -p 'test_*.py'
       - name: Discover and verify public bills, municipal disclosures and environmental filings
         id: discovery
         continue-on-error: true
         run: |
-          python3 -m venv "$RUNNER_TEMP/metrics"
-          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 shapely==2.2.0 openpyxl==3.1.5 PyMuPDF==2.2
-          "$RUNNER_TEMP/metrics/bin/python" -m unittest discover -s scripts -p 'test_discover*.py'
           "$RUNNER_TEMP/metrics/bin/python" scripts/discover.py
-      - name: Search Exa and check operator records and filings
+      - name: Discover bulk sources, backfill all water gaps and check operators and filings
         env:
           DISCOVERY_RESULT: ${{ steps.discovery.outcome }}
+          METRICS_PYTHON: ${{ runner.temp }}/metrics/bin/python
           PREVIOUS_RECEIPT: ${{ runner.temp }}/previous.json
         run: bun run nightly
       - name: Save the evidence and skipped work

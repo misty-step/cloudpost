@@ -135,10 +135,11 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
         {report.status === "stale" ? " · Overdue" : report.status === "partial" ? " · Some sources unavailable" : ""}
         {report.counts.addedWater != null && <><br/>New sites nationwide · Water {report.counts.addedWater} · Electricity {report.counts.addedPower}
           {!!report.counts.addedWaterProjections && <> · Includes {report.counts.addedWaterProjections} water projections</>}</>}
+        {report.counts.bulkChecked != null && <><br/>Checked {report.counts.bulkChecked.toLocaleString("en-US")} of {report.counts.bulkTargets.toLocaleString("en-US")} sites missing water figures across {report.counts.bulkSources} sources.</>}
       </small>
       {!!report.findings?.length && <details className="published">
         <summary>Published findings and sources ({report.findings.length})</summary>
-        {report.findings.slice().sort((a,b) => b.reviewed.localeCompare(a.reviewed)).map(f =>
+        {report.findings.slice().reverse().sort((a,b) => b.reviewed.localeCompare(a.reviewed)).map(f =>
           <article key={f.id + f.metric}>
             <button onClick={() => onSelect(f.id)}>{f.name}</button>
             <small>{f.metric.includes("Water") ? "Water" : "Electricity"}{f.projection ? " projection" : ""} · <Source url={f.source.url}>{f.source.publisher}</Source></small>

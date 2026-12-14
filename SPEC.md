@@ -63,3 +63,17 @@ billed supply, withdrawals, consumption and projected or permitted values
 distinct. Only flag genuine conflicts or uncertain attribution for review.
 Missing evidence stays in the search rotation and failed requests can retry.
 Show newly covered sites and their citations in the live atlas.
+
+## Bulk water discovery
+
+Search public data catalogs and original publisher pages for new bulk sources
+nightly. Infer supported schemas from publisher metadata, check units and
+reporting periods, and remember working sources for later runs. New datasets
+must be usable without a code change when their structure and evidence are
+unambiguous. Treat downloaded data as untrusted input. Never run code from it.
+
+Backfill every site currently missing water against the available bulk records.
+Account for each site once, including those with insufficient location data.
+Record which sources were discovered, used or unavailable, the mapping and
+row counts, and why a site still has no attributable water quantity. Keep the
+same verification, citation and conflict rules as individual research.
