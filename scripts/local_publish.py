@@ -13,7 +13,7 @@ from local_official import directory, domain, verify_pages
 ROOT = Path(__file__).resolve().parents[1]
 TOPICS = {"jobs", "tax", "buildings", "water-price", "noise"}
 KINDS = {"registry", "reported", "tariff", "projection", "plan", "estimate", "observed", "reference"}
-SOURCES = {"www.tml.org", "www.waterboards.ca.gov", "datacenters.atmeta.com", "datacenters.google",
+SOURCES = {"assets.comptroller.texas.gov", "comptroller.texas.gov", "www.tml.org", "www.waterboards.ca.gov", "datacenters.atmeta.com", "datacenters.google",
            "www.peeringdb.com", "github.com", "apps.dca.ga.gov"}
 
 
@@ -86,7 +86,7 @@ def run(folder, previous, search):
             pages[k] = n
             incoming.extend(rows)
     sources = {}
-    for key in ["rates","events","history"]:
+    for key in ["rates","events","history","texas"]:
         path = folder/(key+".json")
         rows = json.loads(path.read_text()) if path.exists() else []
         sources[key] = len(rows)
@@ -114,7 +114,10 @@ def run(folder, previous, search):
                        "search":direct if lead.get("status") else previous_search}
     totals = Counter(r["topic"] for r in records)
     core = [k for k,g in groups.items() if g["sites"]]
-    summary = dict(areas=len(groups), original=len(core), matched=len({r["place"] for r in records}),
+    substantive = {r["place"] for r in records if not (r["kind"]=="registry" and r["topic"]=="buildings")}
+    backlog = sum((row["search"] or {}).get("web") in {"unavailable","limited","deferred"} for row in coverage.values())
+    summary = dict(beyondDirectory=len(substantive), originalBeyondDirectory=len(substantive.intersection(core)),
+                   outstandingSearches=backlog, areas=len(groups), original=len(core), matched=len({r["place"] for r in records}),
                    originalMatched=sum(bool(by_place[k]) for k in core), topics=dict(totals), sources=sources,
                    checkedPages=sum(pages.values()), held=len(conflicts), skipped=len(rejects),
                    web=dict(Counter(l["status"] for l in leads.values() if "status" in l)))

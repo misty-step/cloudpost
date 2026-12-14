@@ -2,7 +2,7 @@ import unittest
 
 from local_history import listing, policy
 from local_publish import merge, valid
-from local_discovery import assignments, links
+from local_discovery import assignments, links, outstanding
 from local_official import domain, parse_page
 
 
@@ -11,6 +11,12 @@ class LocalPublicationTests(unittest.TestCase):
         groups = {str(i):{"name":str(i),"state":"VA","sites":[1] if i<444 else []} for i in range(3145)}
         self.assertEqual(len(set(k for k,_ in assignments(groups, 123, True))),444)
         self.assertEqual(len(set(k for d in range(169) for k,_ in assignments(groups,d,False))),3145)
+
+    def test_deferred_searches_only(self):
+        groups = {k:{"name":k,"state":"VA"} for k in ("a","b","c","d")}
+        state = {k:{"search":{"web":s,"day":"2026-01-01"}} for k,s in
+                 zip(groups, ["deferred","found","no-match","limited"])}
+        self.assertEqual([k for k,_ in outstanding(groups,state,1)],["a","d"])
 
     def test_origin(self):
         for url in ["http://test.gov/", "https://test.gov.evil/", "https://x@test.gov/", "https://test.gov:8080"]:

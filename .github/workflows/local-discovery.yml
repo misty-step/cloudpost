@@ -12,6 +12,7 @@ on:
         required: false
   schedule:
     - cron: '11 8 * * *'
+    - cron: '9 0 * * *'  # Retry outstanding searches after the hourly quota resets.
 permissions:
   contents: read
   actions: read
@@ -45,7 +46,13 @@ jobs:
       - run: |
           python3 -m venv "$RUNNER_TEMP/lookup"
           "$RUNNER_TEMP/lookup/bin/pip" install --only-binary=:all: requests==2.34.2
-          "$RUNNER_TEMP/lookup/bin/python" scripts/local_discovery.py ${{ inputs.full && '--full' || '' }}
+          if [[ "${{ github.event.schedule }}" == '9 0 * * *' ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/codex/local-evidence
+            git show FETCH_HEAD:latest.json > last.json
+            "$RUNNER_TEMP/lookup/bin/python" scripts/local_discovery.py --retry last.json
+          else
+            "$RUNNER_TEMP/lookup/bin/python" scripts/local_discovery.py ${{ inputs.full && '--full' || '' }}
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

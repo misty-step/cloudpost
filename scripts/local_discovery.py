@@ -100,12 +100,30 @@ def assignments(groups, day, full):
         yield key, f'site:gov "{g["name"]}" {g["state"]} {subject}'
 
 
+def outstanding(groups, coverage, day):
+    due = sorted((row["search"]["day"], k) for k,row in coverage.items()
+                 if k in groups and row.get("search") and
+                 row["search"].get("web") in {"unavailable","limited","deferred"})
+    for i, (_,key) in enumerate(due[:190]):
+        area = groups[key]
+        topic = TOPICS[(day+i)%len(TOPICS)]
+        subject = topic if topic == TOPICS[-1] else '"data center" '+topic
+        yield key, f'site:gov "{area["name"]}" {area["state"]} {subject}'
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--retry", type=Path)
     args = parser.parse_args()
     groups = json.loads((ROOT / "src/shared/areas.json").read_text())["groups"]
-    tasks = list(assignments(groups, dt.date.today().toordinal(), args.full))
+    today = dt.date.today().toordinal()
+    tasks = list(outstanding(groups, json.loads(args.retry.read_text())["coverage"], today)
+                 if args.retry else assignments(groups, today, args.full))
+    if not tasks:
+        print("No pending web searches")
+        Path("leads.jsonl").write_text("")
+        return
     try:
         roots = directory(groups)
     except (requests.RequestException, KeyError, ValueError):

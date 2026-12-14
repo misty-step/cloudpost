@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["shapely>=2,<3","pyshp>=3,<4"]
+# dependencies = ["shapely>=2.1,<3","pyshp>=3,<4"]
 # ///
 """Rebuild Census point-in-polygon memberships. Keep unmatched points out of county totals."""
 import hashlib
@@ -13,6 +13,7 @@ from urllib.request import urlretrieve
 import shapefile
 from shapely import Point, STRtree
 from shapely.geometry import shape
+from shapely import transform
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = {"51107": "loudoun", "51153": "prince-william", "13077": "coweta",
@@ -36,10 +37,17 @@ def boundaries(folder, layer, expected):
 def outline(polygon):
     # Small locator in a 210 by 115 viewBox. Project using local parallel spacing.
     left, bottom, right, top = polygon.bounds
+    # The Aleutians straddle 180 degrees. Keep the islands and any pins together.
+    wrapped = right - left > 180
+    if wrapped:
+        polygon = transform(polygon, lambda x, y: (x % 360, y), interleaved=False)
+        left, bottom, right, top = polygon.bounds
     ratio = math.cos(math.radians((top + bottom) / 2))
     scale = min(196 / (ratio * (right - left)), 101 / (top - bottom))
     simple = polygon.simplify(1.1 / scale)
     def project(x, y):
+        if wrapped:
+            x %= 360
         return f"{round(105 + (x - (left + right)/2) * scale * ratio)} {round(57.5 - (y - (top + bottom)/2) * scale)}"
     return "".join("M" + " ".join(project(x, y) for x, y in part.exterior.coords) + "Z"
                    for part in getattr(simple, "geoms", [simple]) if part.area * scale**2 >= 2), project
