@@ -137,6 +137,8 @@ export function Coverage({ sites, date, onSelect }: { sites: FacilityIndexItem[]
           {!!report.counts.addedWaterProjections && <> · Includes {report.counts.addedWaterProjections} water projections</>}</>}
         {report.counts.bulkChecked != null && <><br/>Checked {report.counts.bulkChecked.toLocaleString("en-US")} of {report.counts.bulkTargets.toLocaleString("en-US")} sites missing water figures across {report.counts.bulkSources} sources.
           {!!report.counts.bulkRechecked && <> Rechecked {report.counts.bulkRechecked} earlier matches.</>}</>}
+        {!!report.counts.individualTargets && <><br/>Individual searches reached {report.counts.individualSearched.toLocaleString("en-US")} sites.
+          {" "}Read original documents for {report.counts.individualRead.toLocaleString("en-US")}.</>}
       </small>
       {!!report.findings?.length && <details className="published">
         <summary>Published findings and sources ({report.findings.length})</summary>

@@ -14,10 +14,14 @@ function Citation({ record, id }: { record: FacilityRecord; id: string }) {
 }
 
 function Metric({ label, value, record }: { label: string; value: MetricValue; record: FacilityRecord }) {
+  const confirmation = value.sourceId?.startsWith("nightly-") ?
+    record.sources.find(s=>s.id===value.sourceId?.replace("nightly-", "confirmation-")) : undefined;
   return <details className="cp-metric">
     <summary>{label}{value.value !== null && (value.unit === "MWh" || value.unit === "MGY") && !value.projection ? " · " + annualPeriod(value.asOf) : ""}{metricAmount(value)}</summary>
     <p>{value.basis}</p>
-    <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}</small>
+    <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}
+      {confirmation && <><br/><Source url={confirmation.url}>{confirmation.title}</Source></>}
+    </small>
   </details>;
 }
 

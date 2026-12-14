@@ -45,7 +45,12 @@ export function candidateLinks(files:CaseFile[]){
 
 export async function completeSweep(dir:string, index:FacilityIndexItem[]) {
   const existing=readPartitions(dir);
-  const jobs=assignments(index);
+  const current=assignments(index);
+  const missingIds = new Set(current.map(j=>j.id));
+  // A bulk publication can land while a multi-runner investigation is open.
+  // Preserve the original case and its queries even for a newly covered site.
+  const jobs = current.concat(index.filter(s=>existing.has(s.id) && !missingIds.has(s.id))
+    .map(site=>({id:site.id,query:existing.get(site.id)!.searches[0].query})));
   const missing=jobs.filter(job=>!existing.get(job.id)?.documents.length);
   // Reuse successful work, including when the same run is deliberately resumed.
   // Bound the serial retry. Every remaining failure is itemized for the next run.
@@ -84,11 +89,12 @@ export function reportCases(dir:string, investigation:ReturnType<typeof analyze>
   const covered=new Set(after.filter(hasWaterFigure).map(s=>s.id));
   const rows=investigation.cases.map(c=>{
     const finding=changes.find(f=>f.id===c.id && f.metric.includes("Water"));
+    const already=hasWaterFigure(inventory.get(c.id)!);
     const conflict=reviews.find(r=>r.id===c.id && (r.metric?.includes("Water") ??
       !/digitalrealty\.com|databank\.com/.test(r.url)));
     const site=inventory.get(c.id)!;
     return {id:c.id, name:site.name,state:site.state,searches:c.queries.length,documents:c.documents.length,
-      outcome:covered.has(c.id)?"published":conflict?"ambiguous":!c.documents.length?"retry":c.leads.length?"lead":"unresolved",
+      outcome:already?"published during search":covered.has(c.id)?"published":conflict?"ambiguous":!c.documents.length?"retry":c.leads.length?"lead":"unresolved",
       reason:finding?.basis ?? conflict?.reason ?? c.reason, citation:finding?.source.url ?? conflict?.url ?? "",
       query:c.queries.join(" | "),read:c.documents.join(" | ")};
   });
