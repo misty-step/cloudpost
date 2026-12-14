@@ -1,0 +1,35 @@
+name: Local source discovery
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Search every original atlas community
+        type: boolean
+        default: true
+  schedule:
+    - cron: '11 8 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: local-source-discovery
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/lookup"
+          "$RUNNER_TEMP/lookup/bin/pip" install --only-binary=:all: requests==2.34.2
+          "$RUNNER_TEMP/lookup/bin/python" scripts/local_discovery.py ${{ inputs.full && '--full' || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: official-leads
+          path: leads.jsonl
+          if-no-files-found: error
+          retention-days: 30

@@ -10,6 +10,19 @@ and what is still unknown. Never reduce those tradeoffs to a single verdict.
 
 ## Community impact
 
+Every county and county equivalent in the 50 states and DC must be
+searchable, including places where the atlas has no listings. Keep the
+West Des Moines city view alongside the counties. Give each place the
+same opportunity to surface evidence, with state and national context
+clearly distinguished. No listing cannot establish absence of development.
+
+Each night discover, verify and publish cited local fiscal evidence,
+water rates, jobs, noise reports and project events. Check a source against
+the actual jurisdiction, subject, period and units or event. Publish a
+verified finding without an editor. Isolate conflicts, record gaps and retry
+unreachable sources without erasing history. Report what was searched and
+what yielded evidence separately.
+
 - Put water and electricity use alongside household prices, local tax revenue,
   jobs and quality of life, including noise. Keep permanent and construction
   work separate, distinguish receipts from estimates and incentives, identify

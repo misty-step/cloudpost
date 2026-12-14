@@ -1,0 +1,104 @@
+"""Find official web leads. Never use snippets as evidence or execute search results."""
+import argparse
+import concurrent.futures
+import datetime as dt
+import json
+import re
+import threading
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+TOPICS = ["noise study ordinance decibels residents", "tax revenue property taxes fiscal year",
+          "jobs construction permanent positions investment", "permit approved construction opening",
+          "residential water rates fee schedule 1000 gallons"]
+ENDPOINT = "https://mcp.exa.ai/mcp"
+pause = threading.Event()
+
+
+def official(url):
+    try:
+        p = urlsplit(url)
+        return (p.scheme == "https" and re.fullmatch(r"[a-zA-Z0-9.-]+\.gov", p.netloc)
+                and len(url) < 1200 and not re.search(r"[\\\s]", url))
+    except ValueError:
+        return False
+
+
+def links(body):
+    urls = []
+    for line in body.splitlines():
+        if not line.startswith(("data:", "{")):
+            continue
+        payload = json.loads(line.removeprefix("data:"))
+        result = payload["result"]
+        if result.get("isError"):
+            raise ValueError("Search unavailable")
+        for block in result["content"]:
+            for url in re.findall(r"^URL: (\S+)", block.get("text", ""), re.M):
+                if official(url) and url not in urls:
+                    urls.append(url)
+    return urls[:6]
+
+
+def search(task):
+    place, query = task
+    outcome = {"place": place, "query": query, "urls": [], "status": "unavailable"}
+    if pause.is_set():
+        return dict(outcome, status="deferred")
+    try:
+        request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+            "name": "web_search_exa", "arguments": {"query": query, "numResults": 6}}}
+        res = requests.post(ENDPOINT, headers={"Accept": "application/json, text/event-stream"},
+                            json=request, timeout=(5, 22), allow_redirects=False)
+        if res.status_code == 429:
+            pause.set()
+            return dict(outcome, status="limited")
+        res.raise_for_status()
+        if res.status_code == 200 and '"result"' in res.text:
+            urls = links(res.text)
+            return dict(outcome, urls=urls, status="found" if urls else "no-match")
+    except (requests.RequestException, KeyError, ValueError, TypeError):
+        pass
+    finally:
+        time.sleep(.45)
+    return outcome
+
+
+def assignments(groups, day, full):
+    core = [k for k, g in groups.items() if g["sites"]]
+    rest = [k for k, g in groups.items() if not g["sites"]]
+    def rotation(keys, count):
+        start = day * count
+        return [keys[x % len(keys)] for x in range(start, start + min(count, len(keys)))]
+    chosen = core if full else rotation(core, 37) + rotation(rest, 16)
+    for i, key in enumerate(chosen):
+        g = groups[key]
+        phrase = TOPICS[(day + i) % len(TOPICS)]
+        subject = "data center tax revenue jobs noise construction permit" if full else (
+            phrase if phrase == TOPICS[-1] else "data center " + phrase)
+        yield key, f'site:gov "{g["name"]}" {g["state"]} {subject}'
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--full", action="store_true")
+    args = parser.parse_args()
+    groups = json.loads((ROOT / "src/shared/areas.json").read_text())["groups"]
+    tasks = list(assignments(groups, dt.date.today().toordinal(), args.full))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results = []
+        with open("leads.jsonl", "w") as f:
+            for item in pool.map(search, tasks):
+                results.append(item)
+                print(json.dumps(item), file=f, flush=True)
+                if len(results) % 50 == 0:
+                    print(len(results), "assignments,", sum(len(i["urls"]) for i in results), "links", flush=True)
+    print({s: sum(i["status"] == s for i in results) for s in set(i["status"] for i in results)})
+
+
+if __name__ == "__main__":
+    main()

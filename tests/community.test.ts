@@ -10,7 +10,11 @@ import payrolls from "../src/shared/employment.json";
 import prices from "../src/shared/impactPricesData.json";
 
 test("geography uses polygon membership and filters the same map and download", async () => {
-  expect(Object.keys(communities).length).toBe(444);
+  expect(Object.values(communities).filter(g=>g.sites.length).length).toBe(444);
+  expect(new Set(Object.values(communities).filter(g=>g.fips.length===5).map(g=>g.fips)).size).toBe(3144);
+  const empty = Object.keys(communities).find(k=>!communities[k].sites.length)!;
+  expect(placeName(empty)).toBeTruthy();
+  expect(filterFacilityIndex(ALL_INDEX_ITEMS, new URLSearchParams({area:empty})).items).toEqual([]);
   for (const [area, count] of [["loudoun",207],["prince-william",71],["west-des-moines",7]] as const) {
     const {items} = filterFacilityIndex(ALL_INDEX_ITEMS, new URLSearchParams({area}));
     expect(items.length).toBe(count);

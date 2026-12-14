@@ -58,7 +58,7 @@ def main():
             for row, polygon in boundaries(Path(temp), layer, digest):
                 ids = sorted(sites[i]["id"] for i in points.query(polygon, predicate="contains")
                              if sites[i]["state"] == row.STUSPS)
-                if not ids:
+                if int(row.STATEFP) > 56:  # 50 states and DC, including county equivalents
                     continue
                 key = KEYS.get(row.GEOID, row.GEOID)
                 if layer == "us_county":
@@ -73,6 +73,7 @@ def main():
                                    state=row.STUSPS, fips=row.GEOID, sites=ids)
     assert set(KEYS.values()) <= groups.keys()
     assert len(states) == 51 and len(seen) > .98 * len(sites)
+    assert len(groups) == 3145 and sum(bool(g["sites"]) for g in groups.values()) == 444
     (ROOT / "src/client/lib/locators.json").write_text(json.dumps(
         locators, sort_keys=True, separators=(",", ":")) + "\n")
     print(len(groups), "local areas,", len(seen), "county matches of", len(sites))

@@ -46,7 +46,13 @@ def main():
     areas.add("US000")
     years = {}
     if args.previous:
-        years = json.loads((args.previous if args.previous.exists() else PATH).read_text())
+        years = json.loads(PATH.read_text())
+        if args.previous.exists():
+            previous = json.loads(args.previous.read_text())
+            for year, published in previous.items():
+                if year in years and not published.items() <= years[year].items():
+                    raise ValueError("Checked history disagrees with the publication")
+                years.setdefault(year, published)
     # The QCEW annual files are released after Q4. Recheck the last published year.
     end = date.today().year - (1 if date.today().month >= 7 else 2)
     for year in range(max(map(int, years), default=2015), end + 1):
