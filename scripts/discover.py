@@ -7,6 +7,7 @@ from importlib import import_module
 from pathlib import Path
 
 import benchmarks
+import search_addresses
 
 OUTPUT = Path("out/research")
 
@@ -53,6 +54,7 @@ def collect():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     result = {"claims": [], "review": [], "failures": []}
     with ThreadPoolExecutor(max_workers=4) as pool:
+        hints = pool.submit(search_addresses.collect)
         jobs = {"benchmarks": pool.submit(annual)}
         for name in ("bills", "cities", "reports", "georgia", "supplement", "planning", "utility", "agreement"):
             jobs[name] = pool.submit(lambda module: import_module(module).collect(), "discover_" + name)
@@ -65,6 +67,11 @@ def collect():
                 print(name, len(batch["claims"]), "verified,", len(batch["review"]), "ambiguous,", len(batch["failures"]), "failed")
             except Exception as exc:
                 result["failures"].append(f"{name} — {exc!s}"[:400])
+        try:
+            write("search-addresses", {"source": search_addresses.URL, "streets": hints.result()})
+        except Exception as exc:
+            result["failures"].append(f"Address search — {exc!s}"[:400])
+            write("search-addresses", {"source": search_addresses.URL, "streets": {}})
     write("discovery", result)
 
 

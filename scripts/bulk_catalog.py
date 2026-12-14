@@ -120,6 +120,12 @@ def locator(link):
         u = urlsplit(link)
         if u.scheme != "https" or not HOST.fullmatch(u.netloc):
             return None
+        # Ordinary government pages can also contain eight-character slugs
+        # such as /news-info and /part-1039. Require a data portal or an
+        # explicit Socrata path before treating a URL as a dataset.
+        if not (re.search(r"(?:^|\.)(?:open)?data(?:\.|$)", u.netloc)
+                or u.path.startswith(("/resource/", "/api/views/", "/d/", "/dataset/", "/api/v3/views/"))):
+            return None
         ids = [p.removesuffix(".json").removesuffix(".csv") for p in u.path.split("/")]
         codes = [p for p in ids if DATASET.fullmatch(p)]
         if len(codes) == 1:

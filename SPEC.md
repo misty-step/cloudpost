@@ -82,7 +82,10 @@ same verification, citation and conflict rules as individual research.
 
 Give every site without water evidence its own investigation on demand. Start
 from the published inventory. Search by its best known name, address and local
-identifiers, read underlying documents and check attribution and scope. Record
+identifiers, read underlying documents and check attribution and scope. Where
+the registry omits a street, use an unambiguous municipal address inside a
+traced building to improve searches. An address hint cannot establish a water
+quantity or identify the customer on its own. Record
 each site's searches, documents, results and failed attempts separately.
 Empty or unavailable sources cannot count as verified evidence. Make failures
 resumable without redoing successful work.

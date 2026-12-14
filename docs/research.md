@@ -85,7 +85,11 @@ dependencies pinned in the workflow and run
 
 Run `gh workflow run site-sweep.yml --ref main` to start an individual sweep.
 GitHub Actions pins one inventory and distributes its missing IDs across
-16 runners. Each builds queries from names, operator, location and registry
+16 runners. In Loudoun County, the nightly job also checks
+[public address points](https://logis.loudoun.gov/metadata/Address.html)
+inside traced buildings. It excludes ambiguous and shared streets and never
+uses these search terms as verification. The current hints appear in
+`search-addresses.json` and the next sweep's inventory. Each runner builds queries from names, operator, location and registry
 identifiers, requests up to four documents and tries different wording
 when retrieval fails. Each runner saves its own case files for three days.
 

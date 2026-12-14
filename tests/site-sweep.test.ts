@@ -10,3 +10,12 @@ test("every water gap gets a specific query including identifiers for anonymousl
   expect(jobs.every(j=>j.query.includes("water"))).toBe(true);
   expect(queryFor(gaps[0],true)).not.toBe(jobs[0].query);
 });
+test("municipal addresses supply bounded search terms only for unaddressed local buildings",()=>{
+  const site=ALL_INDEX_ITEMS.find(s=>s.id==="im3-va-amazon-iad-76")!;
+  const hints={[site.id]:"22520 RANDOLPH DR"};
+  expect(queryFor(site,false,hints)).toContain("22520 RANDOLPH DR");
+  expect(queryFor(site,true,hints)).toContain("22520 RANDOLPH DR");
+  expect(queryFor({...site,state:"CA"},false,hints)).not.toContain("RANDOLPH");
+  expect(queryFor(site,false,{[site.id]:"22520 ST\nsecond line"})).toBe(queryFor(site));
+  expect(queryFor(site)).not.toContain("RANDOLPH");
+});

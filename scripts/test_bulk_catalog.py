@@ -68,6 +68,9 @@ class CatalogTests(unittest.TestCase):
 
     def test_search_leads_reconstruct_only_valid_portal_ids(self):
         self.assertEqual(c.locator("https://data.cambridgema.gov/dataset/new/72g6-j7aq"),("data.cambridgema.gov","72g6-j7aq"))
+        for url in ("https://www.ecfr.gov/part-1039", "https://www.portland.gov/open-data",
+                    "https://www.deq.virginia.gov/news-info"):
+            self.assertIsNone(c.locator(url))
         for root in ("https://data.cambridgema.gov.evil.example", "https://user@data.gov", "https://127.0.0.1",
                      "http://data.city.gov","https://data.gov:9001"):
             self.assertIsNone(c.locator(root+"/resource/72g6-j7aq.json"))

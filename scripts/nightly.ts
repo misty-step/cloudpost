@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { analyze, candidateLinks, completeSweep, reportCases } from "./case-files.ts";
-import { queryFor, type CaseFile } from "./site-sweep.ts";
+import { queryFor, type CaseFile, type AddressHints } from "./site-sweep.ts";
 import { audit, backfill, inventory } from "./backfill.ts";
 import { publish, type Ambiguity, type Finding } from "../src/data/publication.ts";
 import { hasPowerFigure, hasWaterFigure } from "../src/shared/fleet.ts";
@@ -22,7 +22,15 @@ const day = new Date().toISOString().slice(0, 10);
 const previous = process.env.PREVIOUS_RECEIPT ? await Bun.file(process.env.PREVIOUS_RECEIPT).json() : {};
 const prior: Finding[] = previous.findings ?? [];
 const before = inventory(prior);
+const hintFile = Bun.file(dir + "/search-addresses.json");
+const searchAddresses: AddressHints = process.env.DISCOVERY_RESULT === "success" && await hintFile.exists()
+  ? (await hintFile.json()).streets : {};
 const plan = worklist(day, before);
+for (const task of plan.gaps) {
+  const id = task.id.replace(/-gap$/, "");
+  const site = before.find(s => s.id === id);
+  if (site && !hasWaterFigure(site) && searchAddresses[id]) task.query = queryFor(site, false, searchAddresses);
+}
 const sweep = process.env.SWEEP_RUN;
 if (sweep && !/^[0-9]{1,15}$/.test(sweep)) throw Error("Invalid sweep ID");
 const files = sweep ? await completeSweep("out/incoming",before,sweep,process.env.WEB_RESULTS) : [];
@@ -32,7 +40,7 @@ const targeted = plan.gaps.filter(job=>!coveredBySweep.has(job.id.replace(/-gap$
 const retryIds = new Set<string>((previous.retry ?? []).filter((id:string)=>remaining.has(id)));
 for (const id of [...retryIds].slice(0,80)) {
   if(!sweep && !targeted.some(t=>t.id===id+"-gap"))
-    targeted.push({id:id+"-gap",query:queryFor(before.find(s=>s.id===id)!,true)});
+    targeted.push({id:id+"-gap",query:queryFor(before.find(s=>s.id===id)!,true,searchAddresses)});
 }
 const assignments = [
   ...plan.sites.map(({ id, query }) => ({ id, query })),
@@ -126,4 +134,4 @@ if (counts.individualRetries || counts.bulkFailures || counts.benchmarkFailures 
     counts.matched < counts.inventory || counts.searched < counts.assigned || counts.liveFeeds < 3)
   console.warn("::warning::Some sources failed. Retaining prior findings and publishing verified results.");
 save("latest", { day, run: process.env.GITHUB_RUN_ID ?? "local", counts, ratings, findings, review, catalog:bulk.remembered,
-  programs:bulk.recipes, retry:[...retryIds], ...(sweep ? {sweep} : {}) });
+  programs:bulk.recipes, searchAddresses, retry:[...retryIds], ...(sweep ? {sweep} : {}) });
