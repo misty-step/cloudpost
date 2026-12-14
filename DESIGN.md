@@ -1,6 +1,13 @@
 # Cloudpost
 
-A printed atlas you can query. The map and the index share a single page.
+A printed atlas you can query. Give readers a direct path between the
+community view and the site map. Lead with the place, a question and a
+legible chart. Keep the period, units and geography in view. Show the source
+next to the claim, let readers inspect a point and explain gaps in plain words.
+Use the same visual weight for benefits and costs. Vermilion marks a selection,
+without grading an outcome as good or bad.
+
+The map and the index share a single page.
 The count on the map means sites. Figures in the margin explain what we know
 about them. Keep the reader's place when opening a record or returning to results.
 

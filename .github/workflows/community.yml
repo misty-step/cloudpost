@@ -1,0 +1,71 @@
+name: Community evidence
+on:
+  schedule:
+    - cron: '47 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: community-evidence
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check annual price and employment releases
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/community-evidence
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            git show FETCH_HEAD:latest.json > previous.json
+            jq -e .prices previous.json > previous-prices.json
+            jq -e .jobs previous.json > previous-jobs.json
+          else
+            test "$?" = 2
+          fi
+          python3 -m venv "$RUNNER_TEMP/metrics"
+          "$RUNNER_TEMP/metrics/bin/pip" install --only-binary=:all: requests==2.34.2 openpyxl==3.1.5
+          "$RUNNER_TEMP/metrics/bin/python" tests/impactPrices.py
+          "$RUNNER_TEMP/metrics/bin/python" scripts/impact-prices.py --previous previous-prices.json --output prices.json
+          python3 scripts/impact-jobs.py --previous previous-jobs.json --output jobs.json
+          jq -cn --arg day "$(date -u +%F)" --slurpfile p prices.json --slurpfile j jobs.json '{day:$day,prices:$p[0],jobs:$j[0]}' > latest.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tables
+          path: latest.json
+          retention-days: 30
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: tables
+          path: out
+      - name: Append the validated tables
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/community-evidence
+          parent=()
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            parent=(-p FETCH_HEAD)
+          else
+            test "$?" = 2
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w out/latest.json)
+          tree=$(printf '100644 blob %s\tlatest.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Community evidence $GITHUB_RUN_ID")
+          git push origin "$commit:$ref"

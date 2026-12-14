@@ -158,6 +158,10 @@ export function filterFacilityIndex(
   params: URLSearchParams,
   resolveRecord?: (id: string) => FacilityRecord | undefined,
 ): { items: FacilityIndexItem[]; hasFilters: boolean; error?: string } {
+  const area = params.get("area");
+  const membership = area && localArea(area);
+  if (area && !membership) return { items: [], hasFilters: false, error: "Unknown community area" };
+  const ids = membership ? new Set(membership.sites) : null;
   const statusFilter = splitCsvParam(params.get("status"));
   const tierRaw = splitCsvParam(params.get("tier"));
   let tierFilter: Set<CatalogTier> | null = null;
@@ -234,7 +238,7 @@ export function filterFacilityIndex(
   }
 
   const hasFilters = Boolean(
-    statusFilter ||
+    ids || statusFilter ||
       tierFilter ||
       verifiedOnly ||
       proposalsOnly ||
@@ -251,6 +255,7 @@ export function filterFacilityIndex(
 
   const nowMs = Date.now();
   const filtered = items.filter((item) => {
+    if (ids && !ids.has(item.id)) return false;
     if (statusFilter && !statusFilter.has(item.lifecycleStatus)) return false;
     if (tierFilter && !tierFilter.has(item.catalogTier)) return false;
     if (verifiedOnly && !isVerifiedFacilityItem(item)) return false;
@@ -297,4 +302,21 @@ export function filterFacilityIndex(
   });
 
   return { items: filtered, hasFilters };
+}
+
+import areas from "./areas.json";
+import type { CommunityArea } from "./types.ts";
+
+export const communities: Record<string, CommunityArea> = areas.groups;
+export const localArea = (key: string) => Object.hasOwn(communities, key) ? communities[key] : undefined;
+export function placeName(key: string) {
+  if (key === "US") return "United States";
+  const area = localArea(key);
+  return area ? area.name + ", " + area.state : Object.hasOwn(STATE_NAMES, key) ? STATE_NAMES[key] : "";
+}
+export function areaOf(site: FacilityIndexItem): string {
+  return Object.keys(communities).find(key => communities[key].sites.includes(site.id)) ?? site.state;
+}
+export function placeParams(place: string) {
+  return new URLSearchParams(place === "US" ? "" : localArea(place) ? { area: place } : { state: place });
 }

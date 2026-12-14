@@ -1,10 +1,37 @@
 # Cloudpost
 
-I want to see what’s actually getting built, where, and what it takes to run it.
-Let me go from the whole US to one parcel, see who says what about power and water,
-and check the source myself. Make it equally useful to someone arguing for a
-project and someone arguing against it. Make it obvious what changed and what
-we still don’t know.
+**What is the data center boom doing to my community, and how do we know?**
+
+Let a resident start at home, compare with other places and the country, then
+follow the evidence to a utility, a particular project or a parcel. A reader
+supporting a project and a reader challenging it should find the same facts,
+uncertainties and sources. Show what changed, who benefits, who bears costs
+and what is still unknown. Never reduce those tradeoffs to a single verdict.
+
+## Community impact
+
+- Put water and electricity use alongside household prices, local tax revenue,
+  jobs and quality of life, including noise. Keep permanent and construction
+  work separate, distinguish receipts from estimates and incentives, identify
+  whose bill, rate or average price is shown and what it covers.
+- Let people explore trends, scope, stage and project age. Distinguish a
+  proposal, permission, construction, opening and later expansion. Date each
+  milestone independently of its publication. Keep unknown dates visible.
+  Test claims that newer designs mitigate a problem against outcomes. A
+  promised mitigation, a complaint and a measured change are different facts.
+- Show the strongest evidence at its actual geographic and temporal scale.
+  A utility can report an aggregate even where no building discloses a bill.
+  Keep overlapping groups separate, identify the population behind each share
+  and show how missing data affects comparisons. Never apportion an aggregate
+  to listings. Changes after an opening alone cannot establish causation.
+- Make it easy to inspect dates, definitions, whom a source represents and
+  alternative explanations. Apply the same standard to benefits and burdens.
+  Show both rises and falls on the same basis. Preserve comparable observations
+  over time, disclose limits on coverage and make the views shareable.
+- Prioritize evidence that could change a local answer. Follow utility reports,
+  fiscal accounts and changing project commitments as well as individual sites.
+  National site coverage is a diagnostic. A verified answer about a community
+  has value in its own right and never inflates a site count.
 
 ## The atlas
 

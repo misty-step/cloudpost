@@ -1,0 +1,983 @@
+{
+  "layer": "https://services1.arcgis.com/MxjRokvPm7bjslyR/arcgis/rest/services/Existing_DC_Buildings_Sept1_26/FeatureServer/0",
+  "asOf": "2026-09-01",
+  "years": {
+    "1990": 1,
+    "1991": 0,
+    "1992": 0,
+    "1993": 0,
+    "1994": 0,
+    "1995": 0,
+    "1996": 0,
+    "1997": 0,
+    "1998": 4,
+    "1999": 2,
+    "2000": 5,
+    "2001": 8,
+    "2002": 0,
+    "2003": 0,
+    "2004": 0,
+    "2005": 1,
+    "2006": 3,
+    "2007": 1,
+    "2008": 3,
+    "2009": 1,
+    "2010": 7,
+    "2011": 4,
+    "2012": 3,
+    "2013": 1,
+    "2014": 7,
+    "2015": 5,
+    "2016": 8,
+    "2017": 12,
+    "2018": 9,
+    "2019": 21,
+    "2020": 20,
+    "2021": 15,
+    "2022": 15,
+    "2023": 15,
+    "2024": 11,
+    "2025": 9,
+    "2026": 6
+  },
+  "permits": [
+    {
+      "site": "im3-va-42254-thunderball-dr",
+      "permit": "B10332820100",
+      "address": "42254 THUNDERBALL DR",
+      "issued": "2021-05-19",
+      "final": "2022-12-30"
+    },
+    {
+      "site": "im3-va-42255-thunderball-dr",
+      "permit": "B20453710100",
+      "address": "42255 THUNDERBALL DR",
+      "issued": "2022-03-28",
+      "final": "2023-02-21"
+    },
+    {
+      "site": "im3-va-42310-thunderball-dr",
+      "permit": "B80293260400",
+      "address": "42310 THUNDERBALL DR",
+      "issued": "2018-11-05",
+      "final": "2022-10-12"
+    },
+    {
+      "site": "im3-va-42311-thunderball-dr",
+      "permit": "B20457790100",
+      "address": "42311 THUNDERBALL DR",
+      "issued": "2022-05-13",
+      "final": "2023-03-14"
+    },
+    {
+      "site": "im3-va-aligned-iad-02",
+      "permit": "B20470310100",
+      "address": "21821 UUNET DR",
+      "issued": "2020-07-27",
+      "final": "2021-05-24"
+    },
+    {
+      "site": "im3-va-aligned-iad-03",
+      "permit": "B20579100100",
+      "address": "22715 RELOCATION DR",
+      "issued": "2022-10-13",
+      "final": "2024-05-16"
+    },
+    {
+      "site": "im3-va-amazon-iad-114",
+      "permit": "B80221460100",
+      "address": "20945 LOUDOUN COUNTY PKWY",
+      "issued": "2018-01-11",
+      "final": "2018-08-30"
+    },
+    {
+      "site": "im3-va-amazon-iad-116",
+      "permit": "B80296900100",
+      "address": "45771 MARIES RD",
+      "issued": "2018-06-15",
+      "final": "2019-05-02"
+    },
+    {
+      "site": "im3-va-amazon-iad-117",
+      "permit": "B80381130100",
+      "address": "45761 MARIES RD",
+      "issued": "2018-10-10",
+      "final": "2019-09-20"
+    },
+    {
+      "site": "im3-va-amazon-iad-118",
+      "permit": "B90299190100",
+      "address": "21641 CHARLES VIEW DR",
+      "issued": "2019-08-01",
+      "final": "2020-05-13"
+    },
+    {
+      "site": "im3-va-amazon-iad-119",
+      "permit": "B90365580100",
+      "address": "21645 CHARLES VIEW DR",
+      "issued": "2019-11-12",
+      "final": "2020-09-11"
+    },
+    {
+      "site": "im3-va-amazon-iad-12",
+      "permit": "B00043040200",
+      "address": "22630 DULLES SUMMIT CT",
+      "issued": "2014-10-07",
+      "final": "2015-05-08"
+    },
+    {
+      "site": "im3-va-amazon-iad-120",
+      "permit": "B70459570100",
+      "address": "23825 ERINS RUN DR",
+      "issued": "2018-05-02",
+      "final": "2018-11-13"
+    },
+    {
+      "site": "im3-va-amazon-iad-121",
+      "permit": "B80316200100",
+      "address": "23835 ERINS RUN DR",
+      "issued": "2018-07-13",
+      "final": "2019-01-25"
+    },
+    {
+      "site": "im3-va-amazon-iad-122",
+      "permit": "B80342770100",
+      "address": "23845 ERINS RUN DR",
+      "issued": "2018-08-03",
+      "final": "2020-06-05"
+    },
+    {
+      "site": "im3-va-amazon-iad-124",
+      "permit": "B90256090100",
+      "address": "24244 QUAIL RIDGE LN",
+      "issued": "2019-09-26",
+      "final": "2020-05-26"
+    },
+    {
+      "site": "im3-va-amazon-iad-125",
+      "permit": "B90361440100",
+      "address": "24224 QUAIL RIDGE LN",
+      "issued": "2019-12-02",
+      "final": "2020-09-16"
+    },
+    {
+      "site": "im3-va-amazon-iad-126",
+      "permit": "B20655910100",
+      "address": "24234 QUAIL RIDGE LN",
+      "issued": "2023-05-25",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-127",
+      "permit": "B20656720100",
+      "address": "24214 QUAIL RIDGE LN",
+      "issued": "2023-05-25",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-129",
+      "permit": "B90411940100",
+      "address": "21710 CHARLES VIEW DR",
+      "issued": "2020-01-24",
+      "final": "2020-11-25"
+    },
+    {
+      "site": "im3-va-amazon-iad-13",
+      "permit": "B00135410100",
+      "address": "43790 DEVIN SHAFRON DR",
+      "issued": "2010-07-23",
+      "final": "2012-02-10"
+    },
+    {
+      "site": "im3-va-amazon-iad-140",
+      "permit": "B90239840001",
+      "address": "22900 PLATFORM PLZ",
+      "issued": "2019-07-17",
+      "final": "2020-06-04"
+    },
+    {
+      "site": "im3-va-amazon-iad-141",
+      "permit": "B90253890001",
+      "address": "22890 PLATFORM PLZ",
+      "issued": "2019-08-23",
+      "final": "2020-09-11"
+    },
+    {
+      "site": "im3-va-amazon-iad-142",
+      "permit": "B10412110100",
+      "address": "45795 OPTICS PLZ",
+      "issued": "2022-03-31",
+      "final": "2023-02-15"
+    },
+    {
+      "site": "im3-va-amazon-iad-143",
+      "permit": "B10336680100",
+      "address": "45775 OPTICS PLZ",
+      "issued": "2021-06-07",
+      "final": "2022-07-20"
+    },
+    {
+      "site": "im3-va-amazon-iad-144",
+      "permit": "B80271110100",
+      "address": "22945 INTERNATIONAL DR",
+      "issued": "2018-06-22",
+      "final": "2018-11-13"
+    },
+    {
+      "site": "im3-va-amazon-iad-146",
+      "permit": "B90283010100",
+      "address": "22370 KIPPER DR",
+      "issued": "2019-08-02",
+      "final": "2020-04-03"
+    },
+    {
+      "site": "im3-va-amazon-iad-147",
+      "permit": "B90376850100",
+      "address": "22420 KIPPER DR",
+      "issued": "2020-01-28",
+      "final": "2020-08-21"
+    },
+    {
+      "site": "im3-va-amazon-iad-15",
+      "permit": "B10176230100",
+      "address": "22631 DULLES SUMMIT CT",
+      "issued": "2011-08-23",
+      "final": "2012-07-16"
+    },
+    {
+      "site": "im3-va-amazon-iad-150",
+      "permit": "B80278520100",
+      "address": "25430 SUTTON BAY PLZ",
+      "issued": "2018-05-17",
+      "final": "2019-01-02"
+    },
+    {
+      "site": "im3-va-amazon-iad-151",
+      "permit": "B80324090100",
+      "address": "25420 SUTTON BAY PLZ",
+      "issued": "2018-07-11",
+      "final": "2019-04-01"
+    },
+    {
+      "site": "im3-va-amazon-iad-152",
+      "permit": "B80357790100",
+      "address": "25390 SUTTON BAY PLZ",
+      "issued": "2018-08-24",
+      "final": "2019-04-01"
+    },
+    {
+      "site": "im3-va-amazon-iad-155",
+      "permit": "B10254120100",
+      "address": "43774 CLUBBER LN",
+      "issued": "2021-05-12",
+      "final": "2022-04-14"
+    },
+    {
+      "site": "im3-va-amazon-iad-156",
+      "permit": "B20564260100",
+      "address": "43920 LONE CEDAR LN",
+      "issued": "2022-08-15",
+      "final": "2025-09-24"
+    },
+    {
+      "site": "im3-va-amazon-iad-16",
+      "permit": "B10176120100",
+      "address": "22651 DULLES SUMMIT CT",
+      "issued": "2011-08-23",
+      "final": "2012-07-16"
+    },
+    {
+      "site": "im3-va-amazon-iad-161",
+      "permit": "B00254800100",
+      "address": "44254 IMPORT PLZ",
+      "issued": "2020-06-16",
+      "final": "2021-04-02"
+    },
+    {
+      "site": "im3-va-amazon-iad-162",
+      "permit": "B00317090100",
+      "address": "44305 IMPORT PLZ",
+      "issued": "2020-08-10",
+      "final": "2021-07-20"
+    },
+    {
+      "site": "im3-va-amazon-iad-164",
+      "permit": "B00300930100",
+      "address": "21205 ATLANTIC BLVD",
+      "issued": "2020-12-11",
+      "final": "2022-01-05"
+    },
+    {
+      "site": "im3-va-amazon-iad-169",
+      "permit": "B10271620100",
+      "address": "21320 BEAUMEADE CIR",
+      "issued": "2021-04-19",
+      "final": "2022-06-27"
+    },
+    {
+      "site": "im3-va-amazon-iad-174",
+      "permit": "B10269840100",
+      "address": "21215 ATLANTIC BLVD",
+      "issued": "2021-02-23",
+      "final": "2022-03-08"
+    },
+    {
+      "site": "im3-va-amazon-iad-175",
+      "permit": "B90340490100",
+      "address": "23005 INTERNATIONAL DR",
+      "issued": "2019-12-16",
+      "final": "2020-06-26"
+    },
+    {
+      "site": "im3-va-amazon-iad-180",
+      "permit": "BLDC-2023-016518",
+      "address": "43975 LIGHT SPEED PLZ",
+      "issued": "2024-11-15",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-192",
+      "permit": "B20493800100",
+      "address": "22574 PACIFIC BLVD",
+      "issued": "2022-06-07",
+      "final": "2023-03-13"
+    },
+    {
+      "site": "im3-va-amazon-iad-285",
+      "permit": "B30490460100",
+      "address": "22275 LOCKRIDGE RD",
+      "issued": "2023-07-09",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-286",
+      "permit": "BLDC-2024-015164",
+      "address": "22285 LOCKRIDGE RD",
+      "issued": "2023-07-19",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-50",
+      "permit": "B30339440100",
+      "address": "21271 SMITH SWITCH RD",
+      "issued": "2013-05-16",
+      "final": "2014-02-03"
+    },
+    {
+      "site": "im3-va-amazon-iad-51",
+      "permit": "B80091250100",
+      "address": "45220 PROLOGIS PLZ",
+      "issued": "2008-04-09",
+      "final": "2014-07-02"
+    },
+    {
+      "site": "im3-va-amazon-iad-57",
+      "permit": "B30424420100",
+      "address": "22755 RELOCATION DR",
+      "issued": "2014-02-06",
+      "final": "2016-11-17"
+    },
+    {
+      "site": "im3-va-amazon-iad-58",
+      "permit": "B30424460100",
+      "address": "22745 RELOCATION DR",
+      "issued": "2014-02-06",
+      "final": "2015-05-06"
+    },
+    {
+      "site": "im3-va-amazon-iad-6",
+      "permit": "B20001440100",
+      "address": "43831 DEVIN SHAFRON DR",
+      "issued": "2000-12-06",
+      "final": "2001-05-23"
+    },
+    {
+      "site": "im3-va-amazon-iad-60",
+      "permit": "B30456500100",
+      "address": "21267 SMITH SWITCH RD",
+      "issued": "2014-01-08",
+      "final": "2014-10-31"
+    },
+    {
+      "site": "im3-va-amazon-iad-601",
+      "permit": "B00228780100",
+      "address": "21660 CHARLES VIEW DR",
+      "issued": "2020-04-27",
+      "final": "2020-09-23"
+    },
+    {
+      "site": "im3-va-amazon-iad-603",
+      "permit": "B00228740100",
+      "address": "22940 PLATFORM PLZ",
+      "issued": "2020-07-08",
+      "final": "2020-11-05"
+    },
+    {
+      "site": "im3-va-amazon-iad-608",
+      "permit": "B20499950100",
+      "address": "22855 PLATFORM PLZ",
+      "issued": "2022-05-09",
+      "final": "2023-02-01"
+    },
+    {
+      "site": "im3-va-amazon-iad-65",
+      "permit": "B70385100100",
+      "address": "25316 PREDICTION LN",
+      "issued": "2017-12-08",
+      "final": "2019-04-05"
+    },
+    {
+      "site": "im3-va-amazon-iad-667",
+      "permit": "BLDC-2023-004503",
+      "address": "20575 CELTIC PARK DR",
+      "issued": "2024-01-03",
+      "final": "2024-08-28"
+    },
+    {
+      "site": "im3-va-amazon-iad-669",
+      "permit": "BLDC-2024-039132",
+      "address": "42376 PATRIOT PARK DR",
+      "issued": "2025-01-31",
+      "final": null
+    },
+    {
+      "site": "im3-va-amazon-iad-68",
+      "permit": "B70267480100",
+      "address": "42948 FADELEY LN",
+      "issued": "2017-06-28",
+      "final": "2018-03-08"
+    },
+    {
+      "site": "im3-va-amazon-iad-76",
+      "permit": "B70403110100",
+      "address": "22520 RANDOLPH DR",
+      "issued": "2016-09-20",
+      "final": "2016-10-18"
+    },
+    {
+      "site": "im3-va-amazon-iad-78",
+      "permit": "B50449830100",
+      "address": "44862 INTERCONNECTION PL",
+      "issued": "2015-10-15",
+      "final": "2016-06-14"
+    },
+    {
+      "site": "im3-va-amazon-iad-79",
+      "permit": "B50453140100",
+      "address": "44858 INTERCONNECTION PL",
+      "issued": "2015-12-04",
+      "final": "2016-08-16"
+    },
+    {
+      "site": "im3-va-amazon-iad-80",
+      "permit": "B60271020100",
+      "address": "44854 INTERCONNECTION PL",
+      "issued": "2016-04-08",
+      "final": "2016-09-29"
+    },
+    {
+      "site": "im3-va-amazon-iad-83",
+      "permit": "B00261830100",
+      "address": "24185 UPPER WOODSIDE LN",
+      "issued": "2020-09-28",
+      "final": "2021-06-03"
+    },
+    {
+      "site": "im3-va-amazon-iad-86",
+      "permit": "B00236340100",
+      "address": "25311 PREDICTION LN",
+      "issued": "2020-09-08",
+      "final": "2021-08-23"
+    },
+    {
+      "site": "im3-va-amazon-iad-88",
+      "permit": "B50442400100",
+      "address": "45110 LOUDOUN DOWNS LN",
+      "issued": "2015-10-08",
+      "final": "2016-07-22"
+    },
+    {
+      "site": "im3-va-amazon-iad-89",
+      "permit": "B50455190100",
+      "address": "45111 LOUDOUN DOWNS LN",
+      "issued": "2015-11-02",
+      "final": "2020-05-11"
+    },
+    {
+      "site": "im3-va-amazon-iad-90",
+      "permit": "B60430220100",
+      "address": "45900 PATHFINDER PLZ",
+      "issued": "2017-01-13",
+      "final": "2017-11-14"
+    },
+    {
+      "site": "im3-va-amazon-iad-91",
+      "permit": "B70240720100",
+      "address": "45930 PATHFINDER PLZ",
+      "issued": "2017-03-10",
+      "final": "2017-11-21"
+    },
+    {
+      "site": "im3-va-amazon-iad-92",
+      "permit": "B70251450100",
+      "address": "45950 PATHFINDER PLZ",
+      "issued": "2017-03-10",
+      "final": "2017-12-14"
+    },
+    {
+      "site": "im3-va-amazon-iad-99",
+      "permit": "B70294050100",
+      "address": "45305 SEVERN WAY W",
+      "issued": "2017-06-02",
+      "final": "2017-12-15"
+    },
+    {
+      "site": "im3-va-cloudhq-lc1",
+      "permit": "B00289640100",
+      "address": "21955 LOUDOUN COUNTY PKWY",
+      "issued": "2020-06-25",
+      "final": "2021-09-20"
+    },
+    {
+      "site": "im3-va-cloudhq-lc11",
+      "permit": "BLDC-2024-055591",
+      "address": "22235 LOUDOUN COUNTY PKWY",
+      "issued": "2025-02-13",
+      "final": null
+    },
+    {
+      "site": "im3-va-cloudhq-lc2",
+      "permit": "B80432150100",
+      "address": "44621 WAXPOOL RD",
+      "issued": "2019-01-09",
+      "final": "2020-03-20"
+    },
+    {
+      "site": "im3-va-cloudhq-lc3",
+      "permit": "B10399400100",
+      "address": "44631 WAXPOOL RD",
+      "issued": "2022-06-29",
+      "final": "2025-05-21"
+    },
+    {
+      "site": "im3-va-cloudhq-lc4",
+      "permit": "B20548510100",
+      "address": "22210 LOUDOUN COUNTY PKWY",
+      "issued": "2022-08-25",
+      "final": "2026-03-25"
+    },
+    {
+      "site": "im3-va-cloudhq-lc8",
+      "permit": "BLDC-2025-029746",
+      "address": "22190 LOUDOUN COUNTY PKWY",
+      "issued": "2025-10-14",
+      "final": null
+    },
+    {
+      "site": "im3-va-compass-iad-ie",
+      "permit": "B30554590100",
+      "address": "42370 THUNDERBALL DR",
+      "issued": "2023-11-15",
+      "final": "2026-07-20"
+    },
+    {
+      "site": "im3-va-cyrusone-nva1-nva2-nva3",
+      "permit": "B60348010100",
+      "address": "21111 RIDGETOP CIR",
+      "issued": "2014-05-15",
+      "final": "2015-04-21"
+    },
+    {
+      "site": "im3-va-cyrusone-nva14",
+      "permit": "B10415920100",
+      "address": "21529 BEAUMEADE CIR",
+      "issued": "2022-08-31",
+      "final": "2023-11-15"
+    },
+    {
+      "site": "im3-va-cyrusone-nva5",
+      "permit": "B60426820100",
+      "address": "21350 PACIFIC BLVD",
+      "issued": "2018-04-27",
+      "final": "2019-02-21"
+    },
+    {
+      "site": "im3-va-cyrusone-nva8",
+      "permit": "B70361030100",
+      "address": "45905 MARIES RD",
+      "issued": "2017-08-25",
+      "final": "2018-05-10"
+    },
+    {
+      "site": "im3-va-cyrusone-nva9",
+      "permit": "BLDC-2025-012490",
+      "address": "43304 OLD OX RD",
+      "issued": "2025-07-07",
+      "final": null
+    },
+    {
+      "site": "im3-va-databank-iad3",
+      "permit": "B10463800100",
+      "address": "21630 RED RUM DR",
+      "issued": "2022-01-20",
+      "final": "2023-01-05"
+    },
+    {
+      "site": "im3-va-databank-iad4",
+      "permit": "BLDC-2023-017876",
+      "address": "21625 RED RUM DR",
+      "issued": "2024-10-15",
+      "final": "2025-07-08"
+    },
+    {
+      "site": "im3-va-digital-realty-acc10",
+      "permit": "B70278910100",
+      "address": "21744 SIR TIMOTHY DR",
+      "issued": "2017-06-21",
+      "final": "2018-04-19"
+    },
+    {
+      "site": "im3-va-digital-realty-acc4",
+      "permit": "B60153870100",
+      "address": "44480 HASTINGS DR",
+      "issued": "2006-08-30",
+      "final": "2007-08-23"
+    },
+    {
+      "site": "im3-va-digital-realty-acc5",
+      "permit": "B70236240100",
+      "address": "44521 HASTINGS DR",
+      "issued": "2008-03-13",
+      "final": "2009-07-30"
+    },
+    {
+      "site": "im3-va-digital-realty-acc6",
+      "permit": "B00140800100",
+      "address": "44461 CHILUM PL",
+      "issued": "2010-08-20",
+      "final": "2011-07-25"
+    },
+    {
+      "site": "im3-va-digital-realty-acc7",
+      "permit": "B30344710100",
+      "address": "21625 GRESHAM DR",
+      "issued": "2013-06-07",
+      "final": "2014-07-21"
+    },
+    {
+      "site": "im3-va-digital-realty-acc9",
+      "permit": "B60283300100",
+      "address": "21745 SIR TIMOTHY DR",
+      "issued": "2016-06-21",
+      "final": "2017-04-21"
+    },
+    {
+      "site": "im3-va-digital-realty-iad14",
+      "permit": "B20001450100",
+      "address": "43791 DEVIN SHAFRON DR",
+      "issued": "2000-12-06",
+      "final": "2001-07-22"
+    },
+    {
+      "site": "im3-va-digital-realty-iad36",
+      "permit": "B60258250100",
+      "address": "43780 DIGITAL LOUDOUN PLZ",
+      "issued": "2016-03-16",
+      "final": "2016-12-22"
+    },
+    {
+      "site": "im3-va-digital-realty-iad39",
+      "permit": "B60396960100",
+      "address": "44274 ROUND TABLE PLZ",
+      "issued": "2016-11-17",
+      "final": "2017-09-29"
+    },
+    {
+      "site": "im3-va-digital-realty-iad40",
+      "permit": "B80258290100",
+      "address": "44372 ROUND TABLE PLZ",
+      "issued": "2018-03-29",
+      "final": "2018-11-30"
+    },
+    {
+      "site": "im3-va-digital-realty-iad41",
+      "permit": "B90203010100",
+      "address": "44751 ROUND TABLE PLZ",
+      "issued": "2018-12-28",
+      "final": "2019-07-26"
+    },
+    {
+      "site": "im3-va-digital-realty-iad42",
+      "permit": "B00221580100",
+      "address": "22125 BRODERICK DR",
+      "issued": "2020-03-25",
+      "final": "2021-05-11"
+    },
+    {
+      "site": "im3-va-digital-realty-iad43",
+      "permit": "B20682390100",
+      "address": "44820 PRENTICE DR",
+      "issued": "2023-08-28",
+      "final": "2024-11-20"
+    },
+    {
+      "site": "im3-va-digital-realty-iad55",
+      "permit": "B20654800100",
+      "address": "22588 RELOCATION DR",
+      "issued": "2023-03-10",
+      "final": "2024-04-30"
+    },
+    {
+      "site": "im3-va-edgecore-as01",
+      "permit": "BLDC-2024-063290",
+      "address": "45831 MARIES RD",
+      "issued": "2025-02-26",
+      "final": null
+    },
+    {
+      "site": "im3-va-edgecore-as02",
+      "permit": "BLDC-2025-003373",
+      "address": "22425 SOUS VIDE LN",
+      "issued": "2025-08-29",
+      "final": null
+    },
+    {
+      "site": "im3-va-equinix-dc13",
+      "permit": "B70062791300",
+      "address": "21830 UUNET DR",
+      "issued": "2000-01-19",
+      "final": "2000-07-14"
+    },
+    {
+      "site": "im3-va-google-arcola-building-1",
+      "permit": "B80240720100",
+      "address": "24325 GRAND FORK DR",
+      "issued": "2019-05-21",
+      "final": "2019-08-20"
+    },
+    {
+      "site": "im3-va-google-arcola-building-2",
+      "permit": "B10376230100",
+      "address": "24550 HOWLING ROOSTER LN",
+      "issued": "2021-03-19",
+      "final": "2022-07-22"
+    },
+    {
+      "site": "im3-va-google-leesburg-building-1",
+      "permit": "B80333910100",
+      "address": "20491 GOOSE LANDING LN",
+      "issued": "2020-02-11",
+      "final": "2021-07-08"
+    },
+    {
+      "site": "im3-va-google-leesburg-building-3",
+      "permit": "BLDC-2024-008905",
+      "address": "20480 GOOSE LANDING LN LEESBURG, VA 20175",
+      "issued": "2024-09-17",
+      "final": "2026-06-24"
+    },
+    {
+      "site": "im3-va-h5-ashburn",
+      "permit": "B30531920100",
+      "address": "21800 BEAUMEADE CIR",
+      "issued": "2023-05-26",
+      "final": "2026-05-01"
+    },
+    {
+      "site": "im3-va-loudoun-county",
+      "permit": "B00305190100",
+      "address": "20481 GOOSE LANDING LN",
+      "issued": "2019-06-12",
+      "final": "2021-07-14"
+    },
+    {
+      "site": "im3-va-ntt-va2",
+      "permit": "B40429010100",
+      "address": "44610 GUILFORD DR",
+      "issued": "2020-05-18",
+      "final": "2020-07-14"
+    },
+    {
+      "site": "im3-va-ntt-va4",
+      "permit": "B80353670100",
+      "address": "44760 GIGABIT PLZ",
+      "issued": "2018-09-21",
+      "final": "2019-09-05"
+    },
+    {
+      "site": "im3-va-ntt-va5",
+      "permit": "B90196330100",
+      "address": "44761 GIGABIT PLZ",
+      "issued": "2019-02-14",
+      "final": "2020-12-15"
+    },
+    {
+      "site": "im3-va-ntt-va6",
+      "permit": "B10415820100",
+      "address": "44495 GIGABIT PLZ",
+      "issued": "2022-03-02",
+      "final": "2024-04-05"
+    },
+    {
+      "site": "im3-va-ntt-va7",
+      "permit": "BLDC-2024-047460",
+      "address": "44371 GIGABIT PLZ",
+      "issued": "2025-05-08",
+      "final": null
+    },
+    {
+      "site": "im3-va-ntt-va9",
+      "permit": "B20526860100",
+      "address": "44710 GIGABIT PLZ",
+      "issued": "2022-08-09",
+      "final": "2023-05-31"
+    },
+    {
+      "site": "im3-va-powerhouse-pacific-building-1",
+      "permit": "BLDC-2024-064895",
+      "address": "22190 POWER PLAYER LN",
+      "issued": "2025-06-05",
+      "final": null
+    },
+    {
+      "site": "im3-va-powerhouse-pacific-building-2",
+      "permit": "BLDC-2025-012388",
+      "address": "22279 POWER PLAYER LN",
+      "issued": "2025-07-29",
+      "final": null
+    },
+    {
+      "site": "im3-va-powerhouse-pacific-building-3",
+      "permit": "BLDC-2024-064947",
+      "address": "22214 POWER PLAYER LN",
+      "issued": "2025-06-09",
+      "final": null
+    },
+    {
+      "site": "im3-va-qts-ashburn-1-dc2",
+      "permit": "BLDC-2024-056493",
+      "address": "22280 RANDOLPH DR",
+      "issued": "2025-01-15",
+      "final": null
+    },
+    {
+      "site": "im3-va-qts-ashburn-2-dc2",
+      "permit": "B20499350100",
+      "address": "44655 QUALITY TECH LN",
+      "issued": "2022-05-19",
+      "final": "2025-01-25"
+    },
+    {
+      "site": "im3-va-qts-ashburn-3-dc1",
+      "permit": "B00313090100",
+      "address": "22291 SHELLHORN RD",
+      "issued": "2020-07-22",
+      "final": "2021-05-17"
+    },
+    {
+      "site": "im3-va-qts-ashburn-3-dc2",
+      "permit": "B10261030100",
+      "address": "22271 SHELLHORN RD",
+      "issued": "2021-08-27",
+      "final": "2022-10-26"
+    },
+    {
+      "site": "im3-va-qts-ashburn-moran",
+      "permit": "B20274810100",
+      "address": "44874 MORAN RD",
+      "issued": "2012-03-26",
+      "final": "2013-04-15"
+    },
+    {
+      "site": "im3-va-sentinel-ashburn-building-1",
+      "permit": "BLDC-2024-055894",
+      "address": "44595 LOW LATENCY LN",
+      "issued": "2025-06-17",
+      "final": null
+    },
+    {
+      "site": "im3-va-sentinel-ashburn-building-2",
+      "permit": "BLDC-2025-033837",
+      "address": "44525 LOW LATENCY LN",
+      "issued": "2025-09-17",
+      "final": null
+    },
+    {
+      "site": "im3-va-sentinel-cloud-plaza",
+      "permit": "B80340010100",
+      "address": "22262 CLOUD PLZ",
+      "issued": "2019-05-13",
+      "final": "2019-05-30"
+    },
+    {
+      "site": "im3-va-stack-nva01a",
+      "permit": "B70045460100",
+      "address": "22080 PACIFIC BLVD",
+      "issued": "1997-09-08",
+      "final": "1998-01-13"
+    },
+    {
+      "site": "im3-va-vantage-va11",
+      "permit": "B80270360100",
+      "address": "45200 VANTAGE DATA PLZ",
+      "issued": "2018-05-23",
+      "final": "2019-02-28"
+    },
+    {
+      "site": "im3-va-vantage-va12",
+      "permit": "B00294300100",
+      "address": "45194 VANTAGE DATA PLZ",
+      "issued": "2020-06-30",
+      "final": "2021-06-09"
+    },
+    {
+      "site": "im3-va-vantage-va13",
+      "permit": "B10353600100",
+      "address": "45070 VANTAGE DATA PLZ",
+      "issued": "2021-08-05",
+      "final": "2022-10-18"
+    },
+    {
+      "site": "im3-va-vantage-va14",
+      "permit": "B20448700100",
+      "address": "45130 VANTAGE DATA PLZ",
+      "issued": "2022-04-11",
+      "final": "2024-10-16"
+    },
+    {
+      "site": "im3-va-vantage-va15",
+      "permit": "BLDC-2024-010722",
+      "address": "45210 VANTAGE DATA PLZ",
+      "issued": "2024-07-01",
+      "final": "2026-08-11"
+    },
+    {
+      "site": "im3-va-vantage-va16",
+      "permit": "BLDC-2024-041620",
+      "address": "22321 PACIFIC BLVD",
+      "issued": "2024-11-19",
+      "final": null
+    },
+    {
+      "site": "im3-va-verisign-incorporated",
+      "permit": "B10012090100",
+      "address": "22340 DRESDEN ST",
+      "issued": "2000-06-20",
+      "final": "2001-11-09"
+    },
+    {
+      "site": "im3-va-visa-operations-center-east",
+      "permit": "B70126130100",
+      "address": "45005 RUSSELL BRANCH PKWY",
+      "issued": "2007-08-03",
+      "final": "2008-10-28"
+    },
+    {
+      "site": "im3-va-yondr-allegro-south",
+      "permit": "B20600690100",
+      "address": "24171 YOUNGWOOD LN",
+      "issued": "2023-10-17",
+      "final": "2024-10-22"
+    }
+  ]
+}

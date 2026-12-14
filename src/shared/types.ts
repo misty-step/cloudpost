@@ -430,3 +430,41 @@ export interface TelemetrySummaryApiResponse {
   stations: Record<string, LiveStationWeather>;
   gauges: Record<string, LiveBasinHydrology>;
 }
+
+export type ImpactTopic = "water" | "electricity" | "water-price" | "electricity-price" | "jobs" | "tax" | "buildings";
+export interface ImpactSeries {
+  id: string;
+  place: string; // "US", a state abbreviation, or a local place slug
+  topic: ImpactTopic;
+  label: string;
+  scope: string;
+  unit: string;
+  kind: "observed" | "estimate" | "projection" | "tariff";
+  note: string;
+  source: string;
+  url: string;
+  points: { period: string; value: number; url?: string }[];
+}
+export interface ProjectMilestone {
+  site: string;
+  date: string; // YYYY, YYYY-MM or YYYY-MM-DD
+  event: "proposed" | "permitted" | "construction" | "opened" | "expanded" | "completed" | "update";
+  topic: "water" | "electricity" | "noise" | "jobs" | "tax" | "development";
+  kind: "plan" | "reported" | "observed";
+  text: string;
+  source: string;
+  url: string;
+}
+
+export interface ImpactResponse {
+  series: ImpactSeries[];
+  milestones: ProjectMilestone[];
+  refreshed: string | null;
+}
+
+export interface CommunityArea {
+  name: string;
+  state: string;
+  fips: string;
+  sites: string[];
+}
