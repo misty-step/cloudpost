@@ -384,6 +384,18 @@ export function validateFacilities(facilities: FacilityRecord[]): ValidationResu
       }
     }
 
+    const rating = f.power?.ratedMw;
+    const energy = f.power?.annualElectricityMwh;
+    if (rating) {
+      validateMetric(label, "power.ratedMw", rating, sourceIds, errors);
+      if (!["it", "utility", "site"].includes(rating.scope) || rating.unit !== "MW" || !(rating.value! > 0)) {
+        errors.push(`${label}: invalid capacity rating`);
+      }
+    }
+    if (energy) {
+      validateMetric(label, "power.annualElectricityMwh", energy, sourceIds, errors);
+      if (energy.unit !== "MWh" || energy.value === null || energy.value < 0) errors.push(`${label}: invalid annual electricity`);
+    }
     validateMetric(label, "power.operationalMw", f.power?.operationalMw, sourceIds, errors);
     validateMetric(label, "power.totalPlannedMw", f.power?.totalPlannedMw, sourceIds, errors);
     if (!INTERCONNECTION_STATUSES.has(f.power?.interconnectionStatus)) {
@@ -544,6 +556,14 @@ export function validateFacilityIndex(items: FacilityIndexItem[]): ValidationRes
       item.totalPlannedMwEpistemic,
       errors,
     );
+    if (item.ratedMw !== undefined || item.ratingScope || item.ratingEpistemic) {
+      validateScalarMetric(label + ".ratedMw", item.ratedMw!, item.ratingEpistemic!, errors);
+      if (!["it", "utility", "site"].includes(item.ratingScope!) || !(item.ratedMw! > 0)) errors.push(label + ": invalid rating");
+    }
+    if (item.annualElectricityMwh !== undefined || item.electricityEpistemic) {
+      validateScalarMetric(label + ".annualElectricityMwh", item.annualElectricityMwh!, item.electricityEpistemic!, errors);
+      if (item.annualElectricityMwh == null || item.annualElectricityMwh < 0) errors.push(label + ": invalid annual electricity");
+    }
     if (!EPISTEMIC_STATUSES.has(item.waterEpistemic)) {
       errors.push(`${label}.waterEpistemic: invalid epistemic "${item.waterEpistemic}"`);
     } else if (item.waterEpistemic === "undisclosed") {

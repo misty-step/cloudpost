@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
-import { isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
+import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
 import { STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
 import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
-import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, LIFECYCLE_LABELS } from "../lib/format";
+import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, RATING_LABEL, LIFECYCLE_LABELS } from "../lib/format";
 import type { FilterState, SortKey } from "../lib/types";
 import { siteStage } from "./Evidence";
 
@@ -27,7 +27,7 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
     setLimit(50);
     list.current?.scrollTo(0, 0);
   }, [sites]);
-  const power = sites.filter(s => s.operationalMw !== null || s.totalPlannedMw !== null).length;
+  const power = sites.filter(hasPowerFigure).length;
   const water = sites.filter(s => !isUndisclosedWater(s)).length;
   const active = hasActiveFilters({ ...filters, q: "" });
   return <>
@@ -90,6 +90,14 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
   }
   const operational = sort === "operational_mw" || site.totalPlannedMw === null;
   const value = operational ? site.operationalMw : site.totalPlannedMw;
+  if (sort !== "operational_mw" && value === null) {
+    if (site.ratedMw != null && site.ratingScope) return <span className="figure">
+      {formatMw(site.ratedMw)}<small>{RATING_LABEL[site.ratingScope]}</small>
+    </span>;
+    if (site.annualElectricityMwh != null) return <span className="figure">
+      {site.annualElectricityMwh.toLocaleString("en-US")} MWh<small>Annual electricity</small>
+    </span>;
+  }
   const evidence = operational ? site.operationalMwEpistemic : site.totalPlannedMwEpistemic;
   const proposal = isProposalFacilityItem(site);
   const label = value === null ? "Undisclosed" : proposal && evidence !== "reported" ? "Proposed" :
@@ -109,6 +117,8 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
   ] as const;
   return <section className="coverage-detail">
     <p>These totals cover your {sites.length.toLocaleString("en-US")} results. The atlas includes registry listings and individual buildings. Some share a campus.</p>
+    <p>{totals.powerFacilityCount} have electricity figures, {totals.disclosedWaterFacilityCount} have water figures and {totals.bothFacilityCount} have both.</p>
+    <p>Power coverage includes {sites.filter(s => s.ratedMw != null).length} capacity ratings and {sites.filter(s => s.annualElectricityMwh != null).length} annual electricity figures. These are excluded from the totals below.</p>
     {figures.map(([label, total, field]) => {
       const count = capacity.filter(row => row[field] !== null).length;
       return <div key={label}>
@@ -117,7 +127,7 @@ export function Coverage({ sites, date }: { sites: FacilityIndexItem[]; date: st
     </div>;
     })}
     <p>Full build-out can include operating capacity. Both figures include estimates. Reported figures and proposals are separate. Adding these numbers would double-count some projects.</p>
-    <p>Water figures exist for {totals.disclosedWaterFacilityCount} sites. A permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
+    <p>A water permit can set a ceiling well above actual use. Open any figure in a site record to see its basis.</p>
     <small>National inventory · {formatDate(date)}<br/>Individual records show their own review dates.</small>
   </section>;
 }

@@ -925,7 +925,15 @@
       "substationVoltage": "230 kV / 115 kV Dominion Energy & MEC substations",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Title V and minor NSR diesel generator permits held with VA DEQ for Microsoft East Coast Data Center phases.",
-      "cleanPowerAndTariffSummary": "Anchored by long-term Virginia solar PPAs and Dominion Energy industrial service schedules; expansions trigger new Mecklenburg transmission planning."
+      "cleanPowerAndTariffSummary": "Anchored by long-term Virginia solar PPAs and Dominion Energy industrial service schedules; expansions trigger new Mecklenburg transmission planning.",
+      "annualElectricityMwh": {
+        "value": 3113847,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 3,113,847 MWh used at its owned and operated data centers in Boydton, Virginia in the fiscal year ended June 30, 2025. The total excludes commissioning.",
+        "sourceId": "src-ms-water-power-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "adiabatic_hybrid",
@@ -933,17 +941,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2025-10-01",
-        "basis": "Microsoft Virginia factsheet reports direct evaporative cooling duty cycle (<15% of hours above 85°F) without publishing daily MGD",
-        "sourceId": "src-msft-va-pdf"
+        "asOf": "2025-06-30",
+        "basis": "Microsoft’s location table reports annual withdrawals. It does not provide a daily peak.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 95.63,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2025-10-01",
-        "basis": "Facility-specific annual MGY is not broken out in public Virginia brochure",
-        "sourceId": "src-msft-va-pdf"
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 362 megaliters withdrawn at its Boydton, Virginia location in the year ended June 30, 2025, about 95.63 million US gallons. Microsoft excludes commissioning and may estimate withdrawals when bills are unavailable.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "pue": {
         "value": null,
@@ -1048,11 +1056,19 @@
         "date": "2026-07-01",
         "kind": "environmental_permit",
         "url": "https://www.deq.virginia.gov/news-info/shortcuts/topics-of-interest/data-centers"
+      },
+      {
+        "id": "src-ms-water-power-2025",
+        "title": "2026 Environmental Data Fact Sheet, table 15 and notes, pages 25–26",
+        "publisher": "Microsoft",
+        "url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-Environmental-Data-Fact-Sheet-PDF.pdf#page=25",
+        "date": "2026-07-09",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -1132,25 +1148,33 @@
       "substationVoltage": "230 kV dual-feed White Oak substations",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Permitted emergency diesel generators governed by VA DEQ minor NSR runtime caps.",
-      "cleanPowerAndTariffSummary": "100% matched by renewable energy via Dominion Energy partnerships enabling ~700 MW of new Virginia solar projects."
+      "cleanPowerAndTariffSummary": "100% matched by renewable energy via Dominion Energy partnerships enabling ~700 MW of new Virginia solar projects.",
+      "annualElectricityMwh": {
+        "value": 1222949,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 1,222,949 MWh used at Henrico, Virginia during 2025.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "hybrid_liquid_evap",
       "peakOrAvgWaterMgd": {
-        "value": 2.14,
+        "value": 0.071,
         "unit": "MGD",
-        "epistemic": "estimated",
-        "asOf": "2025-12-01",
-        "basis": "Estimated baseline municipal draw (~2.14 MGD) for full 2.5M sq ft campus; Meta's Environmental Data Index reports partial megaliter figures during ramp",
-        "sourceId": "src-meta-edi"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Daily average consumption calculated from 26 million gallons over 365 days in 2025. Peak demand is unknown.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
-        "value": 781,
+        "value": 26,
         "unit": "MGY",
-        "epistemic": "estimated",
-        "asOf": "2025-12-01",
-        "basis": "Annualized from 2.14 MGD baseline cooling estimate using Henrico County water/reuse systems",
-        "sourceId": "src-meta-edi"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 26 million gallons consumed and 27 million gallons withdrawn at Henrico, Virginia in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons. The earlier estimate of 781 million gallons a year assumed 2.14 million gallons a day at full build-out.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.1,
@@ -1239,11 +1263,27 @@
         "date": "2025-10-01",
         "kind": "operator_disclosure",
         "url": "https://sustainability.atmeta.com/wp-content/uploads/2025/10/Meta_2025-Environmental-Data-Index.pdf"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -1530,7 +1570,15 @@
       "substationVoltage": "345 kV / 138 kV AEP Ohio New Albany substations",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Ohio EPA air permits for emergency diesel backup units; adjacent natural gas power projects scrutinized in regional buildout.",
-      "cleanPowerAndTariffSummary": "Subject to PUCO's July 2025 Schedule DCT (85% minimum billing demand for 12 years on >=25 MW loads), now challenged at the Ohio Supreme Court (Case No. 2025-1458)."
+      "cleanPowerAndTariffSummary": "Subject to PUCO's July 2025 Schedule DCT (85% minimum billing demand for 12 years on >=25 MW loads), now challenged at the Ohio Supreme Court (Case No. 2025-1458).",
+      "annualElectricityMwh": {
+        "value": 626717,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 626,717 MWh used at New Albany, Ohio during 2025. The site total does not isolate the Prometheus expansion.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
@@ -1538,17 +1586,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-10-01",
-        "basis": "Legacy LCO buildings reported 33–37 ML (~9.8 MGY) before Prometheus; full 1 GW closed-loop AI cooling MGD is not publicly itemized",
-        "sourceId": "src-meta-na"
+        "asOf": "2025-12-31",
+        "basis": "The operator reports annual totals without a daily peak or a separate daily reading.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 10,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-10-01",
-        "basis": "Full Prometheus AI cluster annual water consumption is undisclosed under local utility agreements",
-        "sourceId": "src-meta-na"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 10 million gallons consumed and 13 million gallons withdrawn at New Albany, Ohio in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons. The report does not isolate the Prometheus expansion.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.09,
@@ -1653,11 +1701,27 @@
         "date": "2025-11-01",
         "kind": "municipal_or_court_record",
         "url": "https://stopohiodatacenters.org/data-center-electric-bill-ohio"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -1944,25 +2008,25 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-06-01",
-        "basis": "Google's FY2025 Environmental Assurance Letter does not yet itemize Lancaster, OH separately from legacy campuses",
-        "sourceId": "src-google-env"
+        "asOf": "2025-12-31",
+        "basis": "The operator reports annual totals without a daily peak or a separate daily reading.",
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 135.8,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-06-01",
-        "basis": "Site-level MGY for Fairfield County / Lancaster is not itemized in Google's environmental tables",
-        "sourceId": "src-google-env"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports 135.8 million gallons consumed at Lancaster, Ohio in 2025. It withdrew 307.1 million gallons and discharged 171.3 million gallons.",
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.1,
+        "value": 1.04,
         "unit": "ratio",
-        "epistemic": "estimated",
-        "asOf": "2026-06-01",
-        "basis": "Google global data center fleet average PUE (~1.09–1.10); individual Lancaster PUE undisclosed",
-        "sourceId": "src-google-env"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports power usage effectiveness of 1.04 at Lancaster in 2025.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "City of Lancaster municipal water & Ohio EPA aquifer-monitored supply",
       "watershedName": "Hocking River Basin",
@@ -2000,9 +2064,9 @@
       ],
       "critic": [
         {
-          "claim": "Lancaster water consumption missing from Google's site-level environmental ledger",
-          "evidence": "Alphabet's FY2025 environmental indicators letter itemizes legacy sites like Berkeley SC while leaving Lancaster's MGY undisclosed to residents.",
-          "sourceId": "src-google-env"
+          "claim": "The annual total leaves peak demand on Lancaster’s water system unclear.",
+          "evidence": "Google reports 307.1 million gallons withdrawn during 2025. The table does not show daily or seasonal variation.",
+          "sourceId": "src-google-water-2025"
         },
         {
           "claim": "Fairfield County residents raise farmland loss and aquifer draw concerns",
@@ -2043,11 +2107,27 @@
         "date": "2025-11-01",
         "kind": "municipal_or_court_record",
         "url": "https://stopohiodatacenters.org/counties/fairfield"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -3000,25 +3080,25 @@
         "value": 2.47,
         "unit": "MGD",
         "epistemic": "disclosed",
-        "asOf": "2026-06-01",
+        "asOf": "2025-12-31",
         "basis": "Average daily consumption computed from 901.7 million gallons consumed in 2025 (out of 988.5 MGY withdrawn, 86.8 MGY discharged)",
-        "sourceId": "src-google-env-sc"
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
         "value": 901.7,
         "unit": "MGY",
         "epistemic": "disclosed",
-        "asOf": "2026-06-01",
+        "asOf": "2025-12-31",
         "basis": "Explicitly disclosed 2025 water consumption in Google 2026 Environmental Report (up from 776.5 MGY in 2024 and 763.4 MGY in 2023)",
-        "sourceId": "src-google-env-sc"
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.1,
+        "value": 1.09,
         "unit": "ratio",
-        "epistemic": "estimated",
-        "asOf": "2026-06-01",
-        "basis": "Aligned with Google's disclosed global fleet PUE average",
-        "sourceId": "src-google-env-sc"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports power usage effectiveness of 1.09 at Berkeley County in 2025.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "Berkeley County Water & Sanitation (BCWS) potable supply + McQueen Branch groundwater backup wells",
       "watershedName": "Back River / Cooper River Basin",
@@ -3107,11 +3187,27 @@
         "date": "2025-01-01",
         "kind": "environmental_permit",
         "url": "https://des.sc.gov/permits-regulations/permit-central/epermitting"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -4935,7 +5031,15 @@
       "substationVoltage": "138 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Stationary diesel standby generators for critical N+1 failover; exact permitted unit count undisclosed in fact sheet.",
-      "cleanPowerAndTariffSummary": "Meta matches 100% of campus electricity consumption with Texas solar and wind PPAs inside ERCOT."
+      "cleanPowerAndTariffSummary": "Meta matches 100% of campus electricity consumption with Texas solar and wind PPAs inside ERCOT.",
+      "annualElectricityMwh": {
+        "value": 20982,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 20,982 MWh used at Temple, Texas during 2025.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "hybrid_liquid_evap",
@@ -4943,17 +5047,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Meta reports overall 80%+ water efficiency vs industry average but does not disclose site-level Temple MGD withdrawals.",
-        "sourceId": "src-meta-pdf"
+        "asOf": "2025-12-31",
+        "basis": "The annual report gives no daily figure. The rounded annual total cannot establish a daily rate.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Site-specific annual water consumption is omitted from Meta's Temple fact sheet.",
-        "sourceId": "src-meta-pdf"
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 2025 consumption rounded to zero million gallons. The exact volume is unknown.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.1,
@@ -4999,9 +5103,9 @@
       ],
       "critic": [
         {
-          "claim": "Site-level annual gallons remain undisclosed despite Central Texas drought sensitivity in the Brazos Basin.",
-          "evidence": "Meta's public fact sheet withholds exact annual MGY consumption while relying on regional efficiency analogies.",
-          "sourceId": "src-meta-pdf"
+          "claim": "The annual report gives limited detail on Temple’s water use.",
+          "evidence": "Both withdrawals and consumption round to zero million gallons for 2025. This does not establish zero water use.",
+          "sourceId": "src-meta-water-2025"
         },
         {
           "claim": "Large industrial tax abatements and high ERCOT load concentration draw scrutiny over net fiscal return per MW.",
@@ -5042,11 +5146,27 @@
         "date": "2026-01-01",
         "kind": "municipal_or_court_record",
         "url": "https://suedatacenters.org/data-centers/meta-temple-tx"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -5070,7 +5190,7 @@
       32.44196
     ],
     "lifecycleStatus": "expanding",
-    "summary": "Twin Ellis County hyperscale complex combining Google's 375-acre RailPort Business Park campus in Midlothian (182.3 MGY disclosed water draw) and its expanding 166-acre Red Oak campus nearby.",
+    "summary": "Google’s Ellis County campuses span 375 acres at RailPort Business Park in Midlothian and 166 acres in Red Oak. Together they consumed 270.6 million gallons of water in 2025.",
     "parcel": {
       "acreage": {
         "value": 541,
@@ -5131,28 +5251,28 @@
     "waterAndCooling": {
       "coolingArchitecture": "evaporative_tower",
       "peakOrAvgWaterMgd": {
-        "value": 0.5,
+        "value": 0.741,
         "unit": "MGD",
         "epistemic": "disclosed",
-        "asOf": "2025-06",
-        "basis": "Annual average derived from 182.3 MGY disclosed consumption at Midlothian (182.3 / 365 = 0.50 MGD).",
-        "sourceId": "src-hc-water"
+        "asOf": "2025-12-31",
+        "basis": "Daily average consumption calculated from 270.6 million gallons over 365 days in 2025. Peak demand is unknown.",
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
-        "value": 182.3,
+        "value": 270.6,
         "unit": "MGY",
         "epistemic": "disclosed",
-        "asOf": "2025-06",
-        "basis": "182.3 million gallons/year reported in Texas / Google site-level environmental disclosures for Midlothian.",
-        "sourceId": "src-hc-water"
+        "asOf": "2025-12-31",
+        "basis": "Google reports 220.2 million gallons consumed at Midlothian and 50.4 million at Red Oak in 2025. The 270.6 million gallons shown here is their combined total for this two-site entry.",
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.12,
-        "unit": "PUE",
-        "epistemic": "disclosed",
-        "asOf": "2025-06",
-        "basis": "Google fleet-wide trailing 12-month annualized PUE disclosure.",
-        "sourceId": "src-g-tx"
+        "value": null,
+        "unit": "ratio",
+        "epistemic": "undisclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports a 2025 ratio of 1.10 for Midlothian. A combined ratio for Midlothian and Red Oak is unknown.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "City of Midlothian / Rockett SUD (Joe Pool Lake & Trinity River Authority)",
       "watershedName": "Mountain Creek / Upper Trinity River",
@@ -5190,9 +5310,9 @@
       ],
       "critic": [
         {
-          "claim": "182.3 MGY evaporative draw adds cumulative strain to municipal reservoirs during prolonged North Texas droughts.",
-          "evidence": "Texas water reporting highlights Midlothian's annual potable/raw water demand alongside rapid Ellis County industrial growth.",
-          "sourceId": "src-hc-water"
+          "claim": "Water demand extends beyond the original Midlothian site.",
+          "evidence": "In 2025, Google consumed 220.2 million gallons at Midlothian and another 50.4 million at Red Oak.",
+          "sourceId": "src-google-water-2025"
         },
         {
           "claim": "Multi-building AI growth in Ellis County contributes to Oncor transmission buildouts governed by Texas SB 6.",
@@ -5223,7 +5343,7 @@
         "title": "Texas Google Data Center Water Consumption Disclosures",
         "publisher": "Houston Chronicle",
         "date": "2026-01-01",
-        "kind": "environmental_permit",
+        "kind": "public_reporting",
         "url": "https://www.houstonchronicle.com/politics/texas/article/texas-google-water-data-centers-ai-22286576.php"
       },
       {
@@ -5249,11 +5369,27 @@
         "date": "2025-05-25",
         "kind": "regulatory_filing",
         "url": "https://capitol.texas.gov/tlodocs/89R/analysis/html/SB00006H.htm"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -5706,7 +5842,7 @@
       41.17284
     ],
     "lifecycleStatus": "operational",
-    "summary": "One of Google's largest and longest-operating US compute hubs across 928+ acres in Council Bluffs, backed by MidAmerican wind PPAs and consuming roughly 1 billion gallons of evaporative cooling water annually.",
+    "summary": "Google operates a campus of more than 928 acres in Council Bluffs with wind power contracts through MidAmerican. It consumed 1.346 billion gallons of water in 2025.",
     "parcel": {
       "acreage": {
         "value": 928,
@@ -5767,28 +5903,28 @@
     "waterAndCooling": {
       "coolingArchitecture": "evaporative_tower",
       "peakOrAvgWaterMgd": {
-        "value": 2.74,
+        "value": 3.688,
         "unit": "MGD",
         "epistemic": "disclosed",
-        "asOf": "2025-02",
-        "basis": "Annual daily average derived from ~1,000 MGY Google Environmental Report water disclosure (1000 / 365 = 2.74 MGD).",
-        "sourceId": "src-diw"
+        "asOf": "2025-12-31",
+        "basis": "Daily average consumption calculated from 1,346 million gallons over 365 days in 2025. Peak demand is unknown.",
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
-        "value": 1000,
+        "value": 1346,
         "unit": "MGY",
         "epistemic": "disclosed",
-        "asOf": "2025-02",
-        "basis": "Approximately 1.0 billion gallons per year (980–1,300 MGY range across recent Environmental Reports).",
-        "sourceId": "src-diw"
+        "asOf": "2025-12-31",
+        "basis": "Google reports 1,346 million gallons consumed at Council Bluffs, Iowa in 2025. It withdrew 1,746.4 million gallons and discharged 400.4 million gallons.",
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.1,
-        "unit": "PUE",
-        "epistemic": "disclosed",
-        "asOf": "2025-02",
-        "basis": "Google fleet-wide annualized PUE disclosure.",
-        "sourceId": "src-g-ia"
+        "value": null,
+        "unit": "ratio",
+        "epistemic": "undisclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports separate 2025 ratios of 1.11 and 1.08 for the two facilities. The campus average is unknown.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "Council Bluffs Water Works (Missouri River alluvial aquifers)",
       "watershedName": "Missouri River Basin",
@@ -5826,9 +5962,9 @@
       ],
       "critic": [
         {
-          "claim": "Ranks as Google's single largest water-consuming US campus at ~1 billion gallons annually, intensifying local scrutiny as AI expands.",
-          "evidence": "Environmental report analyses show Council Bluffs water withdrawals climbing past 1 BGY amid AI compute growth.",
-          "sourceId": "src-diw"
+          "claim": "Council Bluffs had the highest annual water consumption among Google’s listed US locations in 2025.",
+          "evidence": "Google reports more than 1.7 billion gallons withdrawn and 1.346 billion gallons consumed at this campus.",
+          "sourceId": "src-google-water-2025"
         },
         {
           "claim": "Cross-border Omaha–Council Bluffs load growth contributes to regional coal-retirement delays on neighboring SPP/MISO grids.",
@@ -5859,7 +5995,7 @@
         "title": "Google US Data Center Water Consumption Disclosures",
         "publisher": "Digital Information World",
         "date": "2025-02-15",
-        "kind": "environmental_permit",
+        "kind": "public_reporting",
         "url": "https://www.digitalinformationworld.com/2025/02/which-american-google-data-centers-had.html"
       },
       {
@@ -5869,11 +6005,27 @@
         "date": "2025-01-01",
         "kind": "utility_iso_record",
         "url": "https://www.midamericanenergy.com/media/pdf/iowa-wind-solar-farm-locations.pdf"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -5953,7 +6105,15 @@
       "substationVoltage": "161 kV / 345 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "On-site diesel emergency generator yards per building cluster.",
-      "cleanPowerAndTariffSummary": "Matched 100% with MidAmerican Energy wind projects (including 225+ MW blocks) under customer-funded infrastructure agreements."
+      "cleanPowerAndTariffSummary": "Matched 100% with MidAmerican Energy wind projects (including 225+ MW blocks) under customer-funded infrastructure agreements.",
+      "annualElectricityMwh": {
+        "value": 2124570,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 2,124,570 MWh used at Altoona, Iowa during 2025.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "evaporative_tower",
@@ -5961,17 +6121,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Meta withholds site-level Altoona MGD withdrawals in public fact sheets.",
-        "sourceId": "src-meta-alt"
+        "asOf": "2025-12-31",
+        "basis": "The operator reports annual totals without a daily peak or a separate daily reading.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 35,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Annual water consumption for Altoona is not individually published by Meta or Polk County.",
-        "sourceId": "src-meta-alt"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 35 million gallons consumed and 54 million gallons withdrawn at Altoona, Iowa in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.11,
@@ -6017,9 +6177,9 @@
       ],
       "critic": [
         {
-          "claim": "Lack of site-level water withdrawal disclosures prevents public verification of evaporative cooling demand across Iowa.",
-          "evidence": "Iowa water policy analyses critique confidentiality shields around Polk County data center water volumes.",
-          "sourceId": "src-iaag"
+          "claim": "The campus figures leave the share used for cooling unclear.",
+          "evidence": "Meta reports 54 million gallons withdrawn in Altoona in 2025. It does not break out cooling demand by month or building.",
+          "sourceId": "src-meta-water-2025"
         },
         {
           "claim": "Dense clustering of hyperscale loads in Central Iowa increases MISO transmission congestion and backup diesel emissions.",
@@ -6052,11 +6212,27 @@
         "date": "2025-08-01",
         "kind": "environmental_permit",
         "url": "https://www.iaagwater.org/data-centers-and-water-economic-growth-or-environmental-threat/"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -6141,28 +6317,28 @@
     "waterAndCooling": {
       "coolingArchitecture": "evaporative_tower",
       "peakOrAvgWaterMgd": {
-        "value": 1.5,
+        "value": 1.502,
         "unit": "MGD",
         "epistemic": "disclosed",
-        "asOf": "2025-01",
-        "basis": "Annual average derived from 547.88 MGY state environmental filing (547.88 / 365 = 1.50 MGD).",
-        "sourceId": "src-npm"
+        "asOf": "2025-12-31",
+        "basis": "Daily average consumption calculated from 548.2 million gallons over 365 days in 2025. Peak demand is unknown.",
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
-        "value": 547.88,
+        "value": 548.2,
         "unit": "MGY",
         "epistemic": "disclosed",
-        "asOf": "2025-01",
-        "basis": "547.88 million gallons/year reported in Nebraska environmental disclosures for Fireball Group LLC.",
-        "sourceId": "src-npm"
+        "asOf": "2025-12-31",
+        "basis": "Google reports 548.2 million gallons consumed at Papillion, Nebraska in 2025. It withdrew 677.8 million gallons and discharged 129.6 million gallons. The mapped parcel is in Papillion. Google lists Omaha separately at 183.9 million gallons consumed.",
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.11,
-        "unit": "PUE",
+        "value": 1.09,
+        "unit": "ratio",
         "epistemic": "disclosed",
-        "asOf": "2025-06",
-        "basis": "Google trailing annualized fleet PUE benchmark.",
-        "sourceId": "src-g-ne"
+        "asOf": "2025-12-31",
+        "basis": "Google reports power usage effectiveness of 1.09 at Papillion in 2025. It lists Omaha separately.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "Metropolitan Utilities District / City of Papillion",
       "watershedName": "Papillion Creek / Missouri River Basin",
@@ -6205,8 +6381,8 @@
           "sourceId": "src-ffp"
         },
         {
-          "claim": "547+ MGY cooling water consumption sparked county-level zoning pushback and calls for mandatory Nebraska water transparency.",
-          "evidence": "Nebraska Public Media documents local task forces reacting to multi-hundred-million-gallon municipal water draws.",
+          "claim": "Municipal water demand has prompted calls for more transparency in Nebraska.",
+          "evidence": "Nebraska Public Media covered local scrutiny of water use at data centers, including the Papillion area.",
           "sourceId": "src-npm"
         }
       ]
@@ -6241,13 +6417,29 @@
         "title": "Nebraska Data Center Water & Resource Scrutiny",
         "publisher": "Nebraska Public Media",
         "date": "2025-06-01",
-        "kind": "municipal_or_court_record",
+        "kind": "public_reporting",
         "url": "https://nebraskapublicmedia.org/en/news/news-articles/nebraska-data-center-leaders-talk-natural-resource-protection-responsible-development/"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -6476,7 +6668,7 @@
       45.62416
     ],
     "lifecycleStatus": "expanding",
-    "summary": "Landmark Columbia River Gorge Google campus whose 2021–2022 public-records lawsuit ended trade-secret water secrecy nationwide, revealing 434+ MGY municipal consumption (~1/3 of city supply).",
+    "summary": "A public records settlement in 2022 opened city water records for Google’s Columbia River Gorge campus. Google reports 469 million gallons consumed at The Dalles in 2025.",
     "parcel": {
       "acreage": {
         "value": 135,
@@ -6537,28 +6729,28 @@
     "waterAndCooling": {
       "coolingArchitecture": "evaporative_tower",
       "peakOrAvgWaterMgd": {
-        "value": 1.19,
+        "value": 1.285,
         "unit": "MGD",
-        "epistemic": "measured",
-        "asOf": "2025-12",
-        "basis": "Annual daily average derived from 434.4 MGY municipal water logs released under public-records settlement.",
-        "sourceId": "src-rcfp"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Daily average consumption calculated from 469 million gallons over 365 days in 2025. Peak demand is unknown.",
+        "sourceId": "src-google-water-2025"
       },
       "annualWaterMgy": {
-        "value": 434.4,
+        "value": 469,
         "unit": "MGY",
-        "epistemic": "measured",
-        "asOf": "2025-12",
-        "basis": "434.4 million gallons/year in settled municipal water logs (~29–33% of The Dalles' total city supply).",
-        "sourceId": "src-opb"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports 469 million gallons consumed at The Dalles, Oregon in 2025. It withdrew 654.3 million gallons and discharged 185.3 million gallons.",
+        "sourceId": "src-google-water-2025"
       },
       "pue": {
-        "value": 1.1,
-        "unit": "PUE",
-        "epistemic": "disclosed",
-        "asOf": "2026-01",
-        "basis": "Google trailing annualized fleet PUE benchmark.",
-        "sourceId": "src-g-or"
+        "value": null,
+        "unit": "ratio",
+        "epistemic": "undisclosed",
+        "asOf": "2025-12-31",
+        "basis": "Google reports separate 2025 ratios of 1.10 and 1.06 for the two facilities. The campus average is unknown.",
+        "sourceId": "src-google-pue-2025"
       },
       "waterSource": "City of The Dalles municipal supply & transferred industrial water rights",
       "watershedName": "Mid-Columbia River Basin",
@@ -6637,7 +6829,7 @@
         "title": "The Dalles Mayor & Community Scrutiny Over Google Water Use",
         "publisher": "Oregon Public Broadcasting",
         "date": "2026-01-23",
-        "kind": "environmental_permit",
+        "kind": "public_reporting",
         "url": "https://www.opb.org/article/2026/01/23/the-dalles-mayor-data-center-google/"
       },
       {
@@ -6655,11 +6847,27 @@
         "date": "2026-11-01",
         "kind": "environmental_permit",
         "url": "https://echo.epa.gov/detailed-facility-report?fid=110000486778"
+      },
+      {
+        "id": "src-google-water-2025",
+        "title": "Google 2026 Environmental Report, page 97",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=97",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-google-pue-2025",
+        "title": "Google 2026 Environmental Report, power usage effectiveness, page 95",
+        "publisher": "Google",
+        "url": "https://sustainability.google/files/1699a2e19277e478b38a659f00cb38398a836e8c/download-1699a2e1.pdf#page=95",
+        "date": "2026-06-30",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -7145,7 +7353,15 @@
       "substationVoltage": "230 kV / 115 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Permitted diesel generator arrays; Washington Department of Ecology regulates air-emissions limits.",
-      "cleanPowerAndTariffSummary": "Powered primarily by carbon-free Columbia River hydroelectric dams (Wanapum & Priest Rapids) under Grant PUD high-density industrial rate tiers."
+      "cleanPowerAndTariffSummary": "Powered primarily by carbon-free Columbia River hydroelectric dams (Wanapum & Priest Rapids) under Grant PUD high-density industrial rate tiers.",
+      "annualElectricityMwh": {
+        "value": 1381569,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 1,381,569 MWh used at its owned and operated data centers in Quincy, Washington in the fiscal year ended June 30, 2025. The total excludes commissioning.",
+        "sourceId": "src-ms-water-power-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "hybrid_liquid_evap",
@@ -7153,17 +7369,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Microsoft does not disclose individual Quincy facility MGD withdrawals despite QWRU closed-loop reuse integration.",
-        "sourceId": "src-epa-quincy"
+        "asOf": "2025-06-30",
+        "basis": "Microsoft’s location table reports annual withdrawals. It does not provide a daily peak.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 341.31,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Site-level annual water draw is not published separately from Quincy Water Reuse Utility metrics.",
-        "sourceId": "src-msft-qwru"
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 1,292 megaliters withdrawn at its Quincy, Washington location in the year ended June 30, 2025, about 341.31 million US gallons. Nonpotable sources supplied 74%. Microsoft excludes commissioning and may estimate withdrawals when bills are unavailable.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "pue": {
         "value": 1.18,
@@ -7214,9 +7430,9 @@
           "sourceId": "src-grantpud"
         },
         {
-          "claim": "Individual campus water consumption remains undisclosed even as agricultural and tech demands compete over Columbia Basin aquifers.",
-          "evidence": "EPA case study details QWRU engineering without publishing Microsoft's specific annual MGY totals.",
-          "sourceId": "src-epa-quincy"
+          "claim": "Water withdrawals leave the amount consumed unclear.",
+          "evidence": "Microsoft reports 1,292 megaliters withdrawn in Quincy in fiscal 2025, with 74% from nonpotable sources. The table does not report how much water returned to the system.",
+          "sourceId": "src-ms-water-power-2025"
         }
       ]
     },
@@ -7244,11 +7460,19 @@
         "date": "2025-10-01",
         "kind": "utility_iso_record",
         "url": "https://www.grantpud.org/blog/data-center-faqs"
+      },
+      {
+        "id": "src-ms-water-power-2025",
+        "title": "2026 Environmental Data Fact Sheet, table 15 and notes, pages 25–26",
+        "publisher": "Microsoft",
+        "url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-Environmental-Data-Fact-Sheet-PDF.pdf#page=25",
+        "date": "2026-07-09",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -7517,7 +7741,15 @@
       "substationVoltage": "230 kV / 69 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Permitted standby diesel backup generators under Maricopa County air quality permits.",
-      "cleanPowerAndTariffSummary": "Meta fully funded SRP Project Huckleberry 230 kV transmission and Prickly Pear Substation while contracting 450 MW of solar generation."
+      "cleanPowerAndTariffSummary": "Meta fully funded SRP Project Huckleberry 230 kV transmission and Prickly Pear Substation while contracting 450 MW of solar generation.",
+      "annualElectricityMwh": {
+        "value": 304213,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 304,213 MWh used at Mesa, Arizona during 2025.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "adiabatic_hybrid",
@@ -7530,12 +7762,12 @@
         "sourceId": "src-mesa-suedc"
       },
       "annualWaterMgy": {
-        "value": 456.2,
+        "value": 60,
         "unit": "MGY",
-        "epistemic": "permitted",
-        "asOf": "2025-01",
-        "basis": "1,400 acre-feet/year permitted municipal allowance at full Phase 3 buildout.",
-        "sourceId": "src-mesa-suedc"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 60 million gallons consumed and 81 million gallons withdrawn at Mesa, Arizona in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.12,
@@ -7614,13 +7846,29 @@
         "title": "Meta Mesa Data Center Profile & Water Agreement",
         "publisher": "SueDataCenters",
         "date": "2025-08-01",
-        "kind": "municipal_or_court_record",
+        "kind": "public_reporting",
         "url": "https://suedatacenters.org/data-centers/meta-mesa-az"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -8302,7 +8550,15 @@
       "substationVoltage": "138 kV / 345 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Permitted emergency standby diesel generators serving critical data halls.",
-      "cleanPowerAndTariffSummary": "Anchor customer of Rocky Mountain Power Schedule 34, contracting net-new Utah solar and battery projects (including Faraday Solar) to match 100% of load."
+      "cleanPowerAndTariffSummary": "Anchor customer of Rocky Mountain Power Schedule 34, contracting net-new Utah solar and battery projects (including Faraday Solar) to match 100% of load.",
+      "annualElectricityMwh": {
+        "value": 1303626,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 1,303,626 MWh used at Eagle Mountain, Utah during 2025.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
@@ -8310,17 +8566,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Meta withholds site-level Eagle Mountain MGD draw while shifting new phases to closed-loop liquid/dry cooling.",
-        "sourceId": "src-meta-em-pdf"
+        "asOf": "2025-12-31",
+        "basis": "The operator reports annual totals without a daily peak or a separate daily reading.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 31,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Annual municipal withdrawal volume is undisclosed; Meta separately reports 415+ MGY restored via Provo River/Hobble Creek projects.",
-        "sourceId": "src-meta-water"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 31 million gallons consumed and 43 million gallons withdrawn at Eagle Mountain, Utah in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.12,
@@ -8366,9 +8622,9 @@
       ],
       "critic": [
         {
-          "claim": "Site-level water draw from earlier cooling phases remains unpublished inside Utah's drought-stressed Great Salt Lake / Utah Lake basin.",
-          "evidence": "Water benefit reports disclose restoration offsets without publishing raw campus municipal consumption.",
-          "sourceId": "src-meta-water"
+          "claim": "Annual totals leave the effect of changing cooling systems unclear.",
+          "evidence": "Meta reports 43 million gallons withdrawn in 2025 across Eagle Mountain. It does not separate earlier buildings from newer phases.",
+          "sourceId": "src-meta-water-2025"
         },
         {
           "claim": "Multi-hundred-MW load additions across Utah County pressure PacifiCorp transmission capacity and summer peak planning.",
@@ -8425,11 +8681,27 @@
         "date": "2025-10-01",
         "kind": "municipal_or_court_record",
         "url": "https://suedatacenters.org/data-centers/meta-eagle-mountain-ut"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -8514,20 +8786,21 @@
     "waterAndCooling": {
       "coolingArchitecture": "hybrid_liquid_evap",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 5.7,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "The Regional Water Improvement Pipeline delivers up to 4,000 AFY (~3.57 MGD) park-wide to TRIC; Switch's campus-specific draw is undisclosed.",
-        "sourceId": "src-switch-eff"
+        "epistemic": "filed",
+        "asOf": "2026-06-09",
+        "basis": "Nevada’s draft lists 5.7 million gallons per day as maximum reclaimed water demand for the cooling towers at 1 Superloop Circle. Switch requested a 7 million gallon daily limit. Actual campus consumption remains unknown.",
+        "sourceId": "src-water-switch-citadel-tahoe-reno",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Campus-level recycled effluent annual volume is not separately published.",
-        "sourceId": "src-tmwa"
+        "asOf": "2026-06-09",
+        "basis": "The proposed limit covers reclaimed water supplied to cooling towers. Actual annual withdrawal and consumption remain unknown.",
+        "sourceId": "src-water-switch-citadel-tahoe-reno"
       },
       "pue": {
         "value": 1.18,
@@ -8537,7 +8810,7 @@
         "basis": "Disclosed campus thermal efficiency utilizing dry-season ambient air and effluent cooling.",
         "sourceId": "src-switch"
       },
-      "waterSource": "Truckee Meadows Water Reclamation Facility 16-mile treated effluent pipeline",
+      "waterSource": "Tahoe Reno Industrial General Improvement District reclaimed water for cooling towers (proposed)",
       "watershedName": "Truckee River / Pyramid Lake Basin",
       "watershedStress": "high",
       "usgsGaugeSiteId": "10348200",
@@ -8578,9 +8851,9 @@
           "sourceId": "src-nve"
         },
         {
-          "claim": "Site-specific effluent water usage and long-term Truckee Basin allocations remain aggregated across TRIC industrial tenants.",
-          "evidence": "TMWA disclosures emphasize park-wide reuse metrics without breaking out individual facility MGY.",
-          "sourceId": "src-tmwa"
+          "claim": "Peak demand for reclaimed water could exceed the amount lost to evaporation.",
+          "evidence": "The draft estimates that 60% of cooling tower water evaporates. The rest returns to the district reservoir. The proposal gives no measured annual totals.",
+          "sourceId": "src-water-switch-citadel-tahoe-reno"
         }
       ]
     },
@@ -8624,11 +8897,19 @@
         "date": "2025-09-26",
         "kind": "registry_census",
         "url": "https://www.peeringdb.com/fac/4165"
+      },
+      {
+        "id": "src-water-switch-citadel-tahoe-reno",
+        "title": "Switch draft permit NS2024517, fact sheet, pages 1–2",
+        "publisher": "Nevada Division of Environmental Protection",
+        "url": "https://ndep.nv.gov/uploads/documents/NS2024517_Fact_Sheet_Draft_2.pdf#page=2",
+        "date": "2026-06-09",
+        "kind": "environmental_permit"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -8715,7 +8996,15 @@
       "substationVoltage": "230 kV / 115 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Backup generators transitioning toward renewable biofuel blends, paired with behind-the-meter grid support agreements.",
-      "cleanPowerAndTariffSummary": "Black Hills Energy's LPCS tariff requires Microsoft to pay 100% of dedicated substations, transmission, and energy procurement to protect Wyoming residential ratepayers."
+      "cleanPowerAndTariffSummary": "Black Hills Energy's LPCS tariff requires Microsoft to pay 100% of dedicated substations, transmission, and energy procurement to protect Wyoming residential ratepayers.",
+      "annualElectricityMwh": {
+        "value": 1091460,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 1,091,460 MWh used at its owned and operated data centers in Cheyenne, Wyoming in the fiscal year ended June 30, 2025. The total excludes commissioning.",
+        "sourceId": "src-ms-water-power-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "adiabatic_hybrid",
@@ -8723,17 +9012,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Microsoft relies on Cheyenne free-air cooling >95% of the year and withholds site-level MGD telemetry.",
-        "sourceId": "src-msft-chey"
+        "asOf": "2025-06-30",
+        "basis": "Microsoft’s location table reports annual withdrawals. It does not provide a daily peak.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 49.66,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-11-16",
-        "basis": "Annual water volume is undisclosed; Microsoft commits to basin replenishment exceeding operational draw.",
-        "sourceId": "src-msft-chey"
+        "epistemic": "disclosed",
+        "asOf": "2025-06-30",
+        "basis": "Microsoft reports 188 megaliters withdrawn at its Cheyenne, Wyoming location in the year ended June 30, 2025, about 49.66 million US gallons. Microsoft excludes commissioning and may estimate withdrawals when bills are unavailable.",
+        "sourceId": "src-ms-water-power-2025"
       },
       "pue": {
         "value": 1.15,
@@ -8784,9 +9073,9 @@
           "sourceId": "src-oilcity"
         },
         {
-          "claim": "Site-level annual water draw and exact total MW projections remain omitted from public LPCS tariff summaries.",
-          "evidence": "Public announcements rely on efficiency percentages rather than audited facility MGY and MW figures.",
-          "sourceId": "src-bhe"
+          "claim": "The latest annual figures predate the Cheyenne expansion.",
+          "evidence": "Microsoft’s report ends in June 2025. The totals do not establish the future peak demands of the 3,200-acre expansion.",
+          "sourceId": "src-ms-water-power-2025"
         }
       ]
     },
@@ -8814,11 +9103,19 @@
         "date": "2026-01-01",
         "kind": "utility_iso_record",
         "url": "https://datacenters.blackhillsenergy.com/resources/energy-solutions-data-centers"
+      },
+      {
+        "id": "src-ms-water-power-2025",
+        "title": "2026 Environmental Data Fact Sheet, table 15 and notes, pages 25–26",
+        "publisher": "Microsoft",
+        "url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-Environmental-Data-Fact-Sheet-PDF.pdf#page=25",
+        "date": "2026-07-09",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
+    "lastVerified": "2026-12-14",
     "catalogTier": "flagship",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -12622,20 +12919,21 @@
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.022,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-01-15",
-        "basis": "Site-level Lake Michigan water intake/make-up MGD withheld from public filings",
-        "sourceId": "src-pw-official"
+        "epistemic": "filed",
+        "asOf": "2025-11-18",
+        "basis": "Port Washington projects up to 22,000 gallons on a peak day for the Vantage campus. Average use remains unknown.",
+        "sourceId": "src-water-vantage-port-washington-lighthouse",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-01-15",
-        "basis": "Annual water draw undisclosed",
-        "sourceId": "src-pw-official"
+        "asOf": "2025-11-18",
+        "basis": "The project documents describe expected daily use. Actual annual water use remains unknown.",
+        "sourceId": "src-water-vantage-port-washington-lighthouse"
       },
       "pue": {
         "value": null,
@@ -12716,10 +13014,18 @@
         "date": "2026-10-01",
         "kind": "public_reporting",
         "url": "https://www.utilitydive.com/news/miso-large-load-lars-ferc-google-oms/849887/"
+      },
+      {
+        "id": "src-water-vantage-port-washington-lighthouse",
+        "title": "Port Washington data center project fact sheet, page 2",
+        "publisher": "City of Port Washington",
+        "url": "https://portdatacenter.com/wp-content/uploads/2026/01/Fact-sheet-11.18.25-v3-for-posting.pdf#page=2",
+        "date": "2025-11-18",
+        "kind": "municipal_or_court_record"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-10-01",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -13275,22 +13581,23 @@
       "cleanPowerAndTariffSummary": "Paired with 700 MW wind and battery storage supply agreement before Minnesota PUC, contested by local wetlands advocates."
     },
     "waterAndCooling": {
-      "coolingArchitecture": "undisclosed",
+      "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.05,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-03-03",
-        "basis": "City of Hermantown / Cloquet Lake Superior pipeline MGD draw disputed in EAW review",
-        "sourceId": "src-hermantown-mpr"
+        "epistemic": "filed",
+        "asOf": "2026-08-04",
+        "basis": "The city's environmental review projects up to 50,000 gallons per day on average. Table 18 separately lists a one-time cooling system fill of 1.7 million gallons per building.",
+        "sourceId": "src-water-google-hermantown-minnesota",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-03-03",
-        "basis": "Annual water draw undisclosed",
-        "sourceId": "src-hermantown-mpr"
+        "asOf": "2026-08-04",
+        "basis": "The project documents describe expected daily use. Actual annual water use remains unknown.",
+        "sourceId": "src-water-google-hermantown-minnesota"
       },
       "pue": {
         "value": null,
@@ -13300,7 +13607,7 @@
         "basis": "Design PUE undisclosed",
         "sourceId": "src-hermantown-mpr"
       },
-      "waterSource": "City of Hermantown / Cloquet Lake Superior pipeline",
+      "waterSource": "City of Hermantown municipal supply from Lake Superior",
       "watershedName": "St. Louis River / Lake Superior Basin",
       "watershedStress": "low",
       "usgsGaugeSiteId": "04024000",
@@ -13333,10 +13640,18 @@
         "date": "2026-03-03",
         "kind": "public_reporting",
         "url": "https://www.mprnews.org/story/2026/03/03/google-behind-controversial-data-center-proposal-in-hermantown"
+      },
+      {
+        "id": "src-water-google-hermantown-minnesota",
+        "title": "Updated Hermantown Industrial AUAR, table 18",
+        "publisher": "City of Hermantown",
+        "url": "https://hermantownmn.com/wp-content/uploads/2026/08/2026-08-04-Hermantown-Industrial-Final-AUAR-1.pdf#page=88",
+        "date": "2026-08-04",
+        "kind": "municipal_or_court_record"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-03-03",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -15265,20 +15580,21 @@
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.06,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2026-09-25",
-        "basis": "Mesilla Bolson groundwater draw disputed by Food & Water Watch and undisclosed in binding MGD terms",
-        "sourceId": "src-jup-fww"
+        "epistemic": "filed",
+        "asOf": "2025-11-12",
+        "basis": "The signed agreement caps peak potable water use at 60,000 gallons per day and projects an average of 20,000 at full build-out. It does not set a total for all water sources or for construction.",
+        "sourceId": "src-water-project-jupiter-santa-teresa",
+        "projection": true
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-09-25",
-        "basis": "Annual water draw undisclosed",
-        "sourceId": "src-jup-fww"
+        "asOf": "2025-11-12",
+        "basis": "The project documents describe expected daily use. Actual annual water use remains unknown.",
+        "sourceId": "src-water-project-jupiter-santa-teresa"
       },
       "pue": {
         "value": null,
@@ -15359,10 +15675,18 @@
         "date": "2026-07-23",
         "kind": "public_reporting",
         "url": "https://www.foodandwaterwatch.org/news/2026/07/23/project-jupiter-data-center-new-mexico/"
+      },
+      {
+        "id": "src-water-project-jupiter-santa-teresa",
+        "title": "Project Jupiter Community Benefits Agreement, exhibit A, section 8.1",
+        "publisher": "Doña Ana County",
+        "url": "https://cms2.revize.com/revize/donaanacounty/Documents/About%20Us/Economic%20Development%20Projects/IRB%20Series%202025A%20-%20Executed%20%26%20Recorded.pdf#page=163",
+        "date": "2025-11-12",
+        "kind": "municipal_or_court_record"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-09-25",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -15441,7 +15765,15 @@
       "substationVoltage": "230 kV / 138 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "Idaho DEQ Tier II air permits for standby diesel backup generators.",
-      "cleanPowerAndTariffSummary": "100% matched by 645 MW of new Idaho solar projects contracted via Idaho Power."
+      "cleanPowerAndTariffSummary": "100% matched by 645 MW of new Idaho solar projects contracted via Idaho Power.",
+      "annualElectricityMwh": {
+        "value": 33181,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 33,181 MWh used at Kuna, Idaho during 2025. This period predates the September 2026 launch.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
@@ -15449,17 +15781,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-09-15",
-        "basis": "Closed-loop cooling minimizes evaporative loss; first-year operational MGD pending Meta annual report",
-        "sourceId": "src-kuna-meta"
+        "asOf": "2025-12-31",
+        "basis": "The annual report gives no daily figure. The rounded annual total cannot establish a daily rate.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
         "value": null,
         "unit": "MGY",
         "epistemic": "undisclosed",
-        "asOf": "2026-09-15",
-        "basis": "Annual water draw pending post-launch sustainability disclosure",
-        "sourceId": "src-kuna-meta"
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 2025 consumption rounded to zero million gallons. The exact volume is unknown. It reports one million gallons withdrawn, rounded to the nearest million.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": null,
@@ -15496,9 +15828,9 @@
       ],
       "critic": [
         {
-          "claim": "Actual campus MW draw and aquifer water consumption figures remain withheld under utility NDAs",
-          "evidence": "Neither Meta nor Idaho Power has published site-level MW peak or MGD water numbers.",
-          "sourceId": "src-kuna-meta"
+          "claim": "The 2025 figures leave full operating demand unclear.",
+          "evidence": "Meta reports one million gallons withdrawn in 2025, rounded to the nearest million. The report predates the September 2026 launch.",
+          "sourceId": "src-meta-water-2025"
         },
         {
           "claim": "High-stress Boise River basin faces cumulative urban and industrial groundwater pressure",
@@ -15515,10 +15847,26 @@
         "date": "2026-09-15",
         "kind": "operator_disclosure",
         "url": "https://datacenters.atmeta.com/2026/09/kuna-we-are-online/"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-09-15",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -15597,7 +15945,15 @@
       "substationVoltage": "345 kV / 115 kV",
       "backupGeneratorsPermitted": null,
       "backupFuelNote": "NMED air permits for emergency diesel backup generators.",
-      "cleanPowerAndTariffSummary": "Backed by 1,465+ MW of New Mexico solar, wind, and storage contracts procured through PNM special tariffs."
+      "cleanPowerAndTariffSummary": "Backed by 1,465+ MW of New Mexico solar, wind, and storage contracts procured through PNM special tariffs.",
+      "annualElectricityMwh": {
+        "value": 1402163,
+        "unit": "MWh",
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 1,402,163 MWh used at Los Lunas, New Mexico during 2025. The report combines all operating buildings in Los Lunas.",
+        "sourceId": "src-meta-electricity-2025"
+      }
     },
     "waterAndCooling": {
       "coolingArchitecture": "adiabatic_hybrid",
@@ -15605,17 +15961,17 @@
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-09-01",
-        "basis": "Meta Los Lunas September 2026 fact sheet cites water restoration without publishing daily MGD draw",
-        "sourceId": "src-ll-meta"
+        "asOf": "2025-12-31",
+        "basis": "The operator reports annual totals without a daily peak or a separate daily reading.",
+        "sourceId": "src-meta-water-2025"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 40,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-09-01",
-        "basis": "Annual water draw undisclosed in public fact sheet",
-        "sourceId": "src-ll-meta"
+        "epistemic": "disclosed",
+        "asOf": "2025-12-31",
+        "basis": "Meta reports 40 million gallons consumed and 83 million gallons withdrawn at Los Lunas, New Mexico in 2025. These totals cover the site as it operated that year, rounded to the nearest million gallons.",
+        "sourceId": "src-meta-water-2025"
       },
       "pue": {
         "value": 1.1,
@@ -15671,10 +16027,26 @@
         "date": "2026-09-01",
         "kind": "operator_disclosure",
         "url": "https://datacenters.atmeta.com/wp-content/uploads/2026/09/Meta_s-Los-Lunas-Data-Center.pdf"
+      },
+      {
+        "id": "src-meta-water-2025",
+        "title": "Meta 2026 Sustainability Report, pages 75–76",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=76",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
+      },
+      {
+        "id": "src-meta-electricity-2025",
+        "title": "Meta 2026 Sustainability Report, electricity use by facility, page 74",
+        "publisher": "Meta",
+        "url": "https://sustainability.atmeta.com/wp-content/uploads/2026/08/Meta-2026-Sustainability-Report.pdf#page=74",
+        "date": "2026-12-11",
+        "kind": "operator_disclosure"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-09-01",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated",
@@ -15922,22 +16294,23 @@
       "cleanPowerAndTariffSummary": "Paired with San Jose Clean Energy carbon-free electricity and BTM RNG load-shedding flexibility."
     },
     "waterAndCooling": {
-      "coolingArchitecture": "closed_loop_liquid",
+      "coolingArchitecture": "adiabatic_hybrid",
       "peakOrAvgWaterMgd": {
         "value": null,
         "unit": "MGD",
         "epistemic": "undisclosed",
-        "asOf": "2026-06-15",
-        "basis": "Closed-loop zero-evap cooling loop requires minimal make-up; daily MGD unitemized in CEC summary",
-        "sourceId": "src-alviso-cec"
+        "asOf": "2021-12-23",
+        "basis": "The draft review estimates annual demand. It gives no daily peak in section 3.6.2.",
+        "sourceId": "src-water-microsoft-san-jose-alviso"
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 137.8,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2026-06-15",
-        "basis": "Annual water draw undisclosed in CEC summary",
-        "sourceId": "src-alviso-cec"
+        "epistemic": "filed",
+        "asOf": "2021-12-23",
+        "basis": "California’s draft review for 1657 Alviso-Milpitas Road projects about 423 acre-feet per year, equivalent to 137.8 million gallons. Almost all of it would be recycled water.",
+        "sourceId": "src-water-microsoft-san-jose-alviso",
+        "projection": true
       },
       "pue": {
         "value": null,
@@ -15976,9 +16349,9 @@
           "sourceId": "src-alviso-cec"
         },
         {
-          "claim": "San Jose Clean Energy and closed-loop water systems align with California SB 1168/886 mandates",
-          "evidence": "Project broke ground in June 2026 with water-conserving and carbon-neutral electricity commitments.",
-          "sourceId": "src-alviso-cec"
+          "claim": "The proposed cooling system uses water primarily in warm weather.",
+          "evidence": "The environmental review describes cooling pads that use recycled water when temperatures rise above 75°F.",
+          "sourceId": "src-water-microsoft-san-jose-alviso"
         }
       ],
       "critic": [
@@ -16010,10 +16383,18 @@
         "date": "2026-09-01",
         "kind": "public_reporting",
         "url": "https://sanjosespotlight.com/san-jose-could-hit-the-brakes-on-data-center-projects/"
+      },
+      {
+        "id": "src-water-microsoft-san-jose-alviso",
+        "title": "San Jose Data Center draft environmental impact report, section 3.6.2",
+        "publisher": "California Energy Commission",
+        "date": "2021-12-23",
+        "kind": "regulatory_filing",
+        "url": "https://efiling.energy.ca.gov/GetDocument.aspx?DocumentContentId=74907&tn=241076#page=50"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-09-01",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"
@@ -16036,7 +16417,7 @@
     ],
     "lifecycleStatus": "permitted",
     "catalogTier": "flagship",
-    "summary": "Permitted 76-acre, 99 MW hyperscale campus (\"Project Perseus\") by AVAIO Digital Partners at the former Delta View Golf Course in Pittsburg, CA, approved by the CEC in December 2025 and exempted from Pittsburg's October 2026 moratorium.",
+    "summary": "AVAIO plans a 99 MW data center on about 22 acres of the 76-acre Pittsburg Technology Park at the former Delta View Golf Course. The city approved the project before its October 2026 moratorium.",
     "parcel": {
       "acreage": {
         "value": 76,
@@ -16090,20 +16471,22 @@
     "waterAndCooling": {
       "coolingArchitecture": "closed_loop_liquid",
       "peakOrAvgWaterMgd": {
-        "value": null,
+        "value": 0.058603,
         "unit": "MGD",
-        "epistemic": "undisclosed",
-        "asOf": "2025-12-15",
-        "basis": "Closed-loop liquid cooling design; exact MGD draw unitemized in FAQ summary",
-        "sourceId": "src-perseus-city"
+        "epistemic": "filed",
+        "asOf": "2025-10-14",
+        "basis": "The commission projects daily demand for Phase 1 of 58,407 gallons of recycled water and 196 gallons of domestic water on average. These figures cover the data hub on 22 acres of the 76-acre park.",
+        "sourceId": "src-water-avaio-perseus-pittsburg",
+        "projection": true
       },
       "annualWaterMgy": {
-        "value": null,
+        "value": 21.390154,
         "unit": "MGY",
-        "epistemic": "undisclosed",
-        "asOf": "2025-12-15",
-        "basis": "Annual water draw undisclosed in FAQ summary",
-        "sourceId": "src-perseus-city"
+        "epistemic": "filed",
+        "asOf": "2025-10-14",
+        "basis": "Phase 1 of the data hub is projected to use 21,318,978 gallons of recycled water plus 71,176 gallons of domestic water annually. The filing lists construction separately.",
+        "sourceId": "src-water-avaio-perseus-pittsburg",
+        "projection": true
       },
       "pue": {
         "value": null,
@@ -16113,7 +16496,7 @@
         "basis": "Design PUE undisclosed",
         "sourceId": "src-perseus-city"
       },
-      "waterSource": "City of Pittsburg / Contra Costa Water District (closed-loop system)",
+      "waterSource": "Recycled water for data halls and irrigation plus domestic supply for staff",
       "watershedName": "Sacramento-San Joaquin Delta",
       "watershedStress": "high",
       "usgsGaugeSiteId": "11337190",
@@ -16176,10 +16559,18 @@
         "date": "2026-11-13",
         "kind": "public_reporting",
         "url": "https://www.latimes.com/environment/story/2026-11-13/vernon-shift-against-data-centers-pollution"
+      },
+      {
+        "id": "src-water-avaio-perseus-pittsburg",
+        "title": "AVAIO Pittsburg initial study, tables 3-2 and 3-3",
+        "publisher": "California Energy Commission",
+        "url": "https://efiling.energy.ca.gov/GetDocument.aspx?DocumentContentId=103633&tn=266581#page=30",
+        "date": "2025-10-14",
+        "kind": "regulatory_filing"
       }
     ],
-    "lastVerified": "2026-11-16",
-    "lastUpdated": "2026-10-15",
+    "lastVerified": "2026-12-14",
+    "lastUpdated": "2026-12-14",
     "registryMetadata": {
       "sourceTags": [
         "curated"

@@ -1,4 +1,4 @@
-import { computeFleetSummary } from "@shared/fleet";
+import { capacityMw, computeFleetSummary } from "@shared/fleet";
 import type { FacilityIndexItem, CatalogTier } from "@shared/types";
 import { filterFacilityIndex } from "@shared/query";
 import type { FilterState, SortKey } from "./types";
@@ -22,8 +22,8 @@ export function sortSites(sites: FacilityIndexItem[], sort: SortKey) {
         return Number(awaitingConnection(b)) - Number(awaitingConnection(a)) ||
           a.isoRegion.localeCompare(b.isoRegion) || a.name.localeCompare(b.name);
       case "planned_mw": {
-        const av = a.totalPlannedMw ?? a.operationalMw ?? -1;
-        const bv = b.totalPlannedMw ?? b.operationalMw ?? -1;
+        const av = capacityMw(a) ?? -1;
+        const bv = capacityMw(b) ?? -1;
         if (bv !== av) return bv - av;
         const tierDiff = (TIER_RANK[b.catalogTier] ?? 0) - (TIER_RANK[a.catalogTier] ?? 0);
         if (tierDiff !== 0) return tierDiff;
@@ -51,8 +51,8 @@ export function sortSites(sites: FacilityIndexItem[], sort: SortKey) {
         const ats = Date.parse(a.lastUpdated || a.lastVerified) || 0;
         const bts = Date.parse(b.lastUpdated || b.lastVerified) || 0;
         if (bts !== ats) return bts - ats;
-        const av = a.totalPlannedMw ?? a.operationalMw ?? -1;
-        const bv = b.totalPlannedMw ?? b.operationalMw ?? -1;
+        const av = capacityMw(a) ?? -1;
+        const bv = capacityMw(b) ?? -1;
         if (bv !== av) return bv - av;
         return a.name.localeCompare(b.name);
       }

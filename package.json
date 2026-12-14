@@ -14,6 +14,7 @@
     "test": "bun test",
     "cli": "bun run scripts/cli.ts",
     "research": "bun run scripts/research.ts",
+    "nightly": "bun run scripts/nightly.ts",
     "ingest": "bun run scripts/ingest-us-census.ts",
     "deploy": "bun run build && wrangler deploy",
     "capture": "bun run scripts/capture-ui.ts"

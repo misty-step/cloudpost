@@ -49,6 +49,12 @@ export function recordToIndexItem(
     operator: f.stakeholders.operator,
     utilityProvider: f.power.utilityProvider,
     interconnectionStatus: f.power.interconnectionStatus,
+    ...(f.power.ratedMw?.value != null && {
+      ratedMw: f.power.ratedMw.value, ratingScope: f.power.ratedMw.scope, ratingEpistemic: f.power.ratedMw.epistemic,
+    }),
+    ...(f.power.annualElectricityMwh?.value != null && {
+      annualElectricityMwh: f.power.annualElectricityMwh.value, electricityEpistemic: f.power.annualElectricityMwh.epistemic,
+    }),
     operationalMw: f.power.operationalMw.value,
     operationalMwEpistemic: f.power.operationalMw.epistemic,
     totalPlannedMw: f.power.totalPlannedMw.value,

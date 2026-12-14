@@ -1,0 +1,94 @@
+import { isSafeHttpUrl } from "../src/shared/validate.ts";
+
+export interface Assignment { id: string; query: string }
+
+function publicUrl(raw: string) {
+  if (!isSafeHttpUrl(raw)) return false;
+  const url = new URL(raw);
+  return !url.username && !url.password && !url.port && /\.[a-z]{2,}$/i.test(url.hostname) &&
+    !/\.(?:local|internal|localhost|test|invalid)$/i.test(url.hostname);
+}
+
+// The MCP endpoint can respond with JSON or a stream of server-sent events.
+export function toolText(body: string) {
+  const events = body.startsWith("{") ? [body] : body.split(/\r?\n/).filter(s => s.startsWith("data:")).map(s => s.slice(5));
+  for (const event of events) {
+    const { result, error } = JSON.parse(event);
+    if (error || result?.isError) throw new Error("Exa tool error");
+    if (result?.content) return result.content.map((block: { text?: string }) => block.text ?? "").join("\n") as string;
+  }
+  throw new Error("Missing Exa response");
+}
+
+async function exa(name: string, args: Record<string, unknown>) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch("https://mcp.exa.ai/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) throw new Error("Exa HTTP " + res.status);
+      return toolText((await res.text()).trim());
+    } catch (e) {
+      if (attempt) throw e;
+      await Bun.sleep(3500);
+    }
+  }
+}
+
+export function extractLeads(body: string) {
+  return body.split(/\n(?=Title: )/).flatMap(doc => {
+    const url = doc.match(/^URL: (\S+)/m)?.[1];
+    if (!url || !publicUrl(url)) return [];
+    const title = doc.match(/^Title: (.*)/m)?.[1]?.slice(0, 180);
+    const published = doc.match(/^Published: (\d{4}-\d\d-\d\d)/m)?.[1];
+    return [{ url, title, published, priority: Number(/\.gov(?:\/|$)/i.test(new URL(url).hostname)) * 2 +
+      Number(/\.pdf\b/i.test(url)) + Number(figures(doc).length > 0) }];
+  }).sort((a,b) => b.priority - a.priority);
+}
+
+// Never convert excerpts to metrics. A source may describe a generator, whole
+// campus, or city supply even when the result matches the project's name.
+export function figures(text: string) {
+  const flat = text.replace(/\s+/g, " ");
+  const re = /[\d,.]+\s*(?:(?:m|k|g)w(?:h)?\b|megawatts?|(?:million |billion )?gallons?|mg[dy]\b|acre.feet)/gi;
+  return Array.from(flat.matchAll(re), m => flat.slice(Math.max(0, m.index - 85), m.index + 115)).slice(0, 5);
+}
+
+export async function investigate(assignments: Assignment[]) {
+  const tasks = assignments.slice();
+  const results = new Map<string, { hits: ReturnType<typeof extractLeads>; error?: string }>();
+  const worker = async () => {
+    for (let job; (job = tasks.shift());) {
+      try {
+        const text = await exa("web_search_exa", { query: job.query, numResults: 4,
+          objective: "Find original site-specific water records, operator specifications, planning filings or public utility decisions. Prioritize dated primary documents with an address, MW, MWh or gallons." });
+        const hits = extractLeads(text);
+        results.set(job.id, hits.length ? { hits } : { hits, error: "No usable search results" });
+      } catch (e) {
+        results.set(job.id, { hits: [], error: String(e).slice(0, 140) });
+      }
+      await Bun.sleep(900);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  const urls = [...new Set([...results.values()].flatMap(r => r.hits.slice(0, 1).map(h => h.url)))];
+  const documents = new Map<string, { excerpts?: string[]; error?: string }>();
+  for (let i = 0; i < urls.length; i += 4) {
+    const batch = urls.slice(i, i + 4);
+    try {
+      const text = await exa("web_fetch_exa", { urls: batch, maxCharacters: 9500 });
+      for (const doc of text.split(/\n(?=# [^\n]+\nURL: )/)) {
+        const url = doc.match(/^URL: (\S+)/m)?.[1];
+        if (url && batch.includes(url) && doc.length > 300) documents.set(url, { excerpts: figures(doc) });
+      }
+    } catch { /* Mark each missing document below. */ }
+    for (const url of batch) if (!documents.has(url)) documents.set(url, { error: "Document unavailable or incomplete" });
+  }
+  return assignments.map(task => {
+    const { hits, error } = results.get(task.id)!;
+    return { ...task, hits, error, document: hits.length ? { url: hits[0].url, ...documents.get(hits[0].url) } : undefined };
+  });
+}

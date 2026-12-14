@@ -2,7 +2,7 @@ import { useCallback, type ReactNode } from "react";
 import type { FacilityDetailApiResponse, FacilityIndexItem } from "@shared/types";
 import { isProposalFacilityItem } from "@shared/fleet";
 import { fetchFacilityDetail } from "../lib/api";
-import { COOLING_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS, WATERSHED_STRESS_LABELS } from "../lib/format";
+import { RATING_LABEL, COOLING_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS, WATERSHED_STRESS_LABELS } from "../lib/format";
 import { amount, asOf, metricAmount, operator, ReadingTime, Refresh, siteStage, useReading } from "./Evidence";
 
 interface Props {
@@ -25,6 +25,8 @@ export function ComparisonModal({ facilities, onSelect, onRemove }: Props) {
       {amount(f.totalPlannedMw, "MW", f.totalPlannedMwEpistemic)}
       {isProposalFacilityItem(f) && <small className="cp-warning">Proposed</small>}
     </span>],
+    ["Capacity rating", f => f.ratingScope ? <>{amount(f.ratedMw ?? null, "MW", f.ratingEpistemic)}<small>{RATING_LABEL[f.ratingScope]}</small></> : "Undisclosed"],
+    ["Annual electricity", f => amount(f.annualElectricityMwh ?? null, "MWh", f.electricityEpistemic ?? "undisclosed")],
     ["Daily water", f => amount(f.peakOrAvgWaterMgd, "M gal/day", f.waterEpistemic)],
     ["Annual water", (_, d) => d ? metricAmount(d.facility.waterAndCooling.annualWaterMgy) : missing],
     ["Cooling", f => COOLING_LABELS[f.coolingArchitecture]],

@@ -7,6 +7,9 @@ import type {
   IsoRegionProps,
   RegistryMetadata,
 } from "../shared/types.ts";
+import { addEvidence, type SiteEvidence } from "./evidence.ts";
+import { recordToIndexItem } from "./recordToIndexItem.ts";
+import evidence from "./site-evidence.json" with { type: "json" };
 import flagshipDossiersJson from "./flagship-dossiers.json" with { type: "json" };
 import fleetSummaryJson from "./fleet-summary.json" with { type: "json" };
 import footprintsUsJson from "./footprints-us.json" with { type: "json" };
@@ -29,7 +32,7 @@ interface RegistryDetailPayload {
   }>;
 }
 
-export const ALL_INDEX_ITEMS: FacilityIndexItem[] =
+export const BASE_INDEX_ITEMS: FacilityIndexItem[] =
   usCensusIndexJson as unknown as FacilityIndexItem[];
 
 export const FLEET_SUMMARY: FleetSummaryMetadata =
@@ -60,7 +63,7 @@ for (const dossier of FLAGSHIP_DOSSIERS) {
 }
 
 const indexById = new Map<string, FacilityIndexItem>();
-for (const item of ALL_INDEX_ITEMS) {
+for (const item of BASE_INDEX_ITEMS) {
   indexById.set(item.id, item);
 }
 
@@ -210,7 +213,7 @@ function hydrateRegistryRecord(item: FacilityIndexItem): FacilityRecord {
       peakOrAvgWaterMgd: {
         value: item.peakOrAvgWaterMgd,
         unit: "MGD",
-        epistemic: item.waterEpistemic,
+        epistemic: item.peakOrAvgWaterMgd === null ? "undisclosed" : item.waterEpistemic,
         asOf: item.lastVerified,
         basis:
           item.peakOrAvgWaterMgd === null
@@ -221,7 +224,7 @@ function hydrateRegistryRecord(item: FacilityIndexItem): FacilityRecord {
       annualWaterMgy: {
         value: item.annualWaterMgy,
         unit: "MGY",
-        epistemic: item.waterEpistemic,
+        epistemic: item.annualWaterMgy === null ? "undisclosed" : item.waterEpistemic,
         asOf: item.lastVerified,
         basis:
           item.annualWaterMgy === null
@@ -275,6 +278,25 @@ function hydrateRegistryRecord(item: FacilityIndexItem): FacilityRecord {
 }
 
 const hydratedRecordCache = new Map<string, FacilityRecord>();
+
+for (const row of evidence as SiteEvidence[]) {
+  const base = indexById.get(row.id);
+  if (!base || base.catalogTier !== "registry" || dossierById.has(row.id)) {
+    throw new Error("Missing or already curated registry site " + row.id);
+  }
+  const site = hydratedRecordCache.get(row.id) ?? hydrateRegistryRecord(base);
+  addEvidence(site, row);
+  hydratedRecordCache.set(row.id, site);
+}
+
+export function withSiteEvidence(items: FacilityIndexItem[]) {
+  return items.map(item => {
+    const record = hydratedRecordCache.get(item.id);
+    return record && record.sources.some(s => s.id.startsWith("evidence-")) ? recordToIndexItem(record) : item;
+  });
+}
+
+export const ALL_INDEX_ITEMS = withSiteEvidence(BASE_INDEX_ITEMS);
 
 export function getFacilityRecordById(id: string): FacilityRecord | undefined {
   const cached = hydratedRecordCache.get(id);

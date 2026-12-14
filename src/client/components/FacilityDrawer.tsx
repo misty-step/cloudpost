@@ -3,7 +3,7 @@ import type { FacilityDetailApiResponse, FacilityIndexItem, FacilityRecord, Metr
 import { isProposalFacilityItem } from "@shared/fleet";
 import { fetchFacilityDetail } from "../lib/api";
 import {
-  COOLING_LABELS, EPISTEMIC_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS,
+  RATING_LABEL, COOLING_LABELS, EPISTEMIC_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS,
   TENANT_ROLE_LABELS, WATERSHED_STRESS_LABELS,
 } from "../lib/format";
 import { amount, asOf, GridFacts, metricAmount, operator, ReadingTime, Refresh, siteStage, Source, useReading } from "./Evidence";
@@ -133,7 +133,7 @@ function Site({ site }: { site: FacilityIndexItem }) {
   const record = reading.data?.facility;
   const planned = isProposalFacilityItem(site) ? "Proposed" : "At full build-out";
   const registryOnly = site.catalogTier === "registry" &&
-    [site.operationalMw, site.totalPlannedMw, site.peakOrAvgWaterMgd, site.annualWaterMgy]
+    [site.ratedMw ?? null, site.annualElectricityMwh ?? null, site.operationalMw, site.totalPlannedMw, site.peakOrAvgWaterMgd, site.annualWaterMgy]
       .every(value => value === null);
   return <article className="cp-reader cp-site">
     <small className="cp-place">{site.city}, {site.state} · {siteStage(site)}</small>
@@ -148,17 +148,22 @@ function Site({ site }: { site: FacilityIndexItem }) {
           <Citation record={record} id={record.power.operationalMw.sourceId} />
         </> : <p>No figures in the site index.</p>}
       </details> : record ? <>
+        {record.power.ratedMw && <Metric label={RATING_LABEL[record.power.ratedMw.scope]} value={record.power.ratedMw} record={record} />}
+        {record.power.annualElectricityMwh && <Metric label="Annual electricity" value={record.power.annualElectricityMwh} record={record} />}
         <Metric label="Operating" value={record.power.operationalMw} record={record} />
         <Metric label={planned} value={record.power.totalPlannedMw} record={record} />
         <Metric label="Daily water" value={record.waterAndCooling.peakOrAvgWaterMgd} record={record} />
         <Metric label="Annual water" value={record.waterAndCooling.annualWaterMgy} record={record} />
       </> : <>
+        {site.ratedMw != null && site.ratingScope && <div>{RATING_LABEL[site.ratingScope]}{amount(site.ratedMw, "MW", site.ratingEpistemic)}</div>}
+        {site.annualElectricityMwh != null && <div>Annual electricity{amount(site.annualElectricityMwh, "MWh", site.electricityEpistemic)}</div>}
         <div>Operating{amount(site.operationalMw, "MW", site.operationalMwEpistemic)}</div>
         <div>{planned}{amount(site.totalPlannedMw, "MW", site.totalPlannedMwEpistemic)}</div>
         <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic)}</div>
-        <div>Annual water<span className="cp-missing">{reading.loading ? "Checking…" : "Unavailable"}</span></div>
+        <div>Annual water{amount(site.annualWaterMgy, "M gal/year", site.waterEpistemic, site.waterProjection)}</div>
       </>}
     </div>
+    {site.ratedMw != null && <small>Capacity describes what the site can support. Actual electricity use can differ.</small>}
     {(site.peakOrAvgWaterMgd !== null || site.annualWaterMgy !== null) && <small>Water in millions of gallons. Daily figures can be averages or peak limits.</small>}
     {reading.data && <>
       <Conditions {...reading.data} />

@@ -1,5 +1,5 @@
 import type { ActivityWindow, CatalogTier, FacilityIndexItem, FacilityRecord } from "./types.ts";
-import { isProposalFacilityItem, isVerifiedFacilityItem } from "./fleet.ts";
+import { capacityMw, hasPowerFigure, hasWaterFigure, isProposalFacilityItem, isVerifiedFacilityItem } from "./fleet.ts";
 
 export const STATE_NAMES: Record<string, string> = {
   AL: "Alabama",
@@ -56,8 +56,7 @@ export const STATE_NAMES: Record<string, string> = {
 };
 
 export function isUndisclosedWater(site: FacilityIndexItem) {
-  return site.waterEpistemic === "undisclosed" ||
-    (site.peakOrAvgWaterMgd === null && site.annualWaterMgy === null);
+  return !hasWaterFigure(site);
 }
 
 const WINDOW_MS: Record<Exclude<ActivityWindow, "all">, number> = {
@@ -273,10 +272,10 @@ export function filterFacilityIndex(
       return false;
     }
     if (undisclosedWaterOnly && !isUndisclosedWater(item)) return false;
-    if (hasPower && item.operationalMw === null && item.totalPlannedMw === null) return false;
+    if (hasPower && !hasPowerFigure(item)) return false;
     if (hasWater && isUndisclosedWater(item)) return false;
     if (minMw !== null) {
-      const mw = item.totalPlannedMw ?? item.operationalMw;
+      const mw = capacityMw(item);
       if (mw === null || mw < minMw) return false;
     }
     if (bbox) {

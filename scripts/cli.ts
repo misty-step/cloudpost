@@ -96,6 +96,7 @@ async function main(): Promise<void> {
     console.log(
       `Water Disclosures: ${FLEET_SUMMARY.disclosedWaterFacilityCount} disclosed | ${FLEET_SUMMARY.undisclosedWaterFacilityCount} undisclosed`,
     );
+    console.log(`Electricity figures for ${FLEET_SUMMARY.powerFacilityCount} sites, both for ${FLEET_SUMMARY.bothFacilityCount}.`);
     console.log("By ISO:", JSON.stringify(FLEET_SUMMARY.byIso));
     console.log("By Status:", JSON.stringify(FLEET_SUMMARY.byStatus));
     return;
@@ -137,12 +138,15 @@ async function main(): Promise<void> {
     }
 
     for (const item of sliced) {
-      const mwRaw = fmtNum(item.totalPlannedMw, "MW");
+      const mwRaw = item.ratedMw != null ? fmtNum(item.ratedMw, "MW") + " " + item.ratingScope + " capacity"
+        : item.annualElectricityMwh != null ? fmtNum(item.annualElectricityMwh, "MWh/year")
+        : fmtNum(item.totalPlannedMw ?? item.operationalMw, "MW");
       const mw =
         item.totalPlannedMwEpistemic === "reported" ? `${mwRaw} (rep)` : mwRaw;
       const water =
         item.waterEpistemic === "undisclosed"
           ? "Water: Undisclosed"
+          : item.peakOrAvgWaterMgd === null ? `Water: ${fmtNum(item.annualWaterMgy, "MGY")}`
           : `Water: ${fmtNum(item.peakOrAvgWaterMgd, "MGD")}`;
       console.log(
         `${item.id.padEnd(36)} ${item.catalogTier.padEnd(11)} ${item.state.padEnd(3)} ${item.isoRegion.padEnd(6)} ${item.lifecycleStatus.padEnd(18)} ${mw.padEnd(16)} ${water.padEnd(18)} ${item.footprintCoverage} — ${item.name}`,
@@ -184,6 +188,9 @@ async function main(): Promise<void> {
     console.log(
       `Power: Operational ${fmtNum(facility.power.operationalMw.value, "MW")} (${facility.power.operationalMw.epistemic}) | Planned ${fmtNum(facility.power.totalPlannedMw.value, "MW")} (${facility.power.totalPlannedMw.epistemic}) | ${facility.power.utilityProvider}`,
     );
+    for (const m of [facility.power.ratedMw, facility.power.annualElectricityMwh, facility.waterAndCooling.annualWaterMgy]) {
+      if (m?.value != null) console.log(`${fmtNum(m.value, m.unit)} (${m.asOf}) ${m.basis} ${facility.sources.find(s => s.id === m.sourceId)?.url}`);
+    }
     console.log(
       `Water: ${facility.waterAndCooling.coolingArchitecture} | Peak/Avg ${fmtNum(facility.waterAndCooling.peakOrAvgWaterMgd.value, "MGD")} (${facility.waterAndCooling.peakOrAvgWaterMgd.epistemic}) | Stress: ${facility.waterAndCooling.watershedStress}`,
     );

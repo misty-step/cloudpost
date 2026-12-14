@@ -7,6 +7,19 @@ import type {
   LifecycleStatus,
 } from "./types.ts";
 
+export function capacityMw(item: FacilityIndexItem) {
+  return item.totalPlannedMw ?? item.operationalMw ?? item.ratedMw ?? null;
+}
+
+export function hasPowerFigure(item: FacilityIndexItem) {
+  return capacityMw(item) !== null || item.annualElectricityMwh != null;
+}
+
+export function hasWaterFigure(item: FacilityIndexItem) {
+  return item.waterEpistemic !== "undisclosed" &&
+    (item.peakOrAvgWaterMgd !== null || item.annualWaterMgy !== null);
+}
+
 /**
  * Returns true when a campus is strictly verified (excluding provisional sites,
  * unpermitted proposed entries, and campuses carrying press-reported MW).
@@ -67,6 +80,8 @@ export function computeFleetSummary(
   let verifiedOperationalMwTotal = 0;
   let verifiedPlannedMwTotal = 0;
   let reportedOrProposedMwTotal = 0;
+  let powerFacilityCount = 0;
+  let bothFacilityCount = 0;
   let disclosedWaterFacilityCount = 0;
   let undisclosedWaterFacilityCount = 0;
   let contestedOrMoratoriumCount = 0;
@@ -85,10 +100,10 @@ export function computeFleetSummary(
     if (split.verifiedPlannedMw !== null) verifiedPlannedMwTotal += split.verifiedPlannedMw;
     if (split.reportedOrProposedMw !== null) reportedOrProposedMwTotal += split.reportedOrProposedMw;
 
-    if (
-      item.waterEpistemic !== "undisclosed" &&
-      (item.peakOrAvgWaterMgd !== null || item.annualWaterMgy !== null)
-    ) {
+    const power = hasPowerFigure(item);
+    if (power) powerFacilityCount++;
+    if (hasWaterFigure(item)) {
+      if (power) bothFacilityCount++;
       disclosedWaterFacilityCount += 1;
     } else {
       undisclosedWaterFacilityCount += 1;
@@ -113,6 +128,8 @@ export function computeFleetSummary(
     verifiedOperationalMwTotal: Math.round(verifiedOperationalMwTotal),
     verifiedPlannedMwTotal: Math.round(verifiedPlannedMwTotal),
     reportedOrProposedMwTotal: Math.round(reportedOrProposedMwTotal),
+    powerFacilityCount,
+    bothFacilityCount,
     disclosedWaterFacilityCount,
     undisclosedWaterFacilityCount,
     contestedOrMoratoriumCount,

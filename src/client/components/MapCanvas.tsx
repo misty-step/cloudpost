@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Info, Maximize, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexItem } from "@shared/types";
+import { hasPowerFigure } from "@shared/fleet";
 import { isSafeHttpUrl } from "@shared/validate";
 import { fetchNationalFootprints } from "../lib/api";
 import { ESRI_WORLD_IMAGERY_TILES, US_CONTIGUOUS_BOUNDS, USGS_IMAGERY_TILES } from "../lib/constants";
@@ -30,7 +31,7 @@ const STREET_ZOOM = 7;
 function highlighted(site: FacilityIndexItem, lens: AnalyticalLens) {
   switch (lens) {
     case "capacity":
-      return site.operationalMw !== null || site.totalPlannedMw !== null;
+      return hasPowerFigure(site);
     case "water":
       return !isUndisclosedWater(site);
     case "grid":

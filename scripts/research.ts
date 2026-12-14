@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import {
-  ALL_FOOTPRINTS, ALL_INDEX_ITEMS, FLEET_SUMMARY, getFacilityRecordById,
+  ALL_FOOTPRINTS, ALL_INDEX_ITEMS, BASE_INDEX_ITEMS, withSiteEvidence, FLEET_SUMMARY, getFacilityRecordById,
 } from "../src/data/index.ts";
 import dossiersJson from "../src/data/flagship-dossiers.json" with { type: "json" };
 import { recordToIndexItem } from "../src/data/recordToIndexItem.ts";
@@ -76,24 +76,28 @@ if (import.meta.main) {
   const [arg, ...extra] = process.argv.slice(2);
   if (extra.length) throw new Error("Usage: bun run research [YYYY-MM-DD | --sync]");
   if (arg === "--sync") {
-    const items = syncIndex(ALL_INDEX_ITEMS, dossiersJson as FacilityRecord[]);
-    const totals = computeFleetSummary(items, FLEET_SUMMARY.censusGeneratedAt);
+    const items = syncIndex(BASE_INDEX_ITEMS, dossiersJson as FacilityRecord[]);
+    const totals = computeFleetSummary(withSiteEvidence(items), FLEET_SUMMARY.censusGeneratedAt);
     writeFileSync(new URL("../src/data/us-census-index.json", import.meta.url), JSON.stringify(items));
     writeFileSync(new URL("../src/data/fleet-summary.json", import.meta.url), JSON.stringify(totals));
     console.log(JSON.stringify(totals));
   } else {
     const date = arg ?? new Date().toISOString().slice(0, 10);
-    const day = calendarDate(date) / 86400000;
-    const states = Object.keys(STATE_NAMES).sort();
-    const cycle = Math.ceil(states.length / 3);
-    const discover = states.filter((_, i) => i % cycle === day % cycle);
-    const sites = nightlySites(ALL_INDEX_ITEMS, day).map(site => ({
-      id: site.id,
-      query: `${site.name} ${site.city} ${STATE_NAMES[site.state]} data center permit power water`,
-      status: site.lifecycleStatus,
-      reviewed: site.lastVerified,
-      sources: getFacilityRecordById(site.id)!.sources.map(source => source.url),
-    }));
-    console.log(JSON.stringify({date, discover, sites}, null, 2));
+    console.log(JSON.stringify(worklist(date), null, 2));
   }
+}
+
+export function worklist(date: string) {
+  const day = calendarDate(date) / 86400000;
+  const states = Object.keys(STATE_NAMES).sort();
+  const cycle = Math.ceil(states.length / 3);
+  const discover = states.filter((_, i) => i % cycle === day % cycle);
+  const sites = nightlySites(ALL_INDEX_ITEMS, day).map(site => ({
+    id: site.id,
+    query: `${site.name} ${site.city} ${STATE_NAMES[site.state]} data center permit power water`,
+    status: site.lifecycleStatus,
+    reviewed: site.lastVerified,
+    sources: getFacilityRecordById(site.id)!.sources.map(source => source.url),
+  }));
+  return { date, discover, sites };
 }

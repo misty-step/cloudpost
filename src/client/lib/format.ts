@@ -35,6 +35,8 @@ export function formatNumber(
   return intFormatter.format(value);
 }
 
+export const RATING_LABEL = { it: "IT capacity", site: "Site capacity", utility: "Utility capacity" };
+
 export function formatMw(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "Undisclosed";

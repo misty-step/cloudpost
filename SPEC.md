@@ -40,3 +40,19 @@ publishing a fact. Preserve uncertainty and cite competing evidence. No mass
 date bumps. No silent replacement of an existing record after a failed fetch.
 
 Visual direction lives in [DESIGN.md](DESIGN.md).
+
+## Coverage and nightly review
+
+Show how many sites have a number for electricity, for water and for both.
+Identify the quantity before displaying the number. An operator's utility
+capacity, IT rating or facility rating is different from measured demand.
+Keep annual electricity and water use tied to the reporting period and the
+building or campus the source describes. Do not assign a shared campus total
+to each building or infer water use from capacity or cooling equipment.
+
+Run the research in the cloud every night with no personal computer or login
+session required. Check operator inventories and public benchmarks at scale,
+then look for gaps in filings and original documents via Exa. Keep a dated
+receipt of matches, failures and leads. Only refresh a published number
+automatically when its site, source, units and meaning remain unambiguous.
+Route new, ambiguous or conflicting claims to review.

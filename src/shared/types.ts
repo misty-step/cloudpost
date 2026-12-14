@@ -119,6 +119,8 @@ export interface RegistryMetadata {
   sourceTags?: string[];
 }
 
+export type RatingScope = "it" | "utility" | "site";
+
 export interface FacilityRecord {
   id: string;
   name: string;
@@ -146,6 +148,8 @@ export interface FacilityRecord {
     anchorTenants: AnchorTenant[];
   };
   power: {
+    ratedMw?: MetricValue & { scope: RatingScope };
+    annualElectricityMwh?: MetricValue;
     operationalMw: MetricValue;
     totalPlannedMw: MetricValue;
     utilityProvider: string;
@@ -203,6 +207,11 @@ export interface FacilityIndexItem {
   operator: string;
   utilityProvider: string;
   interconnectionStatus: FacilityRecord["power"]["interconnectionStatus"];
+  ratedMw?: number;
+  ratingScope?: RatingScope;
+  ratingEpistemic?: EpistemicStatus;
+  annualElectricityMwh?: number;
+  electricityEpistemic?: EpistemicStatus;
   operationalMw: number | null;
   operationalMwEpistemic: EpistemicStatus;
   totalPlannedMw: number | null;
@@ -233,6 +242,8 @@ export interface FleetSummaryMetadata {
   verifiedOperationalMwTotal: number;
   verifiedPlannedMwTotal: number;
   reportedOrProposedMwTotal: number;
+  powerFacilityCount: number;
+  bothFacilityCount: number;
   disclosedWaterFacilityCount: number;
   undisclosedWaterFacilityCount: number;
   contestedOrMoratoriumCount: number;

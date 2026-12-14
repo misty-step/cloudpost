@@ -108,7 +108,7 @@ export const BASEMAP_OPTIONS: { id: BasemapMode; label: string }[] = [
 ];
 
 export const SORT_OPTIONS: { id: SortKey; label: string }[] = [
-  { id: "planned_mw", label: "Build-out" },
+  { id: "planned_mw", label: "Capacity" },
   { id: "operational_mw", label: "Operating" },
   { id: "water_mgd", label: "Water" },
   { id: "grid", label: "Grid" },
