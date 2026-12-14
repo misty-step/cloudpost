@@ -36,7 +36,7 @@ export function validFinding(f: Finding, day: string) {
   if (!f || !getFacilityRecordById(f.id) || !f.source || !Object.hasOwn(hosts, f.method) ||
       ![f.basis, f.identity, f.source.title, f.source.publisher].every(text) ||
       ![f.reviewed, f.asOf, f.source.date].every(d => isCalendarDate(d) && d <= f.reviewed) ||
-      f.reviewed > day || !Number.isFinite(f.value) || f.value < 0 ||
+      f.reviewed > day || f.source.date < f.asOf || !Number.isFinite(f.value) || f.value < 0 ||
       (f.projection !== undefined && typeof f.projection !== "boolean")) return false;
   const host = trusted(f.source.url);
   if (f.method === "web") {
@@ -50,10 +50,18 @@ export function validFinding(f: Finding, day: string) {
     !f.projection && f.epistemic === "disclosed" && f.source.kind === "operator_disclosure" &&
     f.source.url.startsWith("https://www.digitalrealty.com/data-centers/");
   if (f.scope || !["annualWaterMgy", "peakOrAvgWaterMgd", "annualElectricityMwh"].includes(f.metric)) return false;
-  if (f.method === "reports") return ["filed", "permitted", "disclosed"].includes(f.epistemic) &&
-    ["regulatory_filing", "environmental_permit", "municipal_or_court_record"].includes(f.source.kind);
+  if (f.method === "reports") {
+    // The approved filings cover forecasts and a future municipal limit only.
+    if (!f.projection || f.value <= 0 || f.asOf !== f.source.date) return false;
+    if (host === "www.elpasotexas.gov") return f.id === "im3-tx-meta-el-paso-data-center" &&
+      f.metric === "peakOrAvgWaterMgd" && f.epistemic === "permitted" && f.source.kind === "municipal_or_court_record";
+    return f.metric === "annualWaterMgy" && f.epistemic === "filed" &&
+      (host === "files.ceqanet.lci.ca.gov" ? f.id === "im3-ca-coresite-sv9" && f.source.kind === "municipal_or_court_record"
+        : f.id === "im3-ca-edgecore-silicon-valley" && f.source.kind === "regulatory_filing");
+  }
   if (f.projection || f.metric === "peakOrAvgWaterMgd") return false;
-  if (bills.includes(host)) return f.source.url === "https://www.datacenterwaterleaks.com/data/wateruse.csv" &&
+  if (bills.includes(host)) return f.asOf === new Date(Date.UTC(Number(f.asOf.slice(0,4)), Number(f.asOf.slice(5,7)), 0)).toISOString().slice(0,10) &&
+    f.source.url === "https://www.datacenterwaterleaks.com/data/wateruse.csv" &&
     f.epistemic === "reported" && f.metric === "annualWaterMgy" && f.source.kind === "public_reporting";
   return f.asOf.endsWith("-12-31") && ["filed", "reported", "measured"].includes(f.epistemic) &&
     ["regulatory_filing", "municipal_or_court_record"].includes(f.source.kind);

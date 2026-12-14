@@ -63,6 +63,10 @@ export function asOf(date: string) {
     : formatDate(date);
 }
 
+export function annualPeriod(date: string) {
+  return date.endsWith("-12-31") ? date.slice(0, 4) : "year to " + asOf(date.slice(0, 7));
+}
+
 export function amount(value: number | null, unit: string, status?: EpistemicStatus, projection = false) {
   if (value === null || status === "undisclosed") {
     return <span className="cp-missing">{status ? "Undisclosed" : "Unavailable"}</span>;

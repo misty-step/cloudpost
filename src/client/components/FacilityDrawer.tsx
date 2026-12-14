@@ -6,7 +6,7 @@ import {
   RATING_LABEL, COOLING_LABELS, EPISTEMIC_LABELS, formatDischargeCfs, formatTempPair, INTERCONNECTION_LABELS,
   TENANT_ROLE_LABELS, WATERSHED_STRESS_LABELS,
 } from "../lib/format";
-import { amount, asOf, GridFacts, metricAmount, operator, ReadingTime, Refresh, siteStage, Source, useReading } from "./Evidence";
+import { amount, annualPeriod, asOf, GridFacts, metricAmount, operator, ReadingTime, Refresh, siteStage, Source, useReading } from "./Evidence";
 
 function Citation({ record, id }: { record: FacilityRecord; id: string }) {
   const source = record.sources.find(s => s.id === id);
@@ -15,7 +15,7 @@ function Citation({ record, id }: { record: FacilityRecord; id: string }) {
 
 function Metric({ label, value, record }: { label: string; value: MetricValue; record: FacilityRecord }) {
   return <details className="cp-metric">
-    <summary>{label}{value.value !== null && (value.unit === "MWh" || value.unit === "MGY") && !value.projection ? " · " + value.asOf.slice(0,4) : ""}{metricAmount(value)}</summary>
+    <summary>{label}{value.value !== null && (value.unit === "MWh" || value.unit === "MGY") && !value.projection ? " · " + annualPeriod(value.asOf) : ""}{metricAmount(value)}</summary>
     <p>{value.basis}</p>
     <small><Citation record={record} id={value.sourceId} /> · {asOf(value.asOf)}</small>
   </details>;
@@ -159,7 +159,7 @@ function Site({ site }: { site: FacilityIndexItem }) {
         {site.annualElectricityMwh != null && <div>Annual electricity{amount(site.annualElectricityMwh, "MWh", site.electricityEpistemic)}</div>}
         <div>Operating{amount(site.operationalMw, "MW", site.operationalMwEpistemic)}</div>
         <div>{planned}{amount(site.totalPlannedMw, "MW", site.totalPlannedMwEpistemic)}</div>
-        <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic)}</div>
+        <div>Daily water{amount(site.peakOrAvgWaterMgd, "M gal/day", site.waterEpistemic, site.waterProjection)}</div>
         <div>Annual water{amount(site.annualWaterMgy, "M gal/year", site.annualWaterEpistemic ?? site.waterEpistemic, site.annualWaterProjection)}</div>
       </>}
     </div>

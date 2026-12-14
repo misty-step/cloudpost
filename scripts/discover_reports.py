@@ -26,6 +26,10 @@ DAILY = "peakOrAvgWaterMgd"
 DECIMAL = r"([0-9]+(?:\.[0-9]+)?)"
 
 
+class Unavailable(ValueError):
+    """Retry missing or unreadable records without involving an editor."""
+
+
 class ReviewNeeded(ValueError):
     """The source was available but the evidence no longer matches."""
 
@@ -37,7 +41,9 @@ def require(condition, reason):
 
 def one(pattern, text):
     hits = re.findall(pattern, text)
-    require(len(hits) == 1, "Missing or ambiguous project, quantity, date or units")
+    if not hits:
+        raise Unavailable("No complete statement of the project, quantity, date or units")
+    require(len(hits) == 1, "Multiple matching statements in the same document")
     return hits[0]
 
 
@@ -64,15 +70,19 @@ def fetch(url, retry=True):
 
 def pdf_pages(url, *numbers):
     raw = fetch(url)
-    require(raw.startswith(b"%PDF-"), "Missing PDF document")
+    if not raw.startswith(b"%PDF-"):
+        raise Unavailable("Missing PDF document")
     with pymupdf.open(stream=raw, filetype="pdf") as doc:
-        require(not doc.needs_pass and len(doc) >= max(numbers), "Unreadable or changed PDF")
+        if doc.needs_pass or len(doc) < max(numbers):
+            raise Unavailable("Unreadable or changed PDF")
         return [" ".join(doc[n - 1].get_text().split()) for n in numbers]
 
 
 def peering(row, code, number, name, address):
     require(row.get("peeringDbFacId") == number, "Changed PeeringDB facility link")
     records = json.loads(fetch(f"https://www.peeringdb.com/api/fac/{number}"))["data"]
+    if not records:
+        raise Unavailable("Missing PeeringDB record")
     require(len(records) == 1, "Ambiguous PeeringDB record")
     p = records[0]
     require((p["id"], p["name"], p["address1"], p["city"], p["state"], p["status"])
@@ -134,6 +144,8 @@ def coresite(row):
     token = one(r'href="/2020070532/2/Attachment/([A-Za-z0-9_-]+)">\s*CoreSite SV9 Data Center_IS-MND\s*(?:&nbsp;)?\s*<', filing)
     with requests.get(SV9 + "/Attachment/" + token, timeout=(8, 15), allow_redirects=False,
                       stream=True, headers={"User-Agent": "Cloudpost/3.0 (+https://cloudpost.mistystep.io)"}) as r:
+        if r.status_code >= 400:
+            raise Unavailable(f"HTTP {r.status_code} while opening the CEQA filing")
         url = r.headers.get("Location", "")
         require(r.status_code in (301, 302) and re.fullmatch(
             r"https://files\.ceqanet\.lci\.ca\.gov/263590-2/attachment/" + token + r"[A-Za-z0-9_-]+", url),

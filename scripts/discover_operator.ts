@@ -71,7 +71,8 @@ export async function discoverOperator(day: string, read = load): Promise<Result
   let rows: Building[];
   try {
     rows = data(await read(directory)).facilities;
-    if (!Array.isArray(rows) || !rows.some(r => r.country === "USA" && kw(r) > 0))
+    if (!Array.isArray(rows) || rows.some(r => !r || typeof r !== "object") ||
+        !rows.some(r => r.country === "USA" && kw(r) > 0))
       throw new Error("No US utility capacities in the directory");
   } catch (error) {
     result.failures.push(directory + " — " + String(error).slice(0, 160));
@@ -80,8 +81,9 @@ export async function discoverOperator(day: string, read = load): Promise<Result
   const sites = ALL_INDEX_ITEMS.filter(s => s.operator.toLowerCase() === "digital realty");
   for (const row of rows) {
     const code = row.title;
-    if (row.country !== "USA" || !/^[A-Z]{2,4}\d{1,3}$/.test(code) || !kw(row)) continue;
+    if (row.country !== "USA" || typeof code !== "string" || !/^[A-Z]{2,4}\d{1,3}$/.test(code) || !kw(row)) continue;
     const alias = row["url-alias"] ?? "";
+    if (typeof alias !== "string") continue;
     const url = origin + alias;
     if (!/^\/data-centers\/americas\/[a-z0-9-]+\/[a-z0-9]+$/.test(alias) ||
         !alias.endsWith("/" + code.toLowerCase()) || !isSafeHttpUrl(url) || ratedPages.has(url)) continue;
@@ -94,7 +96,7 @@ export async function discoverOperator(day: string, read = load): Promise<Result
         !(meters(location(row), site.coordinates) <= 220)) continue;
     const flag = (reason: string) => result.review.push({ id, reason: code + " — " + reason, url });
     if (rows.filter(r => r.title === code && r.country === "USA").length !== 1) {
-      flag("The operator lists multiple buildings for one code");
+      if (!result.review.some(issue => issue.id === id)) flag("The operator lists multiple buildings for one code");
       continue;
     }
     try {

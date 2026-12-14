@@ -1,78 +1,85 @@
 # Nightly research
 
 [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml)
-runs the collection every day at 10:17 UTC on a hosted Linux runner. It can
-also run on demand from main. No desktop session, personal key, local checkout
-or Cloudflare deployment token is involved. Check the
-[latest imported run](https://cloudpost.mistystep.io/api/research) and open
-its GitHub link for the summary and research artifact. GitHub retains those
-artifacts for 60 days. An assignment or an unchanged result never moves a
-site's review date.
+runs daily at 10:17 UTC on hosted Linux. Trigger an extra run from main with
+`gh workflow run research.yml --ref main`. The job needs no Mac, personal login
+session or Cloudflare deployment key. Cloudflare imports the data hourly.
 
-## What runs
+[The latest run](https://cloudpost.mistystep.io/api/research) shows new
+coverage, cited findings and the review queue. In the atlas open **Data
+coverage** and expand **Published findings and sources**. Select a building
+and open a measurement to see its period and basis. CSV and GeoJSON exports
+include the citation links.
 
-- `bun run research` prints the worklist. Pass a UTC date to reconstruct it.
-  Active projects and disputes rotate through weekly, the rest every 90 days.
-  Sites with one quantity get a second search for the missing one every 14
-  days. Three states or districts rotate through each night.
-- `bun run nightly` checks the Federal Register, SEC and PeeringDB. It calls
-  [Exa](https://exa.ai/mcp) for each assignment, ranks the URLs, requests
-  original pages and saves excerpts with units for review. An excerpt might
-  describe a different project, backup generator or municipal water supply.
-  Search results can never write to the atlas.
-- The same job checks the Digital Realty US directory and DataBank building
-  specifications. It requires an approved site code, source URL and rating
-  type. DataBank also requires the full approved street heading. Digital Realty
-  utility figures are in kW. Divide by 1,000 for MW. DataBank critical IT
-  figures carry their own unit.
-- `uv run scripts/benchmarks.py` checks annual public reports. The workflow
-  installs the same pinned dependencies in an isolated environment. Chicago
-  and Los Angeles require matching property IDs, addresses, filing status
-  and a single building. California adds meter, unit and reporting-year
-  checks. For the [Virginia billing compilation](https://www.datacenterwaterleaks.com/pages/usage.html),
-  require 12 distinct months, the approved company and address and one
-  registry match or a unique site outline containing the county premise.
-  Billed water is reported supply, which can differ from consumption.
+## Discovery and verification
 
-## Publication
+- Each night the job downloads the previous receipt as JSON. It uses published
+  coverage to choose gaps. Sites with one figure get a focused search every
+  14 days. Sites missing both get a dedicated water search every 45 days.
+  The normal rotation checks active projects weekly, other records every 90
+  days and three states or districts nightly.
+- The job uses [Exa](https://exa.ai/mcp) to locate original documents. Search
+  snippets and partial statements are leads only. For automatic publication
+  from prose, two government domains must agree on an explicit annual amount,
+  units, year and meaning for the same operator and unique registered address.
+  Both links accompany the finding. Other searches stay in rotation.
+- Public datasets run every night independently of the search rotation.
+  `scripts/discover_bills.py` reads the full [billing compilation](https://www.datacenterwaterleaks.com/pages/usage.html)
+  for Prince William Water. It verifies twelve consecutive monthly bills,
+  recalculates them from a second download and checks county premise points,
+  tax parcels, individual building outlines, addresses and operator identity.
+  Virginia environmental records can confirm shared permit addresses.
+  Billed supply at an address can differ from consumption.
+- `scripts/discover_cities.py` reads Chicago, Los Angeles, New York, Seattle,
+  Kansas City and San José building disclosures. It checks the reporting
+  fields, units and period, resolves a building using registry identifiers,
+  property details or a unique mapped footprint, then retrieves the single
+  property filing by ID to confirm it. A building total cannot be copied to
+  its tenants. `scripts/benchmarks.py` also checks established annual filings
+  and new California workbook releases. A new annual figure must reproduce
+  on a second read with the property and address checks intact.
+- `scripts/discover_reports.py` checks three project-specific filings for
+  El Paso and Santa Clara against separate operator or registry records.
+  It labels forecasts and allocations explicitly. Project totals, cooling
+  components and daily limits retain their own meanings.
+- Digital Realty discovery compares the directory and individual building
+  specification with the registry street, site code and location. Capacity in
+  kW converts to MW. Existing Digital Realty utility ratings and DataBank IT
+  ratings require two consecutive UTC days of matching observations within
+  25% of both the baseline and current rating. Ratings and annual MWh do
+  not contribute to operating or planned MW.
 
-Collection runs with read-only repository access. A separate job appends a
-single [JSON receipt](https://github.com/misty-step/cloudpost/blob/codex/nightly-evidence/latest.json)
-to the data branch. It contains counts and readings from previously approved
-operator links. Cloudflare's hourly job imports it into an append-only D1
-table. The Worker checks the site, source, metric, units and bounds again.
-Only matching ratings seen on two consecutive UTC days qualify. A shift above
-25% from either the reviewed or latest confirmed rating requires review.
-Missing pages, changed URLs, skipped days and reruns cannot remove a confirmed
-value. After 48 hours without a current receipt the API marks it stale.
-The online atlas, site API and exports include confirmed changes. The CLI
-uses the reviewed repository snapshot.
+## Publication and recovery
 
-The artifact includes `worklist.json`, `operators.json`, `search.json`,
-`pulse.json`, `benchmarks.json` and `latest.json`. Look for failed sources,
-unresolved assignments, annual revisions, new building reports, conflicting
-specifications and new permits. Partial source coverage is visible in the
-receipt. On failure, inspect the artifact and rerun from main after recovery.
-Revisit missed dates using the dated worklist.
+The collector runs with read-only access. It validates the combined records
+and index. A separate writer appends one [JSON receipt](https://github.com/misty-step/cloudpost/blob/codex/nightly-evidence/latest.json)
+to the data branch. The Worker checks the schema, dates, source hosts, allowed
+metrics and conflicts again before storing the snapshot in D1. Git and D1
+retain earlier versions. Repeated findings preserve the original review date.
+A failed download cannot delete a published value. A forecast cannot replace
+a reported observation. Multiple matching buildings, incompatible identities
+and conflicting quantities go into `review`. A newer comparable period from
+the same source can publish automatically. Empty searches remain eligible for
+the next rotation. After 48 hours without a current run the API marks it stale.
 
-## Reviewing a new claim
+The GitHub artifact lasts 60 days. Inspect `changes.json` for this run's
+publications and `review.json` for unresolved matches. Check `discovery.json`,
+`benchmarks.json`, `directory.json`, `operators.json`, `search.json` and
+`pulse.json` for evidence, skipped work or failed sources. A partial run
+publishes verified findings from healthy sources. A failed receipt import
+leaves the last accepted snapshot in place.
 
-1. Inspect the original dated source. Match the address, operator, building and
-   phase. Keep campus and building boundaries distinct. Record the scope,
-   reporting period, units, evidence class and exact citation. Preserve
-   disagreements. Leave unknowns null. Mark projections explicitly.
-2. Edit `src/data/flagship-dossiers.json` for a detailed site. Add concise
-   registry claims to `src/data/site-evidence.json`. Each site and metric
-   pair can occur once. The national index supplies the original identity.
-   Reviewed claims are joined at load time so withdrawn evidence cannot
-   survive as an orphaned number in the base index. Preserve registry and
-   footprint IDs. Move claims into the dossier when promoting a site.
-3. Run `bun run research --sync` and `./scripts/check fast`. Compare index
-   records, citations and totals by ID. Check `bun run cli get ID --json` and
-   the Worker. Publish the reviewed revision through the normal Cloudflare
-   release path. Verify the live figures and source links.
+```sh
+bun run cli summary --published
+bun run cli list --published --has-water
+bun run cli get im3-va-amazon-iad-105 --published --json
+```
 
-New releases of sustainability reports, water allocations, conflicting claims,
-press estimates and new site identities require editorial review. Never assign
-a fleet average to a building or infer operating demand from backup power,
-transmission voltage, annual consumption or a nameplate rating.
+Omit `--published` to inspect the bundled snapshot offline. For an editorial
+correction, reconcile the original document with the facility identity and
+period. Update the relevant adapter and test, or record authoritative
+evidence in `src/data/site-evidence.json` or `src/data/flagship-dossiers.json`.
+Run `bun run research --sync` for bundled data, then `./scripts/check fast`.
+Run the Python tests using the pinned workflow dependencies with
+`python -m unittest discover -s scripts -p 'test_discover*.py'`. Verify the
+deployed site, citation, coverage totals and following research run.

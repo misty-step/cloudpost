@@ -8,7 +8,7 @@ import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWa
 import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, RATING_LABEL, LIFECYCLE_LABELS } from "../lib/format";
 import type { FilterState, SortKey } from "../lib/types";
 import { getResearch } from "../lib/api";
-import { siteStage, Source, useReading } from "./Evidence";
+import { annualPeriod, siteStage, Source, useReading } from "./Evidence";
 
 interface DirectoryProps {
   sites: FacilityIndexItem[];
@@ -87,7 +87,7 @@ function ResultFigure({site, sort}: {site: FacilityIndexItem; sort: SortKey}) {
   if (sort === "water_mgd") {
     const { peakOrAvgWaterMgd: day, annualWaterMgy: year } = site;
     const quantity = day ?? year;
-    const period = day == null && site.annualWaterAsOf ? " · " + site.annualWaterAsOf.slice(0,4) : "";
+    const period = day == null && site.annualWaterAsOf && !site.waterProjection ? " · " + annualPeriod(site.annualWaterAsOf) : "";
     return <span className="figure">{quantity == null ? "—" :
       quantity.toLocaleString("en-US", { maximumFractionDigits: 4 }) + (day == null ? " M gal/yr" : " M gal/day")}
       <small>{site.waterProjection ? "Projection" : EPISTEMIC_LABELS[site.waterEpistemic]}{period}</small></span>;

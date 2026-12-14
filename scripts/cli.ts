@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-import type { ActivityWindow, IsoRegion, PulseStream } from "../src/shared/types.ts";
+import type { ActivityWindow, IsoRegion, PulseStream, FacilitiesIndexApiResponse, FacilityDetailApiResponse } from "../src/shared/types.ts";
 import {
   ALL_INDEX_ITEMS,
-  FLEET_SUMMARY,
+  FLEET_SUMMARY as bundledSummary,
   getFacilityRecordById,
   getFootprintsForFacility,
 } from "../src/worker/dataset.ts";
@@ -16,9 +16,9 @@ function printHelp(): void {
   console.log(`Cloudpost CLI — the power and water behind US data centers
 
 Usage:
-  bun run cli summary [--json]
-  bun run cli list [--tier flagship,registry] [--verified-only] [--iso PJM] [--status contested] [--state VA] [--window 30d] [--cooling closed_loop_liquid] [--contested] [--has-power] [--has-water] [--undisclosed-water] [--min-mw 100] [--q term] [--limit 20] [--json]
-  bun run cli get <facility-id> [--json]
+  bun run cli summary [--published] [--json]
+  bun run cli list [--published] [--tier flagship,registry] [--verified-only] [--iso PJM] [--status contested] [--state VA] [--window 30d] [--cooling closed_loop_liquid] [--contested] [--has-power] [--has-water] [--undisclosed-water] [--min-mw 100] [--q term] [--limit 20] [--json]
+  bun run cli get <facility-id> [--published] [--json]
   bun run cli live <facility-id> [--json]
   bun run cli grid [--iso PJM] [--json]
   bun run cli pulse [--stream federal_register|sec_edgar|peeringdb|all] [--window 90d] [--limit 20] [--json]
@@ -59,6 +59,14 @@ function fmtNum(value: number | null, unit = "", nullLabel = "Undisclosed"): str
   return unit ? `${value} ${unit}` : String(value);
 }
 
+async function published<T>(path: string): Promise<T> {
+  const response = await fetch("https://cloudpost.mistystep.io/api/facilities" + path, {
+    redirect: "error", signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error("Published atlas returned HTTP " + response.status);
+  return await response.json() as T;
+}
+
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
@@ -70,35 +78,36 @@ async function main(): Promise<void> {
   const asJson = Boolean(flags.json);
 
   if (command === "summary") {
+    const summary = flags.published ? (await published<FacilitiesIndexApiResponse>("")).summary : bundledSummary;
     if (asJson) {
-      console.log(JSON.stringify(FLEET_SUMMARY, null, 2));
+      console.log(JSON.stringify(summary, null, 2));
       return;
     }
 
     console.log(
-      `National Fleet: ${FLEET_SUMMARY.totalFacilities.toLocaleString()} campuses across ${FLEET_SUMMARY.statesCovered} states/DC`,
+      `National Fleet: ${summary.totalFacilities.toLocaleString()} campuses across ${summary.statesCovered} states/DC`,
     );
     console.log(
-      `Tiers: flagship=${FLEET_SUMMARY.byTier.flagship} | registry=${FLEET_SUMMARY.byTier.registry} | provisional=${FLEET_SUMMARY.byTier.provisional}`,
+      `Tiers: flagship=${summary.byTier.flagship} | registry=${summary.byTier.registry} | provisional=${summary.byTier.provisional}`,
     );
     console.log(
-      `Footprints: verified_polygons=${FLEET_SUMMARY.byFootprintCoverage.verified_polygons} | point_only=${FLEET_SUMMARY.byFootprintCoverage.point_only}`,
+      `Footprints: verified_polygons=${summary.byFootprintCoverage.verified_polygons} | point_only=${summary.byFootprintCoverage.point_only}`,
     );
     console.log(
-      `Verified Capacity: ${FLEET_SUMMARY.verifiedOperationalMwTotal.toLocaleString()} MW operational | ${FLEET_SUMMARY.verifiedPlannedMwTotal.toLocaleString()} MW planned`,
+      `Verified Capacity: ${summary.verifiedOperationalMwTotal.toLocaleString()} MW operational | ${summary.verifiedPlannedMwTotal.toLocaleString()} MW planned`,
     );
     console.log(
-      `Reported / Unpermitted Proposed Pipeline: ${FLEET_SUMMARY.reportedOrProposedMwTotal.toLocaleString()} MW (segregated)`,
+      `Reported / Unpermitted Proposed Pipeline: ${summary.reportedOrProposedMwTotal.toLocaleString()} MW (segregated)`,
     );
     console.log(
-      `Contested / Moratorium / Active Litigation: ${FLEET_SUMMARY.contestedOrMoratoriumCount}`,
+      `Contested / Moratorium / Active Litigation: ${summary.contestedOrMoratoriumCount}`,
     );
     console.log(
-      `Water Disclosures: ${FLEET_SUMMARY.disclosedWaterFacilityCount} disclosed | ${FLEET_SUMMARY.undisclosedWaterFacilityCount} undisclosed`,
+      `Water Disclosures: ${summary.disclosedWaterFacilityCount} disclosed | ${summary.undisclosedWaterFacilityCount} undisclosed`,
     );
-    console.log(`Electricity figures for ${FLEET_SUMMARY.powerFacilityCount} sites, both for ${FLEET_SUMMARY.bothFacilityCount}.`);
-    console.log("By ISO:", JSON.stringify(FLEET_SUMMARY.byIso));
-    console.log("By Status:", JSON.stringify(FLEET_SUMMARY.byStatus));
+    console.log(`Electricity figures for ${summary.powerFacilityCount} sites, both for ${summary.bothFacilityCount}.`);
+    console.log("By ISO:", JSON.stringify(summary.byIso));
+    console.log("By Status:", JSON.stringify(summary.byStatus));
     return;
   }
 
@@ -118,11 +127,9 @@ async function main(): Promise<void> {
     if (typeof flags["min-mw"] === "string") params.set("minMw", flags["min-mw"]);
     if (typeof flags.q === "string") params.set("q", flags.q);
 
-    const { items, error } = filterFacilityIndex(
-      ALL_INDEX_ITEMS,
-      params,
-      getFacilityRecordById,
-    );
+    const { items, error } = flags.published
+      ? { items: (await published<FacilitiesIndexApiResponse>("?" + params)).facilities, error: null }
+      : filterFacilityIndex(ALL_INDEX_ITEMS, params, getFacilityRecordById);
     if (error) {
       console.error(`Filter error: ${error}`);
       process.exit(1);
@@ -151,7 +158,7 @@ async function main(): Promise<void> {
           : item.peakOrAvgWaterMgd === null ? `Water: ${fmtNum(item.annualWaterMgy, "MGY")}`
           : `Water: ${fmtNum(item.peakOrAvgWaterMgd, "MGD")}`;
       console.log(
-        `${item.id.padEnd(36)} ${item.catalogTier.padEnd(11)} ${item.state.padEnd(3)} ${item.isoRegion.padEnd(6)} ${item.lifecycleStatus.padEnd(18)} ${mw.padEnd(16)} ${water.padEnd(18)} ${item.footprintCoverage} — ${item.name}`,
+        `${item.id.padEnd(36)} ${item.catalogTier.padEnd(11)} ${item.state.padEnd(3)} ${item.isoRegion.padEnd(6)} ${item.lifecycleStatus.padEnd(18)} ${mw.padEnd(16)} ${(item.waterProjection ? water + " projected" : water).padEnd(18)} ${item.footprintCoverage} — ${item.name}`,
       );
     }
     console.log(`\nShowing ${sliced.length} of ${items.length} matching campuses.`);
@@ -164,12 +171,13 @@ async function main(): Promise<void> {
       console.error("Usage: bun run cli get <facility-id>");
       process.exit(1);
     }
-    const facility = getFacilityRecordById(id);
+    const reading = flags.published ? await published<FacilityDetailApiResponse>("/" + encodeURIComponent(id)) : undefined;
+    const facility = reading ? reading.facility : getFacilityRecordById(id);
     if (!facility) {
       console.error(`Facility not found: ${id}`);
       process.exit(1);
     }
-    const footprints = getFootprintsForFacility(id);
+    const footprints = reading ? reading.footprints : getFootprintsForFacility(id);
     if (asJson) {
       console.log(JSON.stringify({ facility, footprints }, null, 2));
       return;
@@ -190,8 +198,8 @@ async function main(): Promise<void> {
     console.log(
       `Power: Operational ${fmtNum(facility.power.operationalMw.value, "MW")} (${facility.power.operationalMw.epistemic}) | Planned ${fmtNum(facility.power.totalPlannedMw.value, "MW")} (${facility.power.totalPlannedMw.epistemic}) | ${facility.power.utilityProvider}`,
     );
-    for (const m of [facility.power.ratedMw, facility.power.annualElectricityMwh, facility.waterAndCooling.annualWaterMgy]) {
-      if (m?.value != null) console.log(`${fmtNum(m.value, m.unit)} (${m.asOf}) ${m.basis} ${facility.sources.find(s => s.id === m.sourceId)?.url}`);
+    for (const m of [facility.power.ratedMw, facility.power.annualElectricityMwh, facility.waterAndCooling.annualWaterMgy, facility.waterAndCooling.peakOrAvgWaterMgd]) {
+      if (m?.value != null) console.log(`${m.projection ? "Projected " : ""}${fmtNum(m.value, m.unit)} (${m.asOf}) ${m.basis} ${facility.sources.find(s => s.id === m.sourceId)?.url}`);
     }
     console.log(
       `Water: ${facility.waterAndCooling.coolingArchitecture} | Peak/Avg ${fmtNum(facility.waterAndCooling.peakOrAvgWaterMgd.value, "MGD")} (${facility.waterAndCooling.peakOrAvgWaterMgd.epistemic}) | Stress: ${facility.waterAndCooling.watershedStress}`,

@@ -66,10 +66,12 @@ test("publisher and importer reject unknown sites, future or missing dates, misc
 
 test("a forecast never displaces actual water, and its scope remains visible throughout the index", () => {
   const plan: Finding = {...bill, method: "reports", id:"im3-tx-meta-el-paso-data-center", metric:"peakOrAvgWaterMgd",
-    projection:true, epistemic:"permitted", value:2.5,
+    projection:true, epistemic:"permitted", value:2.5, asOf:day,
     source:{...bill.source, kind:"municipal_or_court_record", url:"https://www.elpasotexas.gov/data-centers"}};
   const row = recordToIndexItem(applyFindings(publish(day,[],[plan]).findings).get(plan.id)!);
   expect(row.waterProjection).toBeTrue();
+  expect(publish(day, [], [{...plan,projection:false}]).rejected).toBe(1);
+  expect(publish(day, [], [{...plan,metric:"annualWaterMgy"}]).rejected).toBe(1);
   expect(row.annualWaterMgy).toBeNull();
   expect(publish(day,[bill],[{...plan,id:bill.id,metric:"annualWaterMgy"}]).changes).toBeEmpty();
 });

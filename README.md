@@ -29,8 +29,10 @@ reusing data.
 
 - A [nightly evidence review](docs/research.md) searches for projects and
   checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
-  The [latest receipt](https://cloudpost.mistystep.io/api/research) lists completed checks
-  and refreshed ratings. Search matches await review.
+  It publishes new figures and citations after verifying site identity, units,
+  scope and reporting period. The [latest receipt](https://cloudpost.mistystep.io/api/research)
+  lists findings, coverage changes and ambiguous cases. Use `bun run cli summary --published`
+  to check production totals from the command line.
 - The Cloudflare Worker refreshes regional grid data, filings and priority
   weather and river stations hourly. Opening a site checks its own stations.
   Times on readings come from the source. A late or failed feed stays visible.

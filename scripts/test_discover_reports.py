@@ -15,12 +15,18 @@ def allocation_text(cap="3.7", avg="1.8", check="3.7"):
 
 
 class ReportTests(unittest.TestCase):
+    def test_missing_text_retries_and_conflicting_text_requires_review(self):
+        with self.assertRaises(reports.Unavailable):
+            reports.one("gallons", "could not load")
+        with self.assertRaises(reports.ReviewNeeded):
+            reports.one("gallons", "25 gallons or 35 gallons")
+
     def test_daily_limit_verified_against_full_buildout(self):
         text = allocation_text()
         self.assertEqual(reports.el_paso_values(text), (3.7, 1.8))
         for invalid in [text + text, text.replace("GPD", "GPY"), text.replace("Tier III", "Tier II"),
                         allocation_text(avg="9"), allocation_text(check="3.8"), allocation_text(avg="0")]:
-            with self.subTest(invalid=invalid), self.assertRaises(reports.ReviewNeeded):
+            with self.subTest(invalid=invalid), self.assertRaises((reports.ReviewNeeded, reports.Unavailable)):
                 reports.el_paso_values(invalid)
 
     def test_registry_link_must_confirm_operator_and_location(self):
@@ -35,7 +41,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("8 Test St", match([record]))
         for invalid in ([], [record, record], [dict(record, address1="18 Test St")],
                         [dict(record, name="Other")], [dict(record, status="deleted")]):
-            with self.assertRaises(reports.ReviewNeeded):
+            with self.assertRaises((reports.ReviewNeeded, reports.Unavailable)):
                 match(invalid)
 
     def test_extracts_project_total_without_construction_or_equipment_figures(self):
@@ -60,7 +66,7 @@ class ReportTests(unittest.TestCase):
                         (cover, place, page.replace("7.62", "0")),
                         (cover, place, page.replace("23 acre-feet", "17 acre-feet")),
                         ("another docket", place, page)):
-            with self.assertRaises(reports.ReviewNeeded):
+            with self.assertRaises((reports.ReviewNeeded, reports.Unavailable)):
                 read(*invalid)
 
     def test_unrecognized_attachments_are_never_fetched(self):
@@ -76,7 +82,7 @@ class ReportTests(unittest.TestCase):
             response = link.return_value.__enter__.return_value
             response.status_code = 302
             response.headers = {"Location": "https://files.ceqanet.lci.ca.gov.example.org/263590-2/attachment/test"}
-            with self.assertRaises(reports.ReviewNeeded):
+            with self.assertRaises((reports.ReviewNeeded, reports.Unavailable)):
                 reports.coresite(row)
             link.assert_called_once()
             pdf.assert_not_called()
