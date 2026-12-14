@@ -38,10 +38,7 @@ def outline(polygon):
     # Small locator in a 210 by 115 viewBox. Project using local parallel spacing.
     left, bottom, right, top = polygon.bounds
     # The Aleutians straddle 180 degrees. Keep the islands and any pins together.
-    wrapped = right - left > 180
-    if wrapped:
-        polygon = transform(polygon, lambda x, y: (x % 360, y), interleaved=False)
-        left, bottom, right, top = polygon.bounds
+    wrapped = right > 180
     ratio = math.cos(math.radians((top + bottom) / 2))
     scale = min(196 / (ratio * (right - left)), 101 / (top - bottom))
     simple = polygon.simplify(1.1 / scale)
@@ -75,9 +72,12 @@ def main():
                     states[row.STUSPS] = row.STATEFP + "000"
                 else:
                     assert key == "west-des-moines", row.GEOID
+                if polygon.bounds[2] - polygon.bounds[0] > 180:
+                    polygon = transform(polygon, lambda x, y: (x % 360, y), interleaved=False)
                 path, project = outline(polygon)
                 locators[key] = [path, [project(*coords[i]) for i in ids]]
-                groups[key] = dict(name=row.NAMELSAD if layer == "us_county" else row.NAME,
+                groups[key] = dict(bounds=[round(n, 5) for n in polygon.bounds],
+                                   name=row.NAMELSAD if layer == "us_county" else row.NAME,
                                    state=row.STUSPS, fips=row.GEOID, sites=ids)
     assert set(KEYS.values()) <= groups.keys()
     assert len(states) == 51 and len(seen) > .98 * len(sites)

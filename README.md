@@ -4,7 +4,10 @@
 
 **What is the data center boom doing to my community, and how do we know?**
 
-Use **Find a place** to switch between a county, a state and the country.
+**Find a place** searches 3,144 counties and county equivalents across the
+50 states and DC, plus West Des Moines, by name or Census code. You can also
+choose a state or the country. Places with no listings still have a page.
+Expand a local record to see its date, source and limits.
 Choose a topic and select a bar to inspect a period, or open the table.
 Try [two electricity providers in Virginia](https://cloudpost.mistystep.io/?impact=loudoun&topic=electricity-price&since=2023&period=2024),
 [Prince William’s summer water bills](https://cloudpost.mistystep.io/?impact=prince-william&topic=water&period=2025-06)
@@ -39,7 +42,12 @@ reusing data.
 
 - [Community evidence](https://github.com/misty-step/cloudpost/actions/workflows/community.yml)
   checks annual electricity prices and industry payroll employment nightly.
-  Figures from individual reports have their own dates and review process.
+- [Local research](https://github.com/misty-step/cloudpost/actions/workflows/local-discovery.yml)
+  searches the web and government directories. [Publication](https://github.com/misty-step/cloudpost/actions/workflows/local.yml)
+  checks the full set of local areas against supported sources, publishes cited
+  records and keeps prior observations when a source fails. Inspect the
+  [current evidence and coverage](https://cloudpost.mistystep.io/api/local-evidence)
+  or read the [source checks](docs/research.md#automatic-local-publication).
 - A [nightly evidence review](docs/research.md) searches for projects and
   checks existing sites against original documents on [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml).
   Each night it searches for new public water datasets and compares every site

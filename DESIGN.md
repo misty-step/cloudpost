@@ -7,6 +7,20 @@ next to the claim, let readers inspect a point and explain gaps in plain words.
 Use the same visual weight for benefits and costs. Vermilion marks a selection,
 without grading an outcome as good or bad.
 
+Use the latest Manaburn fields and ordered dithering to express the shape of
+a place. Keep quiet space around data and type. Start with a short question,
+the value and its scope. Reveal source detail, methods, lists and secondary
+controls on demand. Keep limitations that change the meaning of a chart visible.
+Use the same hierarchy on a phone. Give places with no listings a clear,
+honest view of the evidence available there.
+
+The locator uses Manaburn’s 8×8 Bayer screen. Keep the county silhouette
+and site dots still as the field changes from ridges to water currents or
+refracted light. Only the outline and dots represent data. The print rests
+between interactions. Keep a paper pattern when WebGL is unavailable.
+Open projects, events and sources with native disclosures. Give the
+important limit on every reading before the reader expands it.
+
 The map and the index share a single page.
 The count on the map means sites. Figures in the margin explain what we know
 about them. Keep the reader's place when opening a record or returning to results.
@@ -22,6 +36,9 @@ light and dark appearance and respect reduced motion.
 
 The following is Manaburn’s stylesheet, vendored alongside its fonts and
 license. The map reads computed colors from this same stylesheet.
+The field, spring integrator and native disclosure effects come from
+Manaburn revision `061dc2c`. Preserve the upstream files in
+`src/client/styles/manaburn/` and `src/client/styles/feedback.css`.
 
 ```css
 @font-face {

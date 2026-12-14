@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Info, Maximize, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexItem } from "@shared/types";
+import { localArea } from "@shared/query";
 import { hasPowerFigure } from "@shared/fleet";
 import { isSafeHttpUrl } from "@shared/validate";
 import { fetchNationalFootprints } from "../lib/api";
@@ -13,6 +14,7 @@ import "../styles/map.css";
 interface MapProps {
   facilities: FacilityIndexItem[];
   filtered?: boolean;
+  area?: string;
   selected: FacilityIndexItem | null;
   theme: ResolvedTheme;
   lens: AnalyticalLens;
@@ -155,10 +157,14 @@ function mapStyle(
   };
 }
 
-function overview(map: maplibregl.Map, facilities?: FacilityIndexItem[], duration = 420) {
+function overview(map: maplibregl.Map, facilities?: FacilityIndexItem[], duration = 420, area?: string) {
   const bounds = new maplibregl.LngLatBounds();
+  const box = area ? localArea(area)?.bounds : undefined;
   if (facilities?.length) {
     for (const site of facilities) bounds.extend(site.coordinates);
+  } else if (box?.length === 4) {
+    bounds.extend([box[0], box[1]]);
+    bounds.extend([box[2], box[3]]);
   } else {
     bounds.extend(US_CONTIGUOUS_BOUNDS);
   }
@@ -367,10 +373,10 @@ export function MapCanvas(props: MapProps) {
       map.flyTo({ ...previous.current, duration: 480 });
       previous.current = null;
     } else if (!view) {
-      overview(map, filtered ? facilities : undefined, first ? 0 : 360);
+      overview(map, filtered ? facilities : undefined, first ? 0 : 360, props.area);
     }
     if (view) map.jumpTo({ center: [view.lng, view.lat], zoom: view.zoom, pitch: view.pitch });
-  }, [facilities, selected, filtered]);
+  }, [facilities, selected, filtered, props.area]);
 
   function jumpToState(state: string) {
     setCredits(false);
@@ -406,7 +412,7 @@ export function MapCanvas(props: MapProps) {
                 : "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer"}/>}
           </div>}
         </div>
-        <button title="Reset map" aria-label="Reset map" onClick={() => overview(mapRef.current!, filtered ? facilities : undefined)}><Maximize size={16} /></button>
+        <button title="Reset map" aria-label="Reset map" onClick={() => overview(mapRef.current!, filtered ? facilities : undefined, 420, props.area)}><Maximize size={16} /></button>
         <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Plus size={18} /></button>
         <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Minus size={18} /></button>
         <button className="atlas-info" title="Map credits" aria-label="Map credits" aria-expanded={credits}

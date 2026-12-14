@@ -1,4 +1,4 @@
-import { localArea, placeName, placeParams } from "@shared/query";
+import { communities, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import type { ImpactTopic, ImpactSeries, ImpactResponse, ProjectMilestone } from "@shared/types";
 
 export const topics = {
@@ -7,13 +7,41 @@ export const topics = {
 } satisfies Record<ImpactTopic, string>;
 
 export const features = ["US", "loudoun", "prince-william", "west-des-moines", "coweta", "richland"];
+const aliases = new Map(features.map(id => [localArea(id)?.fips, id]));
+function plain(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/[.'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\bsaint\b/g, "st").replace(/^usa$/, "us");
+}
+const placeIndex = [...features, ...Object.keys(STATE_NAMES), ...Object.keys(communities)
+  .filter(id=>!features.includes(id)).sort((a,b)=>placeName(a).localeCompare(placeName(b)))].map(id => {
+    const area = localArea(id);
+    const name = plain(placeName(id));
+    const key = plain(area?.fips ?? id);
+    const state = area && plain(STATE_NAMES[area.state]);
+    const terms = [name, key, state].filter(Boolean).join(" ").split(" ");
+    return {id,name,key,terms,state,abbr:area?.state.toLowerCase()};
+  });
+export function findPlaces(query: string) {
+  const text = plain(query);
+  if (!text) return placeIndex.map(p=>p.id);
+  const words = text.split(" ");
+  const matches = placeIndex.filter(p=>words.every(q => p.terms.some(t => t.startsWith(q))));
+  function rank(p: typeof placeIndex[number]) {
+    if (p.key === text || p.name === text) return 0;
+    if (p.name.startsWith(text)) return 1;
+    if (p.abbr && (words.at(-1)===p.abbr || text.endsWith(" " + p.state))) return 2;
+    return 3;
+  }
+  return matches.sort((a,b)=>rank(a)-rank(b)).map(p=>p.id);
+}
 export const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 3 });
 export const listings = (n: number) => number(n) + (n === 1 ? " listing" : " listings");
 export function communityId(input: string) {
   const key = input.trim();
   if (!key) return "loudoun";
   const id = key.length === 2 ? key.toUpperCase() : key.toLowerCase();
-  return placeName(id) ? id : "US";
+  return aliases.get(id) ?? (placeName(id) ? id : "US");
 }
 export const mapUrl = (place: string) => place === "US" ? "/?map=1" : "/?" + placeParams(place);
 export const siteUrl = (id: string) => "/?facility=" + encodeURIComponent(id);

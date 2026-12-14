@@ -10,15 +10,18 @@ import { annualPeriod, Source } from "./Evidence";
 type Area = { place: string; sites: FacilityIndexItem[] };
 
 export function Stages({place, sites}: Area) {
+  if (!sites.length) return <p className="impact-empty">
+    No sites listed here yet. Undocumented projects may exist. <a href="/?impact=loudoun&topic=buildings">Explore Loudoun’s building history</a>
+  </p>;
   const stages = LIFECYCLE_ORDER.map(status => ({status, n:sites.filter(s=>s.lifecycleStatus===status).length}))
     .filter(s=>s.n).sort((a,b)=>b.n-a.n);
   return <div className="breakdown">
-    <p>We have a snapshot of project stages here. A full construction history is unavailable. Choose a stage to inspect its records on the map.</p>
+    <p>Current stages only. Select one to see the sites on the map.</p>
     {stages.map(({status,n})=><a key={status} href={mapUrl(place)+"&status="+status}>
       <span>{LIFECYCLE_LABELS[status]}</span>
       <span className="meter"><i style={{width:n/sites.length*100+"%"}}/></span>
-      <b>{number(n)} ↗</b></a>)}
-    <p>Counts refer to catalog listings. A registry listing alone cannot establish an opening date. <a href="/?impact=loudoun&topic=buildings">See a dated building inventory →</a></p>
+      <b>{number(n)}</b></a>)}
+    <p>A registry listing alone cannot establish an opening date. <a href="/?impact=loudoun&topic=buildings">Explore Loudoun’s building history</a></p>
   </div>;
 }
 
@@ -43,14 +46,15 @@ export function LocalFigures({sites, place, water}: Area & {water: boolean}) {
     <summary>{placeName(place)} · {listings(matched.length)} with {water ? "water" : "power"} figures</summary>
     <p>{water ? "Water figures can be billed supply, withdrawals, consumption or projections." :
       "MW describes capacity. MWh describes electricity over a period."} Open a site to check its source, units and scope.</p>
-    {matched.slice(0,6).map(s=><a key={s.id} href={siteUrl(s.id)}><span>{s.name}</span><b>{facts(s,water)} ↗</b></a>)}
-    <a href={mapUrl(place)+(water ? "&hasWater=1" : "&hasPower=1")}>See all on the map →</a>
+    {matched.slice(0,6).map(s=><a key={s.id} href={siteUrl(s.id)}><span>{s.name}</span><b>{facts(s,water)}</b></a>)}
+    <a href={mapUrl(place)+(water ? "&hasWater=1" : "&hasPower=1")}>See all on the map</a>
   </details>;
 }
 
 export function PriceSpread({series, period}: {series: ImpactSeries[]; period:string}) {
   const [direction,setDirection] = useState("fall");
   const [query,setQuery] = useState("");
+  const [limit,setLimit] = useState(10);
   const before = String(Number(period)-1);
   const pairs = new Map<string, {s:ImpactSeries; first:number; last:number; state:string}>();
   for (const s of series) {
@@ -72,16 +76,17 @@ export function PriceSpread({series, period}: {series: ImpactSeries[]; period:st
     .sort((a,b)=>Math.abs(b.last/b.first-1)-Math.abs(a.last/a.first-1));
   return <details className="site-facts">
     <summary>Across the US · {lower} of {pairs.size} provider prices fell from {before} to {period}</summary>
-    <p>Each provider counts once per state. This sample covers bundled residential service in areas with atlas listings. It gives a small cooperative and a large utility the same weight. Price changes alone cannot establish a data center effect. <Source url="https://www.eia.gov/electricity/data/eia861/">EIA Form 861</Source></p>
+    <p>Bundled household service in places with atlas listings. Each provider counts once per state, regardless of size. Price changes alone cannot show a data center effect. <Source url="https://www.eia.gov/electricity/data/eia861/">EIA Form 861</Source></p>
     <div className="metric-controls">
-      <label>Price movement<select value={direction} onChange={e=>setDirection(e.target.value)}>
+      <label>Price movement<select value={direction} onChange={e=>{setDirection(e.target.value);setLimit(10)}}>
         <option value="fall">Fell ({lower})</option><option value="rise">Rose ({higher})</option><option value="flat">Unchanged ({pairs.size-lower-higher})</option>
       </select></label>
-      <label>Filter providers<input type="search" placeholder="Name or state" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label>Filter providers<input type="search" placeholder="Name or state" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10)}}/></label>
     </div>
-    <p>{Math.min(selected.length,10)} of {selected.length} results by largest percentage change. Select a provider to open one of its service areas.</p>
-    {selected.slice(0,10).map(({s,first,last,state})=><a key={s.id} href={"/?impact="+s.place+"&topic=electricity-price&metric="+s.id+"&since="+before+"&period="+period}>
+    <p>{Math.min(selected.length,limit)} of {selected.length} results by percentage change. Choose a provider to see one service area.</p>
+    {selected.slice(0,limit).map(({s,first,last,state})=><a key={s.id} href={"/?impact="+s.place+"&topic=electricity-price&metric="+s.id+"&since="+before+"&period="+period}>
       <span>{s.label.replace(" residential price","")}, {state}</span>
       <b>{first.toFixed(2)} → {last.toFixed(2)} ¢/kWh</b></a>)}
+    {selected.length>limit && <button type="button" className="pill" onClick={()=>setLimit(n=>n+25)}>Show more providers</button>}
   </details>;
 }

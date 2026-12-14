@@ -34,6 +34,7 @@ import { fetchLiveGridFeed, getGridSnapshotForIso } from "./grid.ts";
 import { filterFacilityIndex, isTruthyParam, parseActivityWindow } from "../shared/query.ts";
 export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
+import { localEdition } from "./local.ts";
 import { communityReport, liveCommunity } from "./impact.ts";
 import { importResearch, liveResearch } from "./research.ts";
 import { fetchRegulatoryFeed } from "./regulatory.ts";
@@ -359,7 +360,14 @@ export async function handleRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
-  if (path === "/api/impact") return jsonResponse(env.DB ? await liveCommunity() : communityReport());
+  if (path === "/api/local-evidence") {
+    const local = await localEdition(!!env.DB);
+    return local ? jsonResponse(local) : jsonResponse({error:"no_local_snapshot"}, 503);
+  }
+  if (path === "/api/impact") {
+    const [impact, local] = await Promise.all([env.DB ? liveCommunity() : communityReport(), localEdition(!!env.DB)]);
+    return jsonResponse(local ? {...impact, local:{day:local.day, records:local.records}} : impact);
+  }
   const ctx = resolveDatasetContext(runtimeOpts);
   const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path === "/api/health" || path.startsWith("/api/facilities"))
     ? await liveResearch(env.DB) : undefined;

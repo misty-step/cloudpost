@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, Check, CircleHelp, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
-import { placeName, STATE_NAMES } from "@shared/query";
+import { localArea, placeName, STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
 import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
@@ -31,6 +31,7 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
   const power = sites.filter(hasPowerFigure).length;
   const water = sites.filter(s => !isUndisclosedWater(s)).length;
   const active = hasActiveFilters({ ...filters, q: "" });
+  const area = filters.area && localArea(filters.area);
   return <>
     <div className="search-tools">
       <label className="search">
@@ -56,7 +57,12 @@ export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage,
       Power figures for {power.toLocaleString("en-US")} · Water for {water.toLocaleString("en-US")} <CircleHelp size={14}/>
     </button>
     <div ref={list} className="results">
-      {sites.length === 0 && <div className="empty">
+      {area && !area.sites.length ? <div className="empty">
+        <p>We haven’t cataloged sites in {placeName(filters.area!)} yet. Undocumented projects may exist.</p>
+        <button className="pill primary" onClick={()=>onFilter({...DEFAULT_FILTERS, states:[area.state]})}>
+          See sites in {STATE_NAMES[area.state]}
+        </button>
+      </div> : sites.length === 0 && <div className="empty">
         <p>No sites match this search.</p>
         <button className="pill primary" onClick={() => onFilter(DEFAULT_FILTERS)}>Clear search and filters</button>
       </div>}

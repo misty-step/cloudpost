@@ -456,13 +456,41 @@ export interface ProjectMilestone {
   url: string;
 }
 
+export interface LocalFinding {
+  place: string;
+  date: string;
+  checked: string;
+  topic: "jobs" | "tax" | "buildings" | "water-price" | "noise";
+  kind: "registry" | "reported" | "tariff" | "projection" | "plan" | "estimate" | "observed" | "reference";
+  title: string;
+  text: string;
+  source: string;
+  url: string;
+  value?: number;
+  unit?: string;
+  site?: string;
+}
+
+export interface LocalEdition {
+  day: string;
+  records: LocalFinding[];
+  summary: {areas: number; original: number; matched: number; originalMatched: number; held: number};
+  coverage: Record<string, {
+    counts: Partial<Record<LocalFinding["topic"], number>>;
+    payrollYears: number;
+    search: { day: string; web: string; sitemaps: number; pages: number } | null;
+  }>;
+}
+
 export interface ImpactResponse {
+  local?: Pick<LocalEdition, "day" | "records">;
   series: ImpactSeries[];
   milestones: ProjectMilestone[];
   refreshed: string | null;
 }
 
 export interface CommunityArea {
+  bounds: number[]; // west, south, east, north. Unwrap longitude across the date line.
   name: string;
   state: string;
   fips: string;

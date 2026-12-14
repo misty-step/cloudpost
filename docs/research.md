@@ -200,8 +200,9 @@ published history. Only a successful run appends a snapshot to
 geographies and values again before serving `/api/impact`. A failed check
 leaves the earlier snapshot in place. The API reports the snapshot day, or
 null when serving only the checked-in release. No community series can add a
-facility measurement. The two nightly workflows have separate publication
-histories. The local reports below require editorial review on a new release.
+facility measurement. Facility, federal and local research have separate publication histories.
+The source checks below protect the original scope of each observation.
+Dated case studies remain intact when a new edition arrives.
 
 - Rebuild area membership and locator maps with `uv run scripts/impact-areas.py`.
   The [2025 Census cartographic files](https://www.census.gov/geographies/mapping-files/2025/geo/carto-boundary-file.html)
@@ -240,3 +241,72 @@ histories. The local reports below require editorial review on a new release.
   preserve its URL. Track plan revisions separately from realized outcomes.
   Treat a noise complaint, an operator response and a sound measurement as
   separate evidence. Do not infer an effect from coincident trends.
+
+## Automatic local publication
+
+[Discovery](../.github/workflows/local-discovery.yml) runs on GitHub Actions
+at 08:11 UTC. A second pass scheduled for 00:09 UTC picks up deferred, failed
+and quota-limited searches in oldest-first order. Both use the same independent
+[publication job](../.github/workflows/local.yml). No personal machine, manual
+merge or Cloudflare credential is needed for an evidence update.
+
+Each publication compares all Census counties and equivalents in the 50 states
+and DC, plus the overlapping city of West Des Moines, with the available bulk
+reports. The additional web search rotates 37 places with catalog listings and
+16 without them per night. Use the following to search the entire original
+444-place set at once. Reuse successful leads from a previous full search by
+adding `-f resume=RUN_ID`.
+
+```sh
+gh workflow run local-discovery.yml --ref main -f full=true
+```
+
+The search step resolves eligible domains against the
+[.gov registry](https://github.com/cisagov/dotgov-data), reads publisher
+sitemaps and uses Exa for leads. It honors rate limits. Only an actual
+retrieved page from the matched jurisdiction can establish a finding. Page
+headings and the relevant text must agree. A dated tax receipt requires
+express language about actual revenue, the tax base, period, amount and budget
+share. A noise reference says only that a local government discussed the
+subject. Its date is a retrieval date. A search result alone is never evidence.
+
+- [Water rates](../scripts/local_rates.py) discovers current Texas Municipal
+  League surveys and California Water Board assessments. It reconciles Texas
+  survey counts and the state city directory, or checks two California
+  worksheets and recomputes the price ratio. Up to two systems per county
+  illustrate actual bill examples. California's assessment can use older bills.
+- [Projects](../scripts/local_events.py) matches the Georgia regional review
+  index with the application and supplemental filing. Jobs and taxes on these
+  forms are projections. It also verifies Google state milestones and Meta
+  campus pages against place identities and linked operator releases.
+- [Texas tax records](../scripts/local_texas.py) compare Comptroller agreement
+  tables and registration identifiers with a project and its county. A state
+  registration does not establish local tax savings. Industry-wide agreements
+  carry the broader scope in the title.
+- [History](../scripts/local_history.py) checks PeeringDB facility IDs against
+  the atlas, city, state, dates and coordinates. These are directory events.
+  The [local policy survey by Michael J. Bommarito](https://github.com/mjbommar/moratorium-data-2026)
+  is adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Match its inventory to the detailed state entry and Census polygon. Require
+  an exact date, single sector and no verification flags. A municipality is
+  located via its reference point. Its action does not apply countywide by
+  implication. Noise must appear in both the category and stated reasons.
+  Both survey representations have the same publisher. The record describes
+  a reported concern and does not establish measured exposure or current law.
+
+[The publisher](../scripts/local_publish.py) checks identity, source, geography,
+dates, scope and values. Duplicates collapse. Incompatible accounts for the same
+claim stay out of the update and appear in the collisions artifact. A missing
+feed retains its earlier findings and their original check dates. A separate
+job with write access appends the data to `codex/local-evidence`. A failed
+publication leaves history in place. The Worker validates the new edition
+before using it and retains a checked snapshot for offline use.
+
+Inspect [local evidence](https://cloudpost.mistystep.io/api/local-evidence)
+for each area's record counts, supplemental web-search status and the
+number of years with published federal payroll observations in the baseline.
+The `beyondDirectory` counts exclude PeeringDB directory events. A match can
+be a projection or a reported policy concern. A missing record is a gap.
+Run `gh workflow run local.yml --ref main -f discovery=RUN_ID` to recheck
+publications with a completed discovery run. New source families with other
+formats still need a compatible reader.

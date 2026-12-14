@@ -53,22 +53,43 @@ function Bars({ main, comparison, period, choose }: {
 
 function SourceLine({series, period}: {series: ImpactSeries; period: string}) {
   const p = series.points.find(point => point.period === period);
-  return <div className="source-line">
-    <p>{series.note}</p>
+  // Keep interpretive limits in view even when the methodology is folded away.
+  let limit = "";
+  if (series.id === "loudoun-built") limit = "Completion dates come from final permits. They cannot tell us when servers went online.";
+  if (series.id.startsWith("residential-")) limit = "Annual averages in nominal cents. Prices alone cannot show a data center effect.";
+  if (series.id.startsWith("industry-")) limit = "Includes hosting and processing jobs. Data center hires cannot be isolated. Suppressed and missing years are omitted.";
+  if (series.id.startsWith("tx-water-")) limit = "One city’s water bill, excluding sewer. Other local rates may differ.";
+  return <div className="source-line mb-accordion" data-reveal="reading">
+    <p>{limit || series.note}</p>
     <Source url={series.url}>{series.source}</Source>
     {p?.url && p.url !== series.url && <> · <Source url={p.url}>{p.period} record</Source></>}
-    {series.id === "bills-amazon" && <> · <a href={siteUrl("im3-va-amazon-iad-11")}>Open site →</a></>}
-    {series.id === "bills-equinix" && <> · <a href={siteUrl("im3-va-equinix-dc14")}>Open site →</a></>}
+    {series.id === "bills-amazon" && <> · <a href={siteUrl("im3-va-amazon-iad-11")}>Open site</a></>}
+    {series.id === "bills-equinix" && <> · <a href={siteUrl("im3-va-equinix-dc14")}>Open site</a></>}
+    {limit && <details><summary>How to read this</summary><span className="mb-reading">{series.note}</span></details>}
   </div>;
 }
 
 function SingleReading({main, rows, choose}: {main: ImpactSeries; rows: ImpactSeries[]; choose: Choose}) {
   const items = rows.filter(s => s.place === main.place && s.id !== main.id);
+  // Loudoun Water reports two mutually exclusive sources of daily supply.
+  // Avoid combining measurements unless they still cover the same population.
+  const supply = rows.filter(s => (s.id === "loudoun-water" || s.id === "loudoun-reclaimed") &&
+    s.scope === main.scope && s.unit === main.unit && s.kind === "observed" &&
+    s.points.length === 1 && s.points[0].period === main.points[0].period);
+  const showSupply = supply.length === 2 && supply.includes(main) && supply.every(s => s.points[0].value > 0);
   return <div className="impact-single">
+    {showSupply && <div className="supply" role="group" aria-label="Daily water supply to data centers">
+      {supply.map(s=><button key={s.id} aria-pressed={main === s}
+        onClick={()=>choose({metric:s.id, period:null, since:null})}>
+        <span>{s.id==="loudoun-water"?"Drinking water":"Reclaimed water"}</span>
+        <b>{number(s.points[0].value)} {s.unit}</b>
+        <i aria-hidden style={{width:s.points[0].value / Math.max(...supply.map(r=>r.points[0].value))*100+"%"}}/>
+      </button>)}
+    </div>}
     <SourceLine series={main} period={main.points[0].period}/>
-    {items.map(s => <button key={s.id} onClick={() => choose({metric:s.id, period:null, since:null})}>
+    {items.filter(s=>!showSupply || !supply.includes(s)).map(s => <button key={s.id} onClick={() => choose({metric:s.id, period:null, since:null})}>
       <span>{s.label}<small>{kinds[s.kind]} · {s.points.at(-1)!.period}</small></span>
-      <b>{number(s.points.at(-1)!.value)} {s.unit} →</b>
+      <b>{number(s.points.at(-1)!.value)} {s.unit}</b>
     </button>)}
   </div>;
 }
@@ -119,7 +140,7 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
         <div className="units">{main.unit}</div>
         <h3>{total ? "Dated completions" : main.label}</h3>
         <p>{main.scope}</p>
-        {buildings && (total ? <div className="change">Select a year to inspect it</div> : <button className="change" onClick={()=>choose({period:null})}>Show period total ↗</button>)}
+        {buildings && (total ? <div className="change">Select a year to inspect it</div> : <button className="change" onClick={()=>choose({period:null})}>Show period total</button>)}
         {delta && <div className="change">{delta} since {data[0].period}</div>}
       </div>
       {single ? <SingleReading main={main} rows={rows} choose={choose}/> :
@@ -140,7 +161,7 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
         </div>}
     </div>
     {!single && <div className="chart-notes" data-same={ref?.note === main.note}>
-      <SourceLine series={main} period={current.period}/>
+      <SourceLine key={main.id} series={main} period={current.period}/>
       {ref && (ref.note === main.note ? <div className="same-source"><Source url={ref.url}>{ref.source}</Source></div> : <SourceLine series={ref} period={current.period}/> )}
     </div>}
     {main.topic === "electricity-price" && <PriceSpread series={all} period={current.period}/>}

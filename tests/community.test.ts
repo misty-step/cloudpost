@@ -81,3 +81,40 @@ test("a broken, future or revised release cannot displace reviewed observations"
   expect(communityReport({...release,prices:{}}).refreshed).toBeNull();
   expect(communityReport(null).refreshed).toBeNull();
 });
+
+import { decodeLocal } from "../src/worker/local";
+import local from "../src/shared/localSnapshot.json";
+import { findPlaces } from "../src/client/lib/community";
+import locators from "../src/client/lib/locators.json";
+
+test("the public local release includes every jurisdiction with typed, dated citations", async () => {
+  const data = decodeLocal(local);
+  expect(data?.summary.areas).toBe(Object.keys(communities).length);
+  expect(data?.records.length).toBeGreaterThan(100);
+  const record = local.records[0];
+  expect(decodeLocal({...local,records:[{...record,place:"invalid"}]})).toBeNull();
+  expect(decodeLocal({...local,records:[{...record,url:"https://example.com/public"}]})).toBeNull();
+  expect(decodeLocal({...local,records:[{...record,url:"javascript:alert(1)"}]})).toBeNull();
+  expect(decodeLocal({...local,records:[{...record,date:"2023-02-29"}]})).toBeNull();
+  expect(decodeLocal({...local,records:[{...record,checked:"2099-01-01"}]})).toBeNull();
+  expect(decodeLocal({...local,records:[{...record,value:-1,unit:"jobs"}]})).toBeNull();
+  expect(decodeLocal({...local,coverage:{}})).toBeNull();
+  for (const url of ["/api/impact","/api/local-evidence"]) {
+    const response = await handleRequest(new Request("https://example.org"+url));
+    const body = await response.json() as {local?: {records: unknown[]}; records:unknown[]};
+    expect(response.status).toBe(200);
+    expect((body.local ?? body).records.length).toBe(local.records.length);
+  }
+});
+
+test("county search reaches places with no listings and every place has a locator", () => {
+  expect(findPlaces("Autauga AL")[0]).toBe("01001");
+  expect(findPlaces("51107")[0]).toBe("loudoun");
+  for (const [k,area] of Object.entries(communities)) {
+    const [shape,pins] = locators[k as keyof typeof locators];
+    expect(typeof shape === "string" && shape.startsWith("M")).toBeTrue();
+    expect(pins.length).toBe(area.sites.length);
+    const [west,south,east,north] = area.bounds;
+    expect(west < east && east - west < 90 && south < north).toBeTrue();
+  }
+});

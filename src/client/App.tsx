@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Moon, Plus, Sun, X } from "lucide-react";
+import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
 import { Community } from "./components/Community";
 import { mapUrl } from "./lib/community";
@@ -104,12 +104,14 @@ function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
   const [mode, setMode] = useState(initial.theme);
   const theme = useAppearance(mode);
   const Icon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
-  return <Community catalog={sites} header={place => <header className="mast overview">
+  return <Community catalog={sites} theme={theme} header={(place, open) => <header className="mast overview">
     <a className="wordmark" href="/" title="Cloudpost">
       <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="30" height="30" />Cloudpost
     </a>
     <nav className="page-links"><a aria-current="page" href={"/?impact="+place}>Community impact</a><a href={mapUrl(place)}>Site map</a></nav>
-    <div className="utilities"><CopyLink/><button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={19}/></button></div>
+    <div className="utilities"><button className="find-place pill primary" aria-label="Find a place" onClick={open}>
+      <Search aria-hidden size={16}/><span>Find a place</span>
+    </button><CopyLink/><button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={19}/></button></div>
   </header>}/>;
 }
 
@@ -186,7 +188,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
     </header>
     <main className="workspace" data-expanded={expanded} data-reading={!!selected}>
       <section className="cartography" aria-label="Map of US data centers">
-        <MapCanvas facilities={matches} filtered={hasActiveFilters(filters)} selected={selected} theme={theme} lens={lens} basemap={basemap}
+        <MapCanvas facilities={matches} area={filters.area} filtered={hasActiveFilters(filters)} selected={selected} theme={theme} lens={lens} basemap={basemap}
           isoRegions={data.isoRegions} initialView={initial.hasExplicitCoords ? initial.view : undefined} onSelect={select} onMove={setView}/>
         <div className="lenses" role="group" aria-label="Map highlights">
           {LENS_OPTIONS.map(({id,label}) => <button key={id} aria-pressed={lens === id} onClick={() => { setLens(id); setFilters({ ...filters, sort: lensSort[id] }); }}>{label}</button>)}
