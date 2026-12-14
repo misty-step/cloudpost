@@ -766,6 +766,46 @@ describe("Worker API endpoints", () => {
     expect(failJson.error).toContain("500");
   });
 
+  test("a mix-only response stays honest and both grid caches retry demand after five minutes", async () => {
+    const { db } = createTestD1Database();
+    const dataset = buildTestDataset();
+    const mock = makeMockFetch({});
+    let attempts = 0;
+    const fetchFn = (async (input, init) => {
+      if (String(input).includes("/region-data/") && ++attempts === 1) {
+        return new Response("temporarily unavailable", { status: 503 });
+      }
+      return mock(input, init);
+    }) as typeof fetch;
+    const grid = async () => (await handleRequest(
+      new Request("https://example.com/api/grid/live"), { DB: db }, { dataset, fetchFn },
+    )).json() as Promise<LiveGridFeed>;
+    let edge: Response | undefined;
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "caches");
+    Object.defineProperty(globalThis, "caches", { configurable: true, value: { default: {
+      match: () => edge?.clone(),
+      put: (_: Request, response: Response) => { edge = response; },
+    } } });
+    try {
+      const partial = await grid();
+      expect(partial.regions.PJM?.fuelMix.length).toBeGreaterThan(0);
+      expect(partial.regions.PJM?.demandMw).toBeNull();
+      expect(edge?.headers.get("Cache-Control")).toContain("max-age=300");
+      setSystemTime(new Date("2026-11-17T05:49:59Z"));
+      expect((await grid()).regions.PJM?.demandMw).toBeNull();
+      expect(attempts).toBe(1);
+      setSystemTime(new Date("2026-11-17T05:50:00Z"));
+      const recovered = await grid();
+      expect(attempts).toBe(2);
+      expect(recovered.regions.PJM?.demandMw).toBe(20000);
+      expect(recovered.regions.PJM?.observedAt).toBe("2026-11-17T05:00:00Z");
+      expect(edge?.headers.get("Cache-Control")).toContain("max-age=1800");
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "caches", previous);
+      else Reflect.deleteProperty(globalThis, "caches");
+    }
+  });
+
   test("GET /api/grid/live aggregates 9 EIA ISOs, fuel mix shares, persists to D1, and degrades cleanly", async () => {
     const dataset = buildTestDataset();
     const { db, sqlite } = createTestD1Database();

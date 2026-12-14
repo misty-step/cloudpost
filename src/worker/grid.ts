@@ -17,8 +17,6 @@ import {
 } from "./http.ts";
 
 const GRID_CACHE_KEY = "https://cloudpost-cache.internal/v1/grid/live";
-const GRID_CACHE_TTL_SECONDS = 1800; // 30 minutes (within <= 60 min Live Physics SLA)
-const GRID_FRESH_D1_MS = 30 * 60 * 1000;
 const PUBLIC_GRID_SOURCE_URL = "https://api.eia.gov/v2/electricity/rto/region-data/data/";
 
 export const ALL_ISO_REGIONS: IsoRegion[] = [
@@ -311,6 +309,13 @@ function feedStatus(regions: LiveGridFeed["regions"]): LiveGridFeed["status"] {
   return statuses.some(status => status !== "degraded") ? "stale" : "degraded";
 }
 
+// EIA publishes demand and fuel mix separately. Give a partial response a
+// short cooldown at both cache layers so it can't hide a recovered feed for
+// half an hour. This controls retrieval only, never the observation clock.
+function gridCacheSeconds(regions: LiveGridFeed["regions"]) {
+  return ALL_ISO_REGIONS.every(iso => regions[iso]?.demandMw != null) ? 1800 : 300;
+}
+
 function cachedFeed(feed: LiveGridFeed, error?: string): LiveGridFeed {
   const regions: LiveGridFeed["regions"] = {};
   for (const iso of ALL_ISO_REGIONS) {
@@ -329,18 +334,17 @@ export async function fetchLiveGridFeed(
 ): Promise<LiveGridFeed> {
   if (!opts.refresh) {
     const cached = await readCachedJson<LiveGridFeed>(GRID_CACHE_KEY);
-    if (cached) return cachedFeed(cached);
+    if (cached && Date.now() - Date.parse(cached.fetchedAt) < gridCacheSeconds(cached.regions) * 1000) {
+      return cachedFeed(cached);
+    }
 
     const d1Cached = await readGridSnapshotsFromD1(env);
+    const regions: LiveGridFeed["regions"] = Object.fromEntries(d1Cached.snapshots);
     if (
       d1Cached.snapshots.size === ALL_ISO_REGIONS.length &&
       d1Cached.oldestUpdatedAtMs !== null &&
-      Date.now() - d1Cached.oldestUpdatedAtMs <= GRID_FRESH_D1_MS
+      Date.now() - d1Cached.oldestUpdatedAtMs < gridCacheSeconds(regions) * 1000
     ) {
-      const regions: Partial<Record<IsoRegion, LiveIsoGridSnapshot>> = {};
-      for (const iso of ALL_ISO_REGIONS) {
-        regions[iso] = d1Cached.snapshots.get(iso) ?? buildDegradedRegionSnapshot(iso);
-      }
       return {
         fetchedAt: new Date(d1Cached.oldestUpdatedAtMs).toISOString(),
         status: feedStatus(regions),
@@ -481,7 +485,7 @@ export async function fetchLiveGridFeed(
   };
 
   if (snapshotsToPersist.length > 0) {
-    await writeCachedJson(GRID_CACHE_KEY, feed, GRID_CACHE_TTL_SECONDS);
+    await writeCachedJson(GRID_CACHE_KEY, feed, gridCacheSeconds(regions));
   }
 
   return feed;
