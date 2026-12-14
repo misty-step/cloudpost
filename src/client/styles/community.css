@@ -13,8 +13,8 @@
 .area-heading h1 {font-size:clamp(60px,7.4vw,104px);letter-spacing:-.028em;margin:5px 0 13px}
 .area-heading h1 button {display:flex;align-items:center;gap:.17em;text-align:left;letter-spacing:inherit;line-height:1.04}
 .area-heading h1 svg {border:1px solid var(--mb-muted);border-radius:50%;width:.43em;height:.43em;padding:.06em;min-width:28px;min-height:28px}
-.area-heading .eyeline,.area-heading .eyeline button {color:var(--a);text-transform:uppercase;letter-spacing:inherit}
-.area-heading .eyeline button:hover{text-decoration:underline}
+.area-heading .eyeline,.area-heading .eyeline a {color:var(--a);text-transform:uppercase;letter-spacing:inherit;text-decoration:none}
+.area-heading .eyeline a:hover{text-decoration:underline}
 .eyeline, .impact-site>span+span, .event-row time,.change,.guide,.impact-bars small,.impact-single b,.impact-totals b {font:400 12px/1.4 var(--mb-mono);font-variant-numeric:tabular-nums}
 .eyeline {text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .local-counts {font-size:15px;gap:14px;color:var(--muted);flex-wrap:wrap}

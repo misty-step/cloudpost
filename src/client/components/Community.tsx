@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, Search, X } from "lucide-react";
 import { communities, filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { FacilityIndexItem, ImpactTopic } from "@shared/types";
-import { defaultTopic, features, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
+import { communityId, defaultTopic, features, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import shapes from "../lib/locators.json";
 import { useReading, Source } from "./Evidence";
 import { Stages, LocalFigures } from "./AreaEvidence";
@@ -70,10 +70,11 @@ const titles: Record<ImpactTopic, string> = {
 export function Community({ catalog, header }: { catalog: FacilityIndexItem[]; header: (place: string) => React.ReactNode }) {
   const [params, setParams] = useState(()=>new URLSearchParams(location.search));
   const input = params.get("impact") ?? "";
-  const place = placeName(input) ? input : "loudoun";
+  const place = communityId(input);
   const area = localArea(place);
   const state = area?.state;
   const requested = params.get("topic") ?? "";
+  const regionUrl = (impact: string) => "/?" + new URLSearchParams({impact, ...(requested ? {topic:requested} : {})});
   const noise = requested === "noise";
   const topic = Object.hasOwn(topics,requested) ? requested as ImpactTopic : defaultTopic(place);
   const list = filterFacilityIndex(catalog, placeParams(place)).items;
@@ -104,11 +105,11 @@ export function Community({ catalog, header }: { catalog: FacilityIndexItem[]; h
       <div className="folio">
         <section className="area-heading">
           <div>
-            <div className="eyeline"><button onClick={()=>changePlace("US")}>United States</button>
-              {state && <> / <button onClick={()=>changePlace(state)}>{STATE_NAMES[state]}</button></>}
+            <div className="eyeline"><a href={regionUrl("US")}>United States</a>
+              {state && <> / <a href={regionUrl(state)}>{STATE_NAMES[state]}</a></>}
               {" / Data centers"}</div>
             <PlacePicker place={place} onPick={changePlace}/>
-            <div className="local-counts"><a href={mapUrl(place)}>{number(list.length)} listings ↗</a>
+            <div className="local-counts"><a href={mapUrl(place)}>{listings(list.length)} ↗</a>
               <span>{number(list.filter(hasPowerFigure).length)} with power figures</span>
               <span>{number(list.filter(hasWaterFigure).length)} with water figures</span></div>
           </div>

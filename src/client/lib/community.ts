@@ -8,6 +8,13 @@ export const topics = {
 
 export const features = ["US", "loudoun", "prince-william", "west-des-moines", "coweta", "richland"];
 export const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 3 });
+export const listings = (n: number) => number(n) + (n === 1 ? " listing" : " listings");
+export function communityId(input: string) {
+  const key = input.trim();
+  if (!key) return "loudoun";
+  const id = key.length === 2 ? key.toUpperCase() : key.toLowerCase();
+  return placeName(id) ? id : "US";
+}
 export const mapUrl = (place: string) => place === "US" ? "/?map=1" : "/?" + placeParams(place);
 export const siteUrl = (id: string) => "/?facility=" + encodeURIComponent(id);
 export const monthLabel = (p: string) => /^\d{4}-\d{2}$/.test(p)

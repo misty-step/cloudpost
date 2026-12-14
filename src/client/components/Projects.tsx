@@ -4,7 +4,7 @@ import { filterFacilityIndex } from "@shared/query";
 import type { FacilityIndexItem, ProjectMilestone } from "@shared/types";
 import { LIFECYCLE_ORDER } from "../lib/constants";
 import { LIFECYCLE_LABELS } from "../lib/format";
-import { mapUrl, siteUrl, number, projectDates } from "../lib/community";
+import { listings, mapUrl, siteUrl, number, projectDates } from "../lib/community";
 import { Source } from "./Evidence";
 import type { ExplorerProps } from "./ImpactChart";
 
@@ -108,7 +108,7 @@ export function Projects({sites, records, place, params, choose}: ExplorerProps 
       </select></label>
       {active && <button type="button" className="clear-projects" onClick={()=>{setSearch("");choose({stage:null, era:null})}}>Clear</button>}
     </div>
-    <p className="caution">{number(selected.length)} listings · {pre.filter(s=>dated.has(s.id)).length} of {number(pre.length)} have a documented {basis==="opened"?"opening":"completion"} date before filtering by period. A campus and its buildings can appear separately. The filters here affect only the list.</p>
+    <p className="caution">{listings(selected.length)} · Documented {basis==="opened"?"opening":"completion"} dates for {pre.filter(s=>dated.has(s.id)).length} of {number(pre.length)} before filtering by period. A campus and its buildings can appear separately. {place==="loudoun" && "A county completion record alone leaves operating status unknown. "}The filters here affect only the list.</p>
     <div className="impact-totals">
       <span>Operating capacity<b>{selected.some(s=>classifyFacilityMwSplit(s).verifiedOperationalMw != null) ? number(counts.verifiedOperationalMwTotal)+" MW" : "Unknown"}</b></span>
       <span>Build-out capacity<b>{selected.some(s=>classifyFacilityMwSplit(s).verifiedPlannedMw != null) ? number(counts.verifiedPlannedMwTotal)+" MW" : "Unknown"}</b></span>

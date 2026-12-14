@@ -4,7 +4,7 @@ import { areaOf, communities, filterFacilityIndex, placeName } from "../src/shar
 import { ALL_INDEX_ITEMS } from "../src/data";
 import { isSafeHttpUrl } from "../src/shared/validate";
 import { handleRequest } from "../src/worker";
-import { projectDates, relevantSeries } from "../src/client/lib/community";
+import { communityId, listings, projectDates, relevantSeries } from "../src/client/lib/community";
 import { validPayrolls } from "../src/shared/context";
 import payrolls from "../src/shared/employment.json";
 import prices from "../src/shared/impactPricesData.json";
@@ -44,6 +44,14 @@ test("community evidence names real places, keeps a single scope per series and 
   const bills = series.find(s => s.id === "bills-linked")!;
   expect(bills.points.reduce((sum,p)=>sum+p.value,0)).toBeCloseTo(79.638, 4);
   expect(bills.points[5].value/bills.points[0].value).toBeCloseTo(8.54,2);
+});
+
+test("shared place links accept state, national and local IDs regardless of case", () => {
+  expect(communityId("us")).toBe("US");
+  expect(communityId("Va")).toBe("VA");
+  for (const id of Object.keys(communities)) expect(communityId(id.toUpperCase())).toBe(id);
+  expect(communityId("unknown")).toBe("US");
+  expect(listings(1)).toBe("1 listing");
 });
 
 test("date filters default to the most documented local event without mixing completion and opening", () => {

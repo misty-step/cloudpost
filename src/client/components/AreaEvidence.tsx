@@ -2,7 +2,7 @@ import { useState } from "react";
 import { classifyFacilityMwSplit, hasWaterFigure, hasPowerFigure } from "@shared/fleet";
 import { localArea, placeName } from "@shared/query";
 import type { ImpactSeries, FacilityIndexItem } from "@shared/types";
-import { mapUrl, number, siteUrl } from "../lib/community";
+import { listings, mapUrl, number, siteUrl } from "../lib/community";
 import { LIFECYCLE_ORDER } from "../lib/constants";
 import { LIFECYCLE_LABELS } from "../lib/format";
 import { annualPeriod, Source } from "./Evidence";
@@ -40,7 +40,7 @@ export function LocalFigures({sites, place, water}: Area & {water: boolean}) {
   const matched = sites.filter(water ? hasWaterFigure : hasPowerFigure);
   if (!matched.length) return null;
   return <details className="site-facts">
-    <summary>{placeName(place)} · {number(matched.length)} listings with {water ? "water" : "power"} figures</summary>
+    <summary>{placeName(place)} · {listings(matched.length)} with {water ? "water" : "power"} figures</summary>
     <p>{water ? "Water figures can be billed supply, withdrawals, consumption or projections." :
       "MW describes capacity. MWh describes electricity over a period."} Open a site to check its source, units and scope.</p>
     {matched.slice(0,6).map(s=><a key={s.id} href={siteUrl(s.id)}><span>{s.name}</span><b>{facts(s,water)} ↗</b></a>)}
