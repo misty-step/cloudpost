@@ -23,6 +23,8 @@ export function validEntry(r:EvidenceEntry) {
   if(url.username || url.password || url.port) return false;
   if((r.kind==="contract" || r.outcome!==undefined) && (r.medium!=="government" || !url.hostname.endsWith(".gov") || url.protocol!=="https:")) return false;
   if(["social","video","news","community"].includes(r.medium) && ["observed","contract"].includes(r.kind)) return false;
+  if((r.stage==="contracted" && r.kind!=="contract") || (r.stage==="progress" && r.kind!=="reported") ||
+    (r.stage==="final" && !r.outcome) || (r.stage==="projected" && r.kind!=="plan")) return false;
   if(r.outcome!==undefined && (!(r.outcome==="met"||r.outcome==="missed") || r.stage!=="final" || r.kind!=="observed" || !r.deal || r.value===null)) return false;
   return true;
 }
@@ -33,12 +35,12 @@ export function validateBook(book:EvidenceBook) {
     !Array.isArray(book.records) || book.records.length<1 || book.records.length>50000) throw Error("Invalid record release");
   const seen=new Set<string>();
   for(const r of book.records) {
-    if(!validEntry(r)||seen.has(r.id) || (r.checked!==undefined && (!isCalendarDate(r.checked) || r.checked>book.day))) throw Error("Invalid or duplicate record "+r?.id);
+    if(!validEntry(r)||seen.has(r.id) || (r.kind!=="plan" && r.date>book.day) || (r.checked!==undefined && (!isCalendarDate(r.checked) || r.checked>book.day))) throw Error("Invalid or duplicate record "+r?.id);
     seen.add(r.id);
     if(r.outcome) {
       const targets=book.records.filter(t=>t.stage==="contracted" && t.kind==="contract" &&
         t.deal===r.deal && t.place===r.place && t.project===r.project && t.topic===r.topic &&
-        t.unit===r.unit && t.pilot===r.pilot && t.value!==null);
+        t.unit===r.unit && t.pilot===r.pilot && t.due===r.due && t.site===r.site && t.value!==null);
       if(targets.length!==1 || targets[0].date>r.date ||
         (r.topic==="jobs" && (r.value!>=targets[0].value!)!==(r.outcome==="met"))) throw Error("Unmatched determination "+r.id);
     }

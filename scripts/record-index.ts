@@ -37,19 +37,20 @@ export function buildIndex(impact:ImpactResponse,sites:FacilityRecord[],edition:
     const deal="track-"+key(c.place,c.site,c.project,c.question,c.evidence[0].url,c.evidence[0].date);
     c.evidence.forEach((r,i)=>{
       const row:EvidenceEntry={id:i?deal+"-"+key(r.date,r.kind,r.url,r.text):deal,
+        deal, ...(r.kind==="plan"?{stage:"projected" as const}:r.kind==="reported"?{stage:"progress" as const}:{}),
         place:c.place, ...(c.site?{site:c.site}:{}), project:c.project,
         topic:c.topic==="development"?"buildings":c.topic,kind:r.kind,medium:medium(r.url,r.source),
         date:r.date,title:c.question,text:r.text,limit:c.next,value:null,unit:null,
         source:r.source,url:r.url,locator:c.project+" · "+r.date};
       add(row);
-      if(i===0) tracked.push(row);
+      tracked.push(row);
     });
   }
   for(const r of impact.local?.records??[]){
     const kind:RecordKind=r.kind==="projection"?"plan":r.kind==="registry"||r.kind==="tariff"?"context":
       r.kind==="reference"?"policy":r.kind==="estimate"?"reported":r.kind;
     add({id:"local-"+key(r.place,r.title,r.date,r.url,r.topic,r.site,r.kind,r.unit),
-      place:r.place,project:r.title,site:r.site,topic:r.topic,kind,medium:medium(r.url,r.source),
+      place:r.place,project:r.title,site:r.site,topic:r.topic,kind,checked:r.checked,medium:medium(r.url,r.source),
       title:r.title,date:r.date,text:r.text,
       limit:r.kind==="registry"?"A directory date cannot establish an opening.":kind==="plan"?"A proposal can change before delivery.":
         r.kind==="tariff"?"Service areas can cross county boundaries.":r.kind==="reference"?"A mention alone cannot establish local exposure.":"This finding covers the named source and reporting period.",
