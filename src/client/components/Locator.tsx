@@ -4,7 +4,7 @@ import { localArea, placeName, STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import type { ResolvedTheme } from "../lib/types";
 import type { mountField } from "../styles/manaburn/field.mjs";
-import { listings, mapUrl } from "../lib/community";
+import { listings, mapUrl, number } from "../lib/community";
 import states from "../lib/states.json";
 
 // Same Albers parallels and inset transforms as scripts/impact-states.py.
@@ -38,11 +38,11 @@ function stateFrame(state: State) {
 const codes = (Object.keys(states) as State[]).sort((a,b)=>STATE_NAMES[a].localeCompare(STATE_NAMES[b]));
 type LocatorProps = {
   place: string; theme: ResolvedTheme; sites: FacilityIndexItem[];
-  openPicker: () => void; changePlace: (key: string)=>void; topic?: string;
+  openPicker: () => void; changePlace: (key: string)=>void; topic?: string; overview?: boolean;
 };
 
 // Fixed halftone paper. Changing the subject never changes the scene.
-export function Locator({place, theme, sites, changePlace, topic, openPicker}: LocatorProps) {
+export function Locator({place, theme, sites, changePlace, topic, openPicker, overview}: LocatorProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<ReturnType<typeof mountField> | null>(null);
@@ -120,9 +120,10 @@ export function Locator({place, theme, sites, changePlace, topic, openPicker}: L
         </a>)}
         {codes.map(key=><path key={key} className="pinprint" aria-hidden d={pins?.get(key)?.join("")}/>)}
       </svg>
+      {overview ? <div className="front-key">{hovered ? describe(hovered) : number(sites.length)+" sites listed across the US"}</div> :
       <button className="map-caption" onClick={openPicker} onPointerEnter={()=>setHovered(undefined)} onFocus={()=>setHovered(undefined)}>
         {hovered ? describe(hovered) : "Explore a state"} <ArrowUpRight size={14}/>
-      </button>
+      </button>}
     </> : <a className="place-outline" href={mapUrl(place)} aria-label={"Site map for " + placeName(place)}>
       {shape ? <svg className="atlas-print" viewBox="0 0 210 115" aria-hidden>
         <path className="territory" d={shape[0]}/>

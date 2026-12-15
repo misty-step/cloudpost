@@ -48,7 +48,7 @@ try {
   }
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button").evaluateAll(
+    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list").evaluateAll(
       nodes => nodes.filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2).map(n => n.className)
     );
     assert.deepEqual(overflow, [], name + " has horizontal overflow in " + overflow.join(", "));
@@ -57,6 +57,59 @@ try {
   await page.goto(values.base);
   const print = page.locator("svg.atlas-print");
   await print.waitFor();
+  await page.locator(".front-stories .front-question svg").first().waitFor();
+  assert.match(await page.locator("h1").innerText(), /your community\?/);
+  assert.equal(await print.locator("[data-state]").count(), 51);
+  await shot("home");
+  const front = page.locator(".front-stories");
+  await front.locator('a[href="/?impact=loudoun"]').click();
+  await moveChoice(".fs-graphic .mb-segment", "FY 2023");
+  assert.equal(await page.locator(".fs-scale strong").textContent(), "$24.64");
+  await button("How the county counted it").click();
+  assert.equal(await page.locator(".fs-evidence a").count(), 2);
+  await shot("receipts");
+  await page.keyboard.press("Escape");
+  await page.goBack();
+  await front.locator('a[href="/?impact=prince-william"]').click();
+  const months = page.locator(".fs-months button");
+  assert.equal(await months.count(), 12);
+  await months.nth(5).focus();
+  await page.keyboard.press("Home");
+  assert.equal(await months.first().getAttribute("aria-pressed"), "true");
+  await shot("bills");
+  await page.goBack();
+  await front.locator('a[href="/?impact=richland"]').click();
+  await moveChoice(".fs-graphic .mb-segment", "2024 plan");
+  assert.match(await page.locator("h1").innerText(), /over 500 jobs/);
+  await page.locator(".pledges summary").click();
+  assert.ok(await page.locator(".pledge-proof a").count() >= 2);
+  await shot("commitment");
+  await page.goBack();
+  await button("Find your county or state").click();
+  const picker = page.getByRole("combobox");
+  await picker.fill("01001");
+  await picker.press("Enter");
+  await page.locator(".region-head").waitFor();
+  assert.match(await page.locator("h1").innerText(), /Autauga County/);
+  await page.locator(".front-crumbs").getByText("Alabama").click();
+  await page.locator(".state-list input").fill("Autauga");
+  assert.equal(await page.locator(".state-list a").count(),1);
+  await button("Find a place").click();
+  await picker.fill("West Des Moines");
+  await picker.press("Enter");
+  const bars = page.locator(".lead-bars button");
+  await bars.first().waitFor();
+  assert.ok(await bars.evaluateAll(nodes => nodes.every((node, i) => {
+    const box = node.getBoundingClientRect();
+    return box.width >= 36 && (!i || box.left >= nodes[i-1].getBoundingClientRect().right);
+  })), "Annual chart needs distinct, usable targets");
+  await bars.first().click();
+  await shot("water-history");
+  await page.locator(".front-crumbs").getByText("United States").click();
+  await button("Pause landscape animation").click();
+  await shot("landscape");
+  await button("Play landscape animation").click();
+  await page.locator(".front-topics").getByRole("link",{name:"Power use"}).click();
   await page.locator(".impact-main").waitFor();
   assert.equal((await page.locator("h1").innerText()).trim(), "United States");
   assert.equal(await print.locator("[data-state]").count(), 51);
@@ -65,7 +118,7 @@ try {
   assert.ok(sites > power && power > 0 && sites > water && water > 0);
   assert.equal(await print.locator(".pinprint").evaluateAll(pins =>
     pins.reduce((n,p) => n + (p.getAttribute("d")?.match(/M/g)?.length ?? 0), 0)), sites);
-  await shot("home");
+  await shot("national-power");
   await moveChoice(".topic-strip", "Water use");
   await print.locator('[data-state="CO"]').click();
   await page.locator(".place-outline").waitFor();

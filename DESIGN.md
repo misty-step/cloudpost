@@ -5,6 +5,15 @@ with the United States, the distribution of catalogued sites and a direct way
 to find a place. Keep local links local. Let the reader see the geography,
 a question, the evidence and its limitations in that order.
 
+Lead with “What do data centers bring to your community?” and one prominent
+place search. Let a small working chart introduce each of three stories.
+In a place, start with one finding and a chart that rewards exploration.
+Use an honest denominator, a fixed scale across time and hatching for plans.
+Keep the main caveat alongside the finding. Reveal the detailed atlas and
+supporting tables on request. End the page with an original full-width
+halftone landscape of a community and its infrastructure. Motion should
+explain a change or give a quiet sense of place.
+
 Give the masthead its own cloud and signal mark. Use Manaburn's type and
 paper with deep blue ink, cobalt selections and a secondary teal. Keep a
 stable dithered sky around every real outline. The print carries no data and

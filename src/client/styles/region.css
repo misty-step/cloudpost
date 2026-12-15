@@ -1,0 +1,37 @@
+.region-head {width:var(--cp-page);margin:auto;position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(215px,18vw,284px)}
+.region-head>div:first-child {width:58%;padding:32px 0 48px}
+.region-head h1 {font-size:clamp(55px,6vw,90px);letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.region-head>div:first-child a {display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--a);font-weight:500;text-decoration:none;margin-top:10px}
+.region-head>div:first-child a:hover {text-decoration:underline}
+.region-head p {margin:16px 0 0;max-width:26ch}
+.region-head .locator canvas {opacity:.34}
+.region-head .locator {width:40%;inset:0 0 7% auto}
+.state-list {margin-block:42px}
+.state-list>div {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.community .state-list h2 {margin:0}
+.state-list label {display:flex;align-items:center;gap:9px;padding:0 18px;color:var(--muted);border:1px solid var(--cp-stroke);border-radius:30px;background:var(--mb-surface)}
+.state-list input {background:none;color:var(--ink);border:0;height:44px;width:30ch;font-size:15px;max-width:100%}
+.state-list a {display:grid;align-items:center;grid-template-columns:minmax(190px,30%) 1fr 5ch auto;gap:20px;text-decoration:none;font-weight:500;min-height:53px;border-top:var(--border);padding:7px 0}
+.state-list a:last-of-type {border-bottom:var(--border)}
+.state-list a svg {color:var(--a)}
+.state-list strong {text-align:right;font:500 15px/1.4 var(--mb-mono)}
+.state-measure {height:16px;background:var(--cp-wash)}
+.state-measure i {display:block;height:100%;background:var(--mb-accent);transform-origin:left}
+@media(prefers-reduced-motion:no-preference) {
+  .state-measure i {animation:state-rise .45s ease-out}
+  @keyframes state-rise {from {transform:scaleX(0)}}
+}
+.state-list button {margin-top:20px}
+.state-list p {font-size:14px;color:var(--muted);margin:12px 0 0}
+@media(max-width:700px) {
+  .region-head {min-height:164px}
+  .region-head>div:first-child {padding:21px 0 24px}
+  .region-head h1 {font-size:clamp(36px,8vw,55px)}
+  .region-head p {font-size:14px}
+  .region-head>div:first-child a {font-size:14px;margin-top:4px}
+  .state-list {margin-block:30px}
+  .state-list>div {display:flex;align-items:stretch;flex-direction:column}
+  .state-list input {min-width:0;flex:1;width:100%;font-size:16px}
+  .state-list a {grid-template-columns:42% 1fr 3.5ch auto;gap:8px;font-size:14px}
+  .state-list strong {font-size:13px}
+}

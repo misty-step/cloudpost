@@ -10,10 +10,22 @@ and can overlap. The national graphic uses Census boundaries with Alaska
 and Hawaii in separate insets. Use `uv run scripts/impact-states.py` to
 regenerate those outlines. Site locations come from the current index.
 
-**Find a place** searches 3,144 counties and county equivalents across the
+[Loudoun County](https://cloudpost.mistystep.io/?impact=loudoun) shows
+what one tax contributed to the county budget. Compare the billed water
+sample in [Prince William](https://cloudpost.mistystep.io/?impact=prince-william)
+and the two hiring plans in [Richland Parish](https://cloudpost.mistystep.io/?impact=richland).
+Open the source beside each chart to check its basis. **Did they deliver?**
+pairs four projects’ earlier records with a later report or revision and
+shows which questions are still open.
+
+**Find your county or state** searches 3,144 counties and county equivalents across the
 50 states and DC, plus West Des Moines, by name or Census code. You can also
 choose a state or the country. Places with no listings still have a page.
-Expand a local record to see its date, source and limits.
+When a local result is available, check the date, scope and source beside it.
+The eight topic links open the detailed atlas. Return to a place in the same
+browser to see which topics have changed. Cloudpost compares short fingerprints
+of the records in local storage. It skips routine date checks and keeps the
+last comparison if a local release is unavailable.
 Choose a topic and select a bar to inspect a period, or open the table.
 Try [two electricity providers in Virginia](https://cloudpost.mistystep.io/?impact=loudoun&topic=electricity-price&since=2023&period=2024),
 [Prince William’s summer water bills](https://cloudpost.mistystep.io/?impact=prince-william&topic=water&period=2025-06)

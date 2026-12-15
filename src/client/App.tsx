@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Map as MapIcon, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
 import { Segment } from "./components/Segment";
 import { Community } from "./components/Community";
@@ -102,14 +102,19 @@ function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
   const [mode, setMode] = useState(initial.theme);
   const theme = useAppearance(mode);
   const Icon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
-  return <Community catalog={sites} theme={theme} header={(place, open) => <header className="mast overview">
-    <a className="wordmark" href="/" title="Cloudpost home">
-      <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="44" height="37" />Cloudpost
-    </a>
-    <nav className="page-links"><a aria-current="page" href={"/?impact="+place}>Community impact</a><a href={mapUrl(place)}>Site map</a></nav>
-    <div className="utilities"><button className="find-place pill primary" aria-label="Find a place" onClick={open}>
-      <Search aria-hidden size={16}/><span>Find a place</span>
-    </button><CopyLink/><button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={19}/></button></div>
+  return <Community catalog={sites} theme={theme} header={(place, open, about, home) => <header className="front-mast" data-home={home}>
+    <div>
+      <a className="wordmark" href="/" title="Cloudpost home">
+        <img alt="" src={theme === "light" ? "/mark.svg" : "/mark-dark.svg"} width="44" height="37" />Cloudpost
+      </a>
+      <nav aria-label="Main">
+        {!home && <button onClick={open} aria-label="Find a place"><Search aria-hidden size={17}/><span>Find a place</span></button>}
+        <a href={mapUrl(place)}><MapIcon aria-hidden size={17}/>Site map</a>
+        <button onClick={about}>About</button>
+        {!home && <CopyLink/>}
+        <button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={18}/></button>
+      </nav>
+    </div>
   </header>}/>;
 }
 

@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Droplet, Globe2, Landmark, MapPinned, Search, UtilityPole, Waves, X, Zap } from "lucide-react";
 import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { FacilityIndexItem, ImpactTopic } from "@shared/types";
 import { communityId, defaultTopic, features, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
+import { About, Front, featured } from "./Front";
+import { Breadcrumbs, Region } from "./Region";
+import { LocalLead } from "./LocalLead";
+import { FieldStory } from "./FieldStory";
+import { Commitments } from "./Commitments";
+import { SinceVisit } from "./SinceVisit";
+import { Horizon } from "./Horizon";
 import { Segment } from "./Segment";
 import { Locator } from "./Locator";
 import { LocalRecords, hasLocalRecords } from "./LocalRecords";
@@ -82,8 +89,10 @@ const titles: Record<ImpactTopic, string> = {
 };
 
 export function Community({ catalog, header, theme }: {
-  catalog: FacilityIndexItem[]; theme: ResolvedTheme; header: (place: string, open: () => void) => React.ReactNode;
+  catalog: FacilityIndexItem[]; theme: ResolvedTheme; header: (place: string, open: () => void, about: () => void, home: boolean) => React.ReactNode;
 }) {
+  const about = useRef<HTMLDialogElement>(null);
+  const openAbout = () => about.current?.showModal();
   const dialog = useRef<HTMLDialogElement>(null);
   function openPicker() {
     dialog.current?.showModal();
@@ -95,41 +104,87 @@ export function Community({ catalog, header, theme }: {
   const area = localArea(place);
   const state = area?.state;
   const requested = params.get("topic") ?? "";
+  const exploring = requested === "noise" || Object.hasOwn(topics, requested) ||
+    ["period","metric","since","against","stage","era","basis"].some(k=>params.has(k));
   const regionUrl = (impact: string) => "/?" + new URLSearchParams({impact, ...(requested ? {topic:requested} : {})});
   const noise = requested === "noise";
   const topic = Object.hasOwn(topics,requested) ? requested as ImpactTopic : defaultTopic(place);
   const list = useMemo(() => filterFacilityIndex(catalog, placeParams(place)).items, [catalog,place]);
   const {data, loading, refresh} = useReading(readCommunity);
   const pane = useRef<HTMLElement>(null);
+  const moving = useRef(false);
   const rows = relevantSeries(data?.series ?? [], place, topic);
+  const navigate = (next: URLSearchParams, push = true) => {
+    if (push) {
+      moving.current = true;
+      window.history.replaceState({scroll:pane.current?.scrollTop}, "");
+      window.history.pushState(null, "", next.size ? "/?" + next : "/");
+    } else window.history.replaceState(null, "", "/?" + next);
+    setParams(next);
+  };
   const choose = (values: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
+    next.set("impact",place);
     for (const [key,value] of Object.entries(values)) {
       if (value) next.set(key,value); else next.delete(key);
     }
-    setParams(next);
+    navigate(next, !exploring);
   };
   const changePlace = (key:string) => {
-    setParams(new URLSearchParams({impact:key, ...(requested ? {topic:requested} : {})}));
-    pane.current?.scrollTo(0,0);
+    if (key !== place) navigate(new URLSearchParams({impact:key, ...(requested ? {topic:requested} : {})}));
   };
   useEffect(()=>{
-    const next = new URLSearchParams(params);
-    next.set("impact",place);
-    window.history.replaceState(null,"","/?" + next);
+    const back = () => { moving.current = true; setParams(new URLSearchParams(location.search)); };
+    window.addEventListener("popstate",back);
+    return () => window.removeEventListener("popstate",back);
+  },[]);
+  useLayoutEffect(()=>{
     document.title = placeName(place) + " · Cloudpost";
-  },[params,place]);
+    if (!moving.current) return;
+    moving.current = false;
+    pane.current?.focus({preventScroll:true});
+    pane.current?.scrollTo(0,window.history.state?.scroll ?? 0);
+  },[place,params]);
   const activeTopic = noise ? "noise" : topic;
   const records = data && hasLocalRecords(data,place,activeTopic);
   const localNoise = noise && data?.milestones.some(m=>m.topic==="noise" && list.some(s=>s.id===m.site));
   const primary = records && !localNoise && (noise || (topic!=="buildings" && !rows.some(r=>r.place===place)));
-  const viewTopic = (key:string) => choose({topic:key,metric:null,period:null,since:null,against:null});
+  const viewTopic = (key:string, metric?:string) => choose({topic:key,metric:metric ?? null,period:null,since:null,against:null});
   const power = list.filter(hasPowerFigure).length;
   const water = list.filter(hasWaterFigure).length;
   return <>
-    {header(place, openPicker)}
+    {header(place, openPicker, openAbout, !exploring && place==="US")}
+    <About dialog={about} data={data}/>
     <PlacePicker place={place} onPick={changePlace} dialog={dialog}/>
-    <main className="community" ref={pane}>
+    <main className="community" tabIndex={-1} ref={pane} onClick={e=>{
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/?impact="],a[href="/"]');
+      if (!link || link.target || link.hasAttribute("download")) return;
+      e.preventDefault();
+      navigate(new URLSearchParams(link.search));
+    }}>
+      {!exploring ? <>
+        {data && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
+        {place==="US" ?
+          <Front data={data} sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/> : <>
+            <Breadcrumbs place={place} current={featured(place)}/>
+            {featured(place) && (loading || data) ?
+              data && <FieldStory key={place} place={place} data={data} openTopic={viewTopic}/> :
+              <Region key={place} place={place} sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/>}
+          </>}
+        {area && !featured(place) && data && <LocalLead key={place} data={data} sites={list} place={place} openTopic={viewTopic}/>}
+        {data && !data.local && <p className="local-unavailable">The latest local release is unavailable. Other sources are still visible. <button onClick={refresh}>Retry</button></p>}
+        {!data && <div className="folio"><p role="status" className="impact-empty">{loading ? "Loading sources…" :
+          <>Community evidence unavailable. <button onClick={refresh}>Retry</button></>}</p></div>}
+        <section className="front-topics">
+          <h2>{place==="US" ? "Explore the national data" : "Explore "+placeName(place)}</h2>
+          <nav aria-label="Explore impacts">
+            {subjects.map(s=><a key={s.id} href={"/?impact="+place+"&topic="+s.id}>{s.icon}{s.label}</a>)}
+          </nav>
+        </section>
+        {data && <Commitments data={data} sites={list} place={place}/>}
+      </> : <>
+      <div className="explorer-return"><a href={place==="US"?"/":"/?impact="+place}>← {placeName(place)} overview</a></div>
       <div className="atlas-band">
         <section className="area-heading" data-national={place==="US"}>
           <div className="place-title">
@@ -199,6 +254,8 @@ export function Community({ catalog, header, theme }: {
           </div>
         </> : <p role="status" className="impact-empty">{!loading ? <>Community evidence unavailable. <button onClick={refresh}>Retry</button></> : "Loading sources…"}</p>}
       </div>
+      </>}
+      <Horizon openPicker={openPicker} about={openAbout}/>
     </main>
   </>;
 }

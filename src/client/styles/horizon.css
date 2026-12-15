@@ -1,0 +1,134 @@
+/* A two-colour print, mixed with the page's paper and one warm ink for
+   reflected light. A single frame is a complete scene at either time of day. */
+.horizon {
+  --hz-sky: light-dark(#e6effe,#142744);
+  --hz-cloud: light-dark(#f9fcff,#244372);
+  --hz-light: light-dark(#ffcd83,#ffdd98);
+  --hz-eclipse: #1e3759;
+  --hz-dawn: light-dark(#fff4de,#376290);
+  --hz-paper: light-dark(#f9fcff,#87b7e9);
+  --hz-steel: light-dark(#92b9f4,#315495);
+  --hz-water: light-dark(#59bfcc,#18718d);
+  --hz-blue: light-dark(#185acd,#1b4690);
+  --hz-deep: light-dark(#0e3c91,#0e2754);
+  --hz-ink: light-dark(#0c275a,#07152e);
+  position:relative;
+  width:100%;
+  flex:none;
+  background:var(--hz-sky);
+  color:var(--mb-ink);
+  border-top:var(--mb-hairline);
+  overflow:clip;
+  isolation:isolate;
+}
+.horizon-colophon {
+  width:var(--cp-page);
+  margin:auto;
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,2.3vw,40px);
+  padding:clamp(20px,2.5vw,40px) 0 10px;
+}
+.horizon-colophon a,
+.horizon-colophon button {
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:inherit;
+  text-decoration:none;
+}
+.horizon-colophon .horizon-home {
+  gap:.19em;
+  font:400 clamp(42px,4.6vw,78px)/1 var(--mb-display);
+  letter-spacing:-.039em;
+  margin-right:auto;
+}
+.horizon-home::before {
+  content:"";
+  height:.92em;
+  width:1.1em;
+  background:var(--mb-accent);
+  mask:url("/mark.svg") center / contain no-repeat;
+}
+.horizon-colophon nav {
+  display:flex;
+  align-items:center;
+  gap:clamp(20px,2.2vw,36px);
+  font-weight:500;
+}
+.horizon-colophon :is(button,a):focus-visible {
+  outline-offset:2px;
+  border-radius:5px;
+}
+.horizon-colophon nav :is(button,a):hover {
+  text-decoration:underline;
+  text-decoration-thickness:1.5px;
+  text-underline-offset:5px;
+}
+.horizon-colophon .horizon-motion {
+  margin-right:-6px;
+  width:44px;
+  justify-content:center;
+  border-radius:50%;
+  border:1px solid var(--cp-stroke);
+  color:var(--mb-accent-text);
+}
+.horizon-colophon .horizon-motion:hover {background-color:var(--mb-surface)}
+.horizon-print {
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:1600/388;
+  min-height:clamp(174px,28vw,240px);
+  pointer-events:none;
+}
+.hz-local {transform:translateX(680px)}
+.hz-night {display:none}
+:root[data-mb-theme="dark"] .hz-night {display:inline}
+@media (max-width:680px) {
+  .horizon-colophon {
+    display:grid;
+    grid-template-columns:1fr auto;
+    row-gap:6px;
+    padding-bottom:4px;
+  }
+  .horizon-colophon nav {
+    grid-column:1 / -1;
+    grid-row:2;
+    gap:clamp(16px,6vw,32px);
+    font-size:15px;
+  }
+  .horizon-colophon .horizon-motion {grid-column:2;grid-row:1;margin-right:0}
+}
+@media (max-width:355px) {
+  .horizon-colophon nav {font-size:14px;gap:16px}
+  .horizon-colophon .horizon-home {font-size:37px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .horizon-colophon .horizon-motion {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .hz-clouds {animation:hz-drift 42s ease-in-out infinite alternate}
+  .hz-glints {animation:hz-ripple 4.8s ease-in-out infinite alternate}
+  .hz-local {animation:hz-rail 26s linear -12.18s infinite}
+  .hz-flock {animation:hz-tacking 17s ease-in-out infinite alternate}
+  .horizon[data-animate=false] :is(.hz-clouds,.hz-glints,.hz-local,.hz-flock) {animation-play-state:paused}
+  @keyframes hz-drift {
+    from {transform:translateX(-28px)}
+    to {transform:translateX(38px)}
+  }
+  @keyframes hz-ripple {
+    from {transform:translate(-9px,0);opacity:.45}
+    to {transform:translate(13px,2px);opacity:1}
+  }
+  @keyframes hz-rail {
+    from {transform:translateX(-178px)}
+    to {transform:translateX(1650px)}
+  }
+  @keyframes hz-tacking {
+    0% {transform:translate(0,0)}
+    45% {transform:translate(62px,-18px)}
+    100% {transform:translate(143px,5px)}
+  }
+}

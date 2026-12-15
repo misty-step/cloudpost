@@ -9,6 +9,22 @@ supporting a project and a reader challenging it should find the same facts,
 uncertainties and sources. Show what changed, who benefits, who bears costs
 and what is still unknown. Never reduce those tradeoffs to a single verdict.
 
+We think a well-built data center can leave a community better off. Look
+for where that happens, who benefits and who pays. Give outcomes that
+challenge this view the same visibility and standard of proof.
+
+Begin with one question, national geography and place search. Offer three
+worked examples. A place opens with a plain-language finding, a visual,
+the period and the most important limit. Give the reader a direct path to
+the source, supporting topics and the complete atlas. Where evidence is thin,
+show what has been documented and distinguish regional context from a local
+answer. Let a returning reader spot material changes on this device.
+
+Follow public commitments through to delivery. Keep the actor, timing,
+original terms, revisions, evidence of delivery and unanswered questions
+together. Show what changed after reported mitigations when comparable
+evidence exists. Never infer performance from a missing filing.
+
 ## Community impact
 
 Every county and county equivalent in the 50 states and DC must be

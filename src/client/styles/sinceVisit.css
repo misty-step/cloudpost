@@ -1,0 +1,25 @@
+.since-visit {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 16px;
+  width:var(--cp-page);
+  margin:14px auto;
+  color:var(--mb-muted);
+  font-size:14px;
+}
+.since-visit span {display:flex;align-items:center;gap:8px}
+.since-visit svg {color:var(--cp-teal)}
+.since-visit button {
+  min-height:40px;
+  color:var(--mb-accent-text);
+  font-weight:500;
+  text-decoration:underline;
+  text-decoration-color:var(--cp-stroke);
+  text-underline-offset:4px;
+}
+.since-visit button:hover {text-decoration-color:currentColor}
+@media (max-width:560px) {
+  .since-visit span {width:100%;margin-bottom:4px}
+  .since-visit button {min-height:44px}
+}
