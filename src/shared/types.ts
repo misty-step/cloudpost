@@ -496,3 +496,14 @@ export interface CommunityArea {
   fips: string;
   sites: string[];
 }
+
+export interface StoryEdition {
+  version: 1;
+  day: string;
+  run: string | null;
+  localDay: string | null;
+  annualDay: string | null;
+  places: string[];
+  stories: import("./storyEngine.ts").VisualStory[];
+  commitments: import("./commitmentEngine.ts").Commitment[];
+}
