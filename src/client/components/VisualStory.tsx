@@ -140,11 +140,11 @@ function Reading({story,openTopic}:{story:VisualStory;openTopic:ReaderProps["ope
   const field = story.topic==="noise" ? "noise" : topics[story.topic].toLowerCase();
   return <article className="story-reading-grid" data-kind={story.kind} data-water={isWater(story)}>
     <div>
-      <div className="story-period"><Icon size={17} aria-hidden/>{bases[story.kind]} · {story.period}</div>
       <h2>{story.title}</h2>
       <p className="story-scope">{story.scope}</p>
       <p>{story.summary}</p>
       <p className="story-limit">{story.limit}</p>
+      <div className="story-period"><Icon size={17} aria-hidden/>{bases[story.kind]} · {story.period}</div>
       <div className="story-actions">
         <Source url={point.url}>{point.source}</Source>
         {point.source.startsWith("M. J. Bommarito") &&

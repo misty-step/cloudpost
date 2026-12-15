@@ -101,3 +101,7 @@ dialog::backdrop {background:rgb(6 24 49 / 42%);backdrop-filter:blur(3px)}
   .coverage-detail {padding:16px}
   .coverage-detail div small {display:block;margin-left:0}
 }
+@media(max-width:350px) {
+  .mast .wordmark {font-size:25px;gap:4px}
+  .mast .wordmark img {width:27px}
+}

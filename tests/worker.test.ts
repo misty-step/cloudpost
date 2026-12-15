@@ -1,3 +1,4 @@
+import { feedbackPage } from "../src/shared/feedback.ts";
 import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
@@ -1244,5 +1245,52 @@ describe("Worker API endpoints", () => {
     expect(equinix?.matchedFacilityIds).not.toContain("im3-or-data-center");
     expect(pdb).toBeDefined();
     expect(pdb?.matchedFacilityIds ?? []).not.toContain("im3-ny-32-avenue-of-the-americas");
+  });
+});
+
+describe("private feedback", () => {
+  const url = "https://cloudpost.mistystep.io/api/feedback";
+  const entry = { id: crypto.randomUUID(), category: "idea", message: "  Show county totals.  " };
+  const request = (payload: unknown, origin = new URL(url).origin) => new Request(url, {
+    method:"POST", headers:{"Content-Type":"application/json",Origin:origin}, body:JSON.stringify(payload)
+  });
+  const limit = {limit:async()=>({success:true})};
+  function storage(){
+    const {db,sqlite}=createTestD1Database();
+    sqlite.exec(readFileSync(new URL("../migrations/0003_feedback.sql",import.meta.url),"utf8"));
+    return {sqlite,env:{DB:db,FEEDBACK_LIMIT:limit}};
+  }
+  test("the page attachment omits searches, map coordinates and campaign parameters",()=>{
+    expect(feedbackPage("?impact=IA&q=reader%40example.org&view=records&lat=1&utm_source=x")).toBe("/?impact=IA&view=records");
+    expect(feedbackPage("?map=1&facility=site-a&lng=4")).toBe("/?map=1&facility=site-a");
+  });
+  test("retries write once and there is no public read route",async()=>{
+    const {sqlite,env}=storage();
+    for(const payload of [entry,entry,{...entry,id:crypto.randomUUID(),category:"help",email:"reader@example.org",page:"/?impact=IA"}]){
+      const res=await handleRequest(request(payload),env);
+      expect(res.status).toBe(204);
+      expect(await res.text()).toBe("");
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    }
+    expect(sqlite.query("SELECT category, message, email, page FROM feedback ORDER BY rowid").all()).toEqual([
+      {category:"idea",message:"Show county totals.",email:null,page:null},
+      {category:"help",message:"Show county totals.",email:"reader@example.org",page:"/?impact=IA"},
+    ]);
+    expect((await handleRequest(new Request(url),env)).status).toBe(405);
+    sqlite.close();
+  });
+  test("invalid, cross-origin, excessive and unavailable submissions never report success",async()=>{
+    const {sqlite,env}=storage();
+    for(const patch of [{message:"  "},{message:"a".repeat(4001)},{email:"bad"},{category:"other"},{id:""},
+      {page:"/?q=private"},{page:"https://example.org"},{message:"hidden\u0000part"}]){
+      expect((await handleRequest(request({...entry,...patch}),env)).status).toBe(400);
+    }
+    expect((await handleRequest(request(entry,"https://other.test"),env)).status).toBe(403);
+    expect((await handleRequest(request({...entry,message:"x".repeat(33000)}),env)).status).toBe(413);
+    expect((await handleRequest(request(entry),{})).status).toBe(503);
+    expect((await handleRequest(request(entry),{...env,FEEDBACK_LIMIT:{limit:async()=>({success:false})}})).status).toBe(429);
+    expect(sqlite.query("SELECT count(*) AS n FROM feedback").get()).toEqual({n:0});
+    sqlite.close();
+    expect((await handleRequest(request(entry),env)).status).toBe(503);
   });
 });

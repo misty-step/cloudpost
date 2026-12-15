@@ -147,13 +147,19 @@ try {
   await bars.first().click();
   await shot("water-history");
   await page.locator(".front-crumbs").getByText("United States").click();
-  await button("Pause landscape animation").click();
+  await page.locator(".horizon").evaluate(e=>e.scrollIntoView({block:"end"}));
+  assert.equal(await page.locator(".horizon button[aria-label*='landscape']").count(),0);
+  assert.ok(await page.locator(".horizon-print").evaluate(e=>e.getAnimations({subtree:true}).some(a=>a.playState==="running")));
   await page.locator(".horizon-print img").evaluate(async img => {
     await (img as HTMLImageElement).decode();
     if (!(img as HTMLImageElement).naturalWidth) throw new Error("Missing artwork");
   });
   await shot("landscape");
-  await button("Play landscape animation").click();
+  await page.locator(".horizon .write-us").click();
+  await page.getByRole("button",{name:"Correction",exact:true}).click();
+  await page.locator(".feedback-box textarea").fill("A source link for this community needs checking.");
+  await shot("feedback");
+  await page.keyboard.press("Escape");
   await page.locator(".front-topics").getByRole("link",{name:"Power use"}).click();
   await page.locator(".impact-main").waitFor();
   assert.equal((await page.locator("h1").innerText()).trim(), "United States");

@@ -30,8 +30,8 @@ function Entry({ row, local }: { row: Commitment; local: boolean }) {
     <summary>
       <Icon className="pledge-symbol" size={23} strokeWidth={1.65} aria-hidden />
       <span className="pledge-question">
-        <small>{!local && where + " · "}{row.project}</small>
         {row.question}
+        <small>{!local && where + " · "}{row.project}</small>
       </span>
       <span className="pledge-status" data-status={row.status}>{labels[row.status]}</span>
       <time dateTime={last.date}>{dateLabel(last.date)}</time>

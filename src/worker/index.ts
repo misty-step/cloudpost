@@ -1,3 +1,4 @@
+import { submitFeedback } from "./feedback.ts";
 import type {
   ExecutionContext,
   Fetcher,
@@ -354,6 +355,7 @@ export async function handleRequest(
     return new Response("Not Found", { status: 404 });
   }
 
+  if (path === "/api/feedback") return submitFeedback(request, env);
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }

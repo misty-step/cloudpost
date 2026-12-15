@@ -39,6 +39,11 @@ pile of glass panels. Give labels enough room. On narrow screens keep the map
 above the index and let a record use the available reading space. Support system,
 light and dark appearance and respect reduced motion.
 
+Headings stand on their own. Keep dates, evidence types and locations with
+the information they qualify, below the heading. Keep the footer landscape
+in motion without playback controls and respect reduced motion. Offer feedback
+in navigation and the footer. Keep it in one short dialog with a clear result.
+
 ## Following a project
 
 Give the three questions a common rhythm and explicit navigation. Show change

@@ -1,3 +1,4 @@
+import { Feedback } from "./components/Feedback";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -14,6 +15,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <React.StrictMode>
-    <App />
+    <Feedback><App /></Feedback>
   </React.StrictMode>,
 );

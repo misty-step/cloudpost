@@ -30,6 +30,14 @@ evidence exists. Never infer performance from a missing filing. Preserve prior
 terms and dated evidence. Match the same site, party, measure and scope
 before comparing. Publish uncertainty where delivery cannot be established.
 
+## Reader feedback
+
+Readers can suggest improvements, report a correction or ask for help from
+the atlas or any community. Only a message is required. Let readers include
+the page and an email for follow-up. Save messages privately, outside the
+evidence and publication pipelines. Confirm receipt only after durable storage
+and let readers retry without losing their message.
+
 ## The public record
 
 Cloudpost is a searchable database of evidence about the data center boom.

@@ -191,12 +191,12 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
     {!local && <p className="broader"><Info size={16} aria-hidden/><span><strong>{placeName(main.place)} context</strong> · This series covers a wider area than {placeName(place)}.</span></p>}
     <div className="impact-spread" data-forecast={main.kind==="projection"}>
       <div className="big-reading" aria-live="polite" aria-atomic="true">
-        <div className="eyeline">{kinds[main.kind]} · {total ? data[0].period+"–"+current.period : current.period}{buildings && current.period === "2026" ? " · partial 2026" : ""}</div>
         <div className="reading-figure" data-compact={main.unit==="TWh" && value.length<=4}>
           <strong data-long={value.length > 6}>{value}</strong>
           <span className="units">{main.unit}</span>
         </div>
         <h3>{total ? "Dated completions" : main.label}</h3>
+        <div className="reading-period">{kinds[main.kind]} · {total ? data[0].period+"–"+current.period : current.period}{buildings && current.period === "2026" ? " · partial 2026" : ""}</div>
         <p>{main.scope}</p>
         {buildings && (total ? <div className="change">Select a year to inspect it</div> : <button className="change" onClick={()=>choose({period:null})}>Show period total</button>)}
         {delta && <div className="change"><Trend aria-hidden size={17}/><b>{delta}</b> since {data[0].period}</div>}
@@ -204,7 +204,7 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
       {single ? <SingleReading main={main} rows={rows} choose={choose}/> :
         <div className="plot-area">
           <div className="plot-label">
-            <span className="eyeline">{main.unit === "TWh" ? "Terawatt-hours" : main.unit}</span>
+            <span className="plot-unit">{main.unit === "TWh" ? "Terawatt-hours" : main.unit}</span>
             <Segment className="chart-switch" label="Display" value={view} onChange={setView} options={views}/>
           </div>
           {studies.length ? <Benchmarks series={studies} current={current} choose={choose} table={table}/> :

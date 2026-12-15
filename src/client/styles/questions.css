@@ -23,6 +23,7 @@
 .q-readout {align-self:center;display:flex;flex-direction:column;margin:12px 0}
 .q-readout span,.q-key,.q-explore>span,.q-type,.q-evidence>span,.q-paging {font:400 13px/1.45 var(--mb-mono);color:var(--mb-muted)}
 .q-readout strong {display:block;color:var(--mb-accent-text);font:400 clamp(48px,4.85vw,72px)/1.02 var(--mb-display);letter-spacing:-.033em;margin:4px 0 8px}
+.q-readout span {margin-bottom:5px}
 .q-readout p,.q-note p {margin:0}
 .q-note {font-size:14px;color:var(--mb-muted)}
 .q-note p {max-width:55ch;line-height:1.4;margin-bottom:4px}
@@ -102,7 +103,7 @@
 .q-paging span {margin-right:auto}
 .q-paging button {color:var(--mb-accent-text);min-width:44px;min-height:44px}
 .q-study {align-self:center;min-width:0;scroll-margin-top:84px}
-.q-type {gap:10px;flex-wrap:wrap}
+.q-type {margin-top:12px;gap:10px;flex-wrap:wrap}
 .q-type strong {font-family:var(--mb-sans);font-weight:500;letter-spacing:0;color:var(--mb-accent-text);margin-left:auto}
 .q-type strong[data-status=met] {color:var(--cp-teal)}
 .community .q-study h2 {margin-top:12px;font-size:clamp(39px,3.7vw,54px);line-height:1.03;text-wrap:balance}

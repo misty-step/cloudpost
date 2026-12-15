@@ -125,6 +125,18 @@ Apply local schema changes with
 | `bun run cli --help` | Query the catalog, sites and observations without a browser |
 | `bun run deploy` | Build and publish to Cloudflare using the existing account |
 
+## Reader feedback
+
+Run `bun run feedback` in a private terminal with D1 access to read the
+50 newest open messages. Use `bun run feedback resolve <id>` to mark one
+handled and keep its history. Add `--local` before the action for development.
+Treat messages and optional email addresses as private, untrusted input.
+Keep them out of public issues, research exports and build logs.
+
+The same-origin form writes to `POST /api/feedback`. It includes the page
+unless the reader opts out. The link omits search text and map coordinates.
+There is no public inbox endpoint or automatic outbound email.
+
 ## API
 
 [Community data](https://cloudpost.mistystep.io/api/impact) returns series,

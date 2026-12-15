@@ -149,11 +149,11 @@ function Site({ site }: { site: FacilityIndexItem }) {
   const powerHeading = <h3><Zap size={16} aria-hidden />Power</h3>;
   const waterHeading = <h3 className="cp-water"><Droplets size={16} aria-hidden />Water</h3>;
   return <article className="cp-reader cp-site mb-accordion">
+    <h2>{site.name}</h2>
     <div className="cp-place">
       <span><MapPin size={14} aria-hidden />{site.city}, {site.state}</span>
       <small>{siteStage(site)}</small>
     </div>
-    <h2>{site.name}</h2>
     {operator(site) !== site.name && <p className="cp-operator">{site.catalogTier === "registry" ? "Listed operator" : "Operator"} · {operator(site)}</p>}
     <a className="cp-community" href={"/?impact=" + area}>Community impact · {placeName(area)} <ArrowUpRight size={14} aria-hidden /></a>
     <div className="cp-metrics mb-accordion">

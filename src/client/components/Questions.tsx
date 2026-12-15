@@ -106,8 +106,8 @@ function Curve({row, benchmark, openTopic}: {
     payroll ? "This industry includes web hosting and data processing. It can’t isolate data center hires." : row.note;
   return <>
     <div className="q-readout" aria-live="polite" aria-atomic="true">
-      <span>{point.period} · {kinds[row.kind]}</span>
       <strong>{amount(point.value,row.unit)}</strong>
+      <span>{point.period} · {kinds[row.kind]}</span>
       <p>{selected===0 ? "First year shown" : !delta ? "Unchanged since "+first.period :
         (delta>0?"Up ":"Down ")+(first.value>0 && row.unit!=="%" ?
           number(Math.round(Math.abs(delta/first.value)*1000)/10)+"%" :
@@ -208,11 +208,11 @@ function StudyDetail({study,delivery,change,place}:{
   const region=placeName(first.place);
   const phase=statusOf(study)==="historical" ? "Past proposal" : first.scope==="program" ? "Program rule" : first.kind==="contract" || rows.some(r=>r.stage==="contracted") ? "Agreement" : "Plan";
   return <article className="q-study" tabIndex={-1}>
+    <h2>{title[0]}</h2>
+    {first.scope==="program" && <p className="q-subtitle">Program-wide measure</p>}
     <div className="q-type">{subjects[first.topic]} · {region} <strong data-status={result?.outcome}>
       {delivery ? status : phase}
     </strong></div>
-    <h2>{title[0]}</h2>
-    {first.scope==="program" && <p className="q-subtitle">Program-wide measure</p>}
     {title.length>1 && <p className="q-subtitle">{title.slice(1).join(" · ")}</p>}
     {rows.length>1 ? <div className="q-stages" role="group" aria-label="Select a record to inspect">
       {rows.map((r,i)=><button key={r.id} type="button" aria-pressed={r===point} data-stage={r.stage}

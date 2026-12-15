@@ -50,8 +50,9 @@ export function ProjectHistory({ records, sites, noise = false }: {
     {!rows.length && <p>No documented events match those filters.</p>}
     {rows.slice(0,limit).map((m,i) => <article key={i} data-kind={m.kind} className="event-row">
       <time dateTime={m.date}>{m.date}</time>
-      <div><span className="event-kind">{m.kind}</span><span className="eyeline">{issues[m.topic]} · {events[m.event]}</span>
+      <div>
         <h3><a href={siteUrl(m.site)}>{names.get(m.site)}</a></h3>
+        <span className="event-kind">{m.kind}</span><span className="event-meta">{issues[m.topic]} · {events[m.event]}</span>
         <p>{m.text}</p><Source url={m.url}>{m.source}</Source>
       </div>
     </article>)}

@@ -7,10 +7,6 @@
   align-items:center; min-height:clamp(245px,21.5vw,307px);
 }
 .place-title {z-index:1;padding:32px 0 34px}
-.place-title .eyeline {color:var(--a);display:flex;align-items:center;gap:6px;letter-spacing:.1em;font-weight:500;flex-wrap:wrap}
-.area-heading[data-national=true] .eyeline:before {content:"";width:30px;height:2px;background:currentColor;margin-right:6px}
-.place-title .eyeline a {text-decoration:none}
-.place-title .eyeline a:hover {text-decoration:underline}
 .area-heading h1 {font-size:clamp(54px,6.35vw,95px);letter-spacing:-.028em;margin:5px 0 22px}
 .area-heading[data-national=true] h1 {font-size:clamp(61px,7.3vw,109px)}
 .area-heading h1 button {display:flex;align-items:center;gap:.18em;max-width:100%;text-align:left;letter-spacing:inherit;line-height:1.03;overflow-wrap:anywhere}
@@ -78,7 +74,6 @@
   .area-heading {display:flex;min-height:0}
   .place-title {width:100%;padding:22px 0 18px;pointer-events:none}
   .place-title :is(a,button) {pointer-events:auto}
-  .place-title .eyeline {max-width:62%;gap:2px;font-size:10px}
   .area-heading h1,.area-heading[data-national=true] h1 {font-size:clamp(37px,8.7vw,60px);max-width:62%;margin:7px 0 23px}
   .area-heading h1 svg {min-width:25px;min-height:25px}
   .locator {top:5px;bottom:68px;width:37%}
@@ -98,7 +93,6 @@
   .area-heading[data-national=true] {display:flow-root;padding-top:16px}
   .area-heading[data-national=true] .place-title {display:contents}
   .area-heading[data-national=true] h1 {font-size:clamp(48px,12vw,62px);margin:2px 0 3px;max-width:none}
-  .area-heading[data-national=true] .eyeline {max-width:none}
   .area-heading[data-national=true] .local-counts {position:absolute;bottom:18px;inset-inline:0;z-index:1}
   .locator[data-national=true] {position:relative;inset:auto;width:100%;height:clamp(151px,43vw,206px);margin-bottom:83px}
   .locator[data-national=true] canvas,.locator[data-national=true]::before {inset:-65px -10vw auto auto;height:calc(100% + 148px);width:120vw;mask-image:linear-gradient(180deg,transparent,#000 38%,#000 64%,transparent)}
@@ -116,8 +110,6 @@
 }
 
 /* Maintain a separate hit area above oversized serif capitals. */
-.area-heading .eyeline {position:relative;z-index:2}
-.area-heading .eyeline a {display:inline-flex;align-items:center;min-height:30px}
 .community {scrollbar-gutter:auto}
 .locator canvas {opacity:.41}
 .locator[data-national=true] canvas {mask-image:linear-gradient(90deg,transparent 8%,#000 48%)}

@@ -21,7 +21,7 @@ svg.story-print :is(rect,circle:not([fill])) {fill:currentColor}
 .story-reading-grid .story-period,.story-chart small,.story-key,.story-reading span,.story-dots small {
   color:var(--mb-muted);font:400 13px/1.5 var(--mb-mono);
 }
-.story-reading-grid .story-period {display:flex;align-items:center;gap:8px}
+.story-reading-grid .story-period {margin-top:16px;display:flex;align-items:center;gap:8px}
 .story-period svg {color:var(--story-ink)}
 .community .story-reading-grid h2 {font-size:clamp(37px,3.65vw,53px);line-height:1.04;max-width:29ch;margin:12px 0 16px;text-wrap:balance}
 .story-reading-grid p {margin:6px 0 0;font-size:clamp(16px,1.2vw,18px)}

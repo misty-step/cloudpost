@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Info, Map as MapIcon, Pause, Play, Search } from "lucide-react";
+import { FeedbackButton } from "./Feedback";
+import { ArrowUpRight, Info, Map as MapIcon, Search } from "lucide-react";
 import type { ResolvedTheme } from "../lib/types";
 import "../styles/horizon.css";
 
@@ -36,27 +36,15 @@ function Overlook({theme}: {theme: ResolvedTheme}) {
 export function Horizon({openPicker, about, theme}: {
   openPicker: () => void; about: () => void; theme: ResolvedTheme;
 }) {
-  const footer = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(false);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (!footer.current || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting));
-    observer.observe(footer.current);
-    return () => observer.disconnect();
-  }, []);
-  const label = paused ? "Play landscape animation" : "Pause landscape animation";
-  return <footer id="footer" className="horizon mb-footer-illustrated" ref={footer} data-animate={active && !paused}>
+  return <footer id="footer" className="horizon mb-footer-illustrated">
     <div className="horizon-colophon">
       <a href="/" className="horizon-home" aria-label="Cloudpost home">Cloudpost</a>
       <nav aria-label="Footer">
         <button onClick={openPicker} aria-haspopup="dialog"><Search aria-hidden size={17}/> Find a county</button>
         <a href="/?map=1" aria-label="Explore the site map"><MapIcon aria-hidden size={17}/> Site map <ArrowUpRight aria-hidden size={14}/></a>
         <button onClick={about} aria-haspopup="dialog" aria-label="About Cloudpost"><Info aria-hidden size={17}/> About</button>
+        <FeedbackButton/>
       </nav>
-      <button className="horizon-motion" aria-label={label} title={label} onClick={()=>setPaused(!paused)}>
-        {paused ? <Play aria-hidden size={16}/> : <Pause aria-hidden size={16}/>}
-      </button>
     </div>
     <Overlook theme={theme}/>
   </footer>;

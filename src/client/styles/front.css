@@ -21,9 +21,8 @@
 .front-band {border-bottom:var(--border)}
 .front {isolation:isolate;position:relative;display:flex;align-items:center;min-height:clamp(378px,36vw,520px)}
 .front-copy {width:48%;position:relative;padding-block:38px}
-.front-copy .eyeline,.front-stories .eyeline {display:flex;align-items:center;gap:11px;color:var(--a);font-weight:500}
-.front-copy .eyeline::before {content:"";width:28px;height:2px;background:currentColor}
-.front-copy h1 {font-size:clamp(43px,4.54vw,64px);letter-spacing:-.026em;line-height:.99;max-width:8.7em;margin:16px 0 34px;text-wrap:balance}
+.front-stories .story-place {display:flex;align-items:center;gap:11px;color:var(--a);font-weight:500}
+.front-copy h1 {font-size:clamp(43px,4.54vw,64px);letter-spacing:-.026em;line-height:.99;max-width:8.7em;margin:0 0 34px;text-wrap:balance}
 .front-copy em {color:var(--a);white-space:nowrap}
 .front .front-find {display:flex;width:min(100%,416px);gap:13px;align-items:center;padding:8px 8px 8px 23px;
   font-size:18px;border-radius:48px;background:var(--mb-surface);border:1px solid var(--cp-stroke);
@@ -43,12 +42,12 @@
 @media (width > 910px) {
   .front-stories a:not(:nth-child(3n+1))::before {content:"";position:absolute;inset-block:0;left:calc(-1*var(--gutter));border-left:var(--border)}
 }
-.front-stories .eyeline {justify-content:space-between;gap:5px}
-.front-question {display:flex;align-items:center;gap:clamp(15px,1.4vw,24px);margin:15px 0}
+.front-stories .story-place {justify-content:space-between;gap:5px;margin-top:auto;font-size:15px}
+.front-question {display:flex;align-items:center;gap:clamp(15px,1.4vw,24px);margin:0 0 15px}
 .front-question h3 {margin:0;font:400 clamp(26px,2.19vw,32px)/1.02 var(--mb-display);letter-spacing:-.017em}
 .front-question svg {width:22%;flex:none;fill:var(--mb-accent)}
 .front-stories a:nth-child(2) .front-question svg {fill:var(--cp-teal)}
-.front-stories small {margin-top:auto;color:var(--muted);font:500 12px/1.4 var(--mb-mono)}
+.front-stories small {margin-top:4px;color:var(--muted);font:500 12px/1.4 var(--mb-mono)}
 .front-crumbs>nav,.front-crumbs a {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .front-crumbs>nav {padding-top:20px;color:var(--cp-sky-ink);font-size:14px}
 .front-crumbs a {text-decoration:none;min-height:30px}
@@ -61,8 +60,8 @@
 .front-topics svg {color:var(--a);flex:none}
 .front-topics a:hover {text-decoration:underline;text-underline-offset:4px}
 @media (prefers-reduced-motion:no-preference) {
-  .front-stories .eyeline svg,.front-find span svg {transition:transform .25s}
-  .front-stories a:hover .eyeline svg,.front-find:hover span svg {transform:translateX(4px)}
+  .front-stories .story-place svg,.front-find span svg {transition:transform .25s}
+  .front-stories a:hover .story-place svg,.front-find:hover span svg {transform:translateX(4px)}
   .front-question svg rect {transform-box:fill-box;transform-origin:bottom;animation:front-rise .6s cubic-bezier(.22,.68,.1,1) backwards}
   .front-stories a:first-child svg rect {transform-origin:center;animation-name:front-ink}
   .front-stories a:last-child svg rect {transform-origin:left;animation-name:front-extend}
@@ -74,7 +73,7 @@
 }
 @media (max-width:1100px) {
   .front-topics nav {grid-template-columns:repeat(4,auto);justify-content:stretch}
-  .front-stories .eyeline,.front-stories small {font-size:11px}
+  .front-stories small {font-size:11px}
   .front .front-find {max-width:355px;font-size:16px}
   .front-find span {width:40px;height:40px}
 }
@@ -105,7 +104,7 @@
   .front .front-find {font-size:16px;max-width:390px;padding-left:20px}
   .front {display:block}
   .front-copy {width:100%;padding:31px 0 0}
-  .front-copy h1 {font-size:clamp(37px,8vw,54px);max-width:10em;margin:12px 0 22px;text-wrap:balance}
+  .front-copy h1 {font-size:clamp(37px,8vw,54px);max-width:10em;margin:0 0 22px;text-wrap:balance}
   .front .locator[data-national=true] {position:relative;inset:auto;width:100%;height:clamp(218px,73vw,356px)}
   .front .locator[data-national=true] .atlas-print {inset:8% 0 auto;height:73%}
   .front .locator[data-national=true] :is(canvas),.front .locator[data-national=true]::before {inset:-36px -10vw auto auto;width:120vw;height:calc(100% + 60px);mask-image:linear-gradient(180deg,transparent,#000 35%,#000 72%,transparent)}
@@ -115,15 +114,14 @@
 @media (max-width:540px) {
   .front-stories a {column-gap:16px;grid-template-columns:62px 1fr;row-gap:6px}
   .front-question h3 {font-size:clamp(24px,6.9vw,30px)}
-  .front-stories .eyeline {font-size:10px}
-  .front-stories .eyeline svg {width:16px;flex:none}
+  .front-stories .story-place {font-size:14px}
+  .front-stories .story-place svg {width:16px;flex:none}
   .front-stories small {font-size:10.5px}
   .front-mast nav {gap:12px}
   .front-mast[data-home=false] nav .icon {display:none}
   .front-mast .wordmark {font-size:28px}
   .front-mast .wordmark img {width:29px}
   .front-copy h1 {font-size:clamp(37px,10.9vw,50px)}
-  .front-copy .eyeline {font-size:11px}
   .front-crumbs>nav {font-size:13px;gap:5px;padding-top:14px}
   .front-topics a {font-size:14px;gap:5px}
   .community .front-stories h2 {font-size:clamp(28px,8.35vw,38px)}
@@ -136,7 +134,8 @@
   .front-topics a {font-size:13px}
 }
 .explorer-return {background:var(--mb-surface);border-bottom:var(--border)}
-.explorer-return a {width:var(--cp-page);margin:auto;display:flex;align-items:center;min-height:41px;font-size:14px;color:var(--a);text-decoration:none}
+.explorer-return nav {width:var(--cp-page);margin:auto;display:flex;align-items:center;gap:0 9px;flex-wrap:wrap}
+.explorer-return a {display:flex;align-items:center;min-height:41px;font-size:14px;color:var(--a);text-decoration:none}
 .explorer-return a:hover {text-decoration:underline}
 .front-topics+.pledges {margin-top:12px}
 .community:focus {outline:none}
@@ -164,7 +163,7 @@
 .shelf-count {font:12px/1.5 var(--mb-mono);margin:16px 0 25px;color:var(--muted)}
 .front-stories>div {row-gap:38px}
 .front-stories a {min-width:0;position:relative;border-radius:2px}
-.front-stories .eyeline svg {flex:none}
+.front-stories .story-place svg {flex:none}
 .front-stories a:hover h3,.front-stories a:focus-visible h3 {color:var(--a)}
 .front-stories a .front-question svg.story-print {width:22%;fill:currentColor}
 .front-stories a .front-question h3 {overflow-wrap:anywhere}

@@ -7,7 +7,7 @@
 }
 .local-lead[data-water=true] {--lead-color:var(--cp-teal)}
 .local-lead[data-chart=true] {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:7%}
-.lead-basis {display:flex;gap:8px;align-items:center;color:var(--mb-muted);font:500 13px/1.4 var(--mb-mono)}
+.lead-basis {margin-top:14px;display:flex;gap:8px;align-items:center;color:var(--mb-muted);font:500 13px/1.4 var(--mb-mono)}
 .lead-basis svg {color:var(--lead-color)}
 .community .local-lead h2 {font-size:clamp(33px,3.25vw,49px);line-height:1.06;margin:12px 0;max-width:35ch;overflow-wrap:anywhere}
 .local-lead h2 em {color:var(--lead-color)}

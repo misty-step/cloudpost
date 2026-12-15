@@ -9,8 +9,7 @@
 .community :is(h1,h2,h3,p) {text-wrap:pretty}
 .community button:hover,.community a:hover,.page-links a:hover {color:var(--mb-accent-text)}
 .folio {width:min(92%,1190px);margin:auto;padding-bottom:60px}
-.eyeline, .impact-site>span+span, .event-row time,.change,.guide,.impact-bars small,.impact-single b,.impact-totals b {font:400 12px/1.4 var(--mb-mono);font-variant-numeric:tabular-nums}
-.eyeline {text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.reading-period,.event-meta,.plot-unit, .impact-site>span+span, .event-row time,.change,.guide,.impact-bars small,.impact-single b,.impact-totals b {font:400 12px/1.4 var(--mb-mono);font-variant-numeric:tabular-nums}
 .community h2 {font-size:clamp(38px,4.2vw,62px);letter-spacing:-.023em;line-height:1.11}
 .impact-main>h2,section.project-history>h2 {margin:30px 0 18px}
 .metric-controls {align-items:end;gap:12px;flex-wrap:wrap}
@@ -93,7 +92,7 @@
 .place-picker>div>div:first-child {padding:12px 12px 12px 20px;gap:12px;border-bottom:1px solid}
 .place-picker input {min-width:0;background:none;flex:1;border:0;padding:8px 2px;font-size:17px}
 .choices {overflow:auto;padding:0 20px 20px;overscroll-behavior:contain}
-.choices .eyeline {padding:22px 0 10px}
+.choices .choice-count {padding:12px 0;color:var(--muted)}
 .choices button {display:block;min-height:46px;width:100%;text-align:left;border-bottom:var(--border)}
 .choices button:hover,.choices button[aria-pressed=true] {color:var(--a)}
 .caution {color:var(--muted);font-size:15px;max-width:90ch}
@@ -129,13 +128,12 @@
   .utilities .find-place.pill {width:44px;padding:0;margin-right:4px}
   .overview .utilities .find-place svg {display:block;margin:0}
   .find-place span {display:none}
-  .eyeline {font-size:10px}
   .impact-main>h2,.community h2 {font-size:36px}
   .impact-spread {grid-template-columns:minmax(0,1fr);gap:16px;padding:17px 0 14px;margin-top:16px}
   .big-reading {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 15px;border:none;padding:0}
-  .big-reading .eyeline,.change {grid-column:1/-1}
-  .big-reading h3 {font-size:16px;margin:0;grid-area:2/2;line-height:1.26}
-  .big-reading p {font-size:13px;grid-area:3/2;margin:0}
+  .big-reading .reading-period,.change {grid-column:1/-1}
+  .big-reading h3 {font-size:16px;margin:0;grid-area:1/2;line-height:1.26}
+  .big-reading p {font-size:13px;grid-area:2/2;margin:0}
   .big-reading strong {font-size:60px;margin:4px 0}
   .big-reading strong[data-long=true] {font-size:40px}
   .big-reading .units {font-size:14px;grid-area:3/1}
@@ -186,7 +184,6 @@
 .impact-bars button:last-child small {right:0}
 .impact-bars button:first-of-type small {left:0}
 .impact-bars button:only-of-type small {left:auto}
-.plot-label .eyeline {text-transform:none}
 .chart-notes[data-same=true] {display:block}
 .chart-notes[data-same=true] .source-line {max-width:100%}
 .same-source {font-size:14px;margin-top:4px}

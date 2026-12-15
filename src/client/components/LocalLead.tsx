@@ -35,9 +35,9 @@ function Lead({ title, description, basis, date, source, url, topic, metric, gra
   const subject = topic === "noise" ? "Noise" : topics[topic];
   return <section className="local-lead" data-chart={!!graphic} data-water={topic.startsWith("water")}>
     <div>
-      <div className="lead-basis"><Icon size={16} aria-hidden /> {basis} · <time dateTime={date}>{when(date)}</time></div>
       <h2 aria-live={graphic ? "polite" : undefined} aria-atomic="true">{title}</h2>
       <p>{description}</p>
+      <div className="lead-basis"><Icon size={16} aria-hidden /> {basis} · <time dateTime={date}>{when(date)}</time></div>
       <div className="lead-links">
         <Source url={url}>{source}</Source>
         {source.startsWith("M. J. Bommarito") &&

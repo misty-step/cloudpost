@@ -54,15 +54,6 @@
 }
 .horizon-colophon nav :is(a,button):is(:hover,:focus-visible)::after {transform:scaleX(1)}
 .horizon-colophon nav svg {color:var(--mb-accent-text)}
-.horizon-colophon .horizon-motion {
-  margin-right:-6px;
-  width:44px;
-  justify-content:center;
-  border-radius:50%;
-  border:1px solid var(--cp-stroke);
-  color:var(--mb-accent-text);
-}
-.horizon-colophon .horizon-motion:hover {background:var(--cp-wash)}
 .horizon-print {
   position:relative;
   aspect-ratio:2400 / 984;
@@ -74,10 +65,9 @@
 .horizon-print :is(picture,img,svg) {display:block;width:100%;height:100%}
 .horizon-print svg {position:absolute;inset:0}
 .horizon-current,.horizon-stars {opacity:.55}
-@media (max-width:720px) {
-  .horizon-colophon {display:grid;grid-template-columns:1fr auto;row-gap:10px}
-  .horizon-colophon nav {grid-column:1/-1;grid-row:2;gap:0 clamp(12px,4vw,28px);font-size:15px}
-  .horizon-colophon .horizon-motion {grid-column:2;grid-row:1;margin-right:0}
+@media (max-width:840px) {
+  .horizon-colophon {display:flex;flex-direction:column;align-items:start;gap:10px}
+  .horizon-colophon nav {gap:0 clamp(12px,3vw,28px);font-size:15px}
   .horizon-colophon .lucide-arrow-up-right {display:none}
   .horizon-print {aspect-ratio:1080 / 514}
   /* The narrow plate has the same height and trims 279 of 2,962 source
@@ -89,12 +79,8 @@
   .horizon-colophon nav :is(button,a) {gap:4px}
   .horizon-colophon .horizon-home {font-size:37px}
 }
-@media (max-width:345px) {
-  .horizon-colophon nav svg {display:none}
-  .horizon-colophon nav {gap:0 24px}
-}
-@media (prefers-reduced-motion:reduce) {
-  .horizon-colophon .horizon-motion {display:none}
+@media (max-width:480px) {
+  .horizon-colophon nav {display:grid;grid-template-columns:auto auto;gap:0 26px}
 }
 @media (prefers-reduced-motion:no-preference) {
   .horizon-colophon nav :is(button,a)::after {transition:transform .24s var(--mb-ease-out)}
@@ -105,7 +91,6 @@
   .horizon-current path {animation:horizon-glint 3.5s ease-in-out alternate infinite}
   .horizon-current path+path {animation-delay:-3s}
   .horizon-stars circle {animation:horizon-light 2.5s ease-in-out alternate infinite}
-  .horizon[data-animate=false] .horizon-print :is(g,path,circle) {animation-play-state:paused}
   @keyframes horizon-glide {
     0% {transform:translate(-260px,14px);opacity:0}
     12% {opacity:.9}

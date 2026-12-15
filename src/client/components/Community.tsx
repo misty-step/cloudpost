@@ -3,7 +3,7 @@ import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, Check, ChevronDow
 import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { EvidenceBook, FacilityIndexItem, ImpactTopic, StoryEdition } from "@shared/types";
-import { communityId, defaultTopic, features, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
+import { communityId, defaultTopic, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
 import { About, Front, Shelf, featured } from "./Front";
 import { Breadcrumbs, Region } from "./Region";
@@ -79,10 +79,8 @@ function PlacePicker({place, onPick, dialog}: {
         }}/>
         <button className="icon" onClick={()=>dialog.current?.close()} aria-label="Close"><X size={19}/></button></div>
       <div className="choices" id="places" ref={choices} role="listbox" aria-label="Places">
-        {text && <div className="eyeline" role="status">{number(matches.length)} {matches.length===1?"match":"matches"}</div>}
+        {text && <div className="choice-count" role="status">{number(matches.length)} {matches.length===1?"match":"matches"}</div>}
         {matches.slice(0,limit).map((k,i)=><div key={k}>
-          {!text && (i===0 || i===features.length || i===features.length+Object.keys(STATE_NAMES).length) &&
-            <div className="eyeline">{i===0?"Featured places":i===features.length?"States and DC":"Counties and equivalents"}</div>}
           <button tabIndex={-1} role="option" id={"place-"+i} data-cursor={i===cursor} aria-selected={k===place} onClick={()=>choose(k)}>
             {k==="US" ? <Globe2 size={17}/> : <MapPinned size={17}/>}
             {placeName(k)}
@@ -239,17 +237,10 @@ export function Community({ catalog, header, theme }: {
         </section>
 
       </> : <>
-      <div className="explorer-return"><a href={place==="US"?"/":"/?impact="+place+(selected?"&story="+encodeURIComponent(selected):"")}>← {placeName(place)} overview</a></div>
+      <div className="explorer-return"><nav aria-label="Related places"><a href={place==="US"?"/":"/?impact="+place+(selected?"&story="+encodeURIComponent(selected):"")}>← {placeName(place)} overview</a>{state && <> · <a href={regionUrl(state)}>{STATE_NAMES[state]}</a></>}{place!=="US" && <> · <a href={regionUrl("US")}>United States</a></>}</nav></div>
       <div className="atlas-band">
         <section className="area-heading" data-national={place==="US"}>
           <div className="place-title">
-            <div className="eyeline">
-              {place==="US" ? <>Data center atlas</> : <>
-                <a href={regionUrl("US")}>United States</a><ChevronRight size={13}/>
-                {state && <><a href={regionUrl(state)}>{STATE_NAMES[state]}</a><ChevronRight size={13}/></>}
-                {area ? (area.fips.length===5 ? "Local area":"City") : "Data centers"}
-              </>}
-            </div>
             <h1><button aria-label={"Change place, " + placeName(place)} onClick={openPicker}>
               {area?.name ?? placeName(place)} <ChevronDown aria-hidden/>
             </button></h1>

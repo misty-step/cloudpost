@@ -83,7 +83,7 @@
 
 /* The site record uses a common right edge for known and missing quantities. */
 .cp-place, .cp-place > span, .cp-site .cp-community, .cp-metrics h3 { display: flex; align-items: center; gap: 6px }
-.cp-place { flex-wrap: wrap; justify-content: space-between; color: var(--mb-accent-text); font-weight: 500 }
+.cp-place { margin: 10px 0; flex-wrap: wrap; justify-content: space-between; color: var(--mb-accent-text); font-weight: 500 }
 .cp-place small { color: var(--mb-ink); background: var(--cp-wash); padding: 2px 8px; border-radius: 5px }
 .cp-site .cp-operator { color: var(--mb-muted); margin: 0 }
 .cp-site .cp-community { min-height: 44px; font-weight: 500; text-decoration: none }
@@ -91,8 +91,6 @@
 .cp-metrics { margin: 6px 0 10px }
 .cp-metrics h3, .cp-compare .cp-band th {
   font: 500 12px/1.4 var(--mb-mono);
-  letter-spacing: .06em;
-  text-transform: uppercase;
   padding: 8px 10px;
   background: var(--cp-wash);
   color: var(--mb-accent-text);

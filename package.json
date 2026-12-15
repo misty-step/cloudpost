@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "cli": "bun run scripts/cli.ts",
+    "feedback": "bun run scripts/feedback.ts",
     "research": "bun run scripts/research.ts",
     "backfill": "bun run scripts/backfill.ts",
     "nightly": "bun run scripts/nightly.ts",

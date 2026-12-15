@@ -10,6 +10,7 @@ import type {
 export interface Env {
   ASSETS?: Fetcher;
   DB?: D1Database;
+  FEEDBACK_LIMIT?: {limit: (input:{key:string})=>Promise<{success:boolean}>};
   EIA_API_KEY?: string;
   ENVIRONMENT?: string;
   RELEASE?: string;

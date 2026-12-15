@@ -56,7 +56,6 @@ export function Front({ sites, theme, openPicker, changePlace }: {
     <section className="front-band">
       <div className="front">
         <div className="front-copy">
-          <div className="eyeline">United States</div>
           <h1>What do data centers bring to <em>your community?</em></h1>
           <button className="front-find" onClick={openPicker} aria-haspopup="dialog">
             <Search size={19} aria-hidden/>Find your county or state
@@ -148,11 +147,11 @@ export function Shelf({data, edition, params, update}: {
     </>}
     <div>{visible.map(c=><a key={c.id}
       href={"/?impact="+c.place+(c.detail?"&story="+encodeURIComponent(c.id):"")}>
-      <span className="eyeline">{placeName(c.place)} <ArrowRight size={20} aria-hidden/></span>
       <div className="front-question">
         {c.detail ? <StoryPrint story={c.detail}/> : data && <Preview data={data} place={c.place}/>}
         <h3>{c.question}</h3>
       </div>
+      <span className="story-place">{placeName(c.place)} <ArrowRight size={20} aria-hidden/></span>
       <small>{c.credit}</small>
     </a>)}</div>
     {expanded && (matches.length>limit ? <button className="pill shelf-more" onClick={()=>setLimit(n=>n+9)}>Show more stories <ChevronDown size={16}/></button> :

@@ -27,9 +27,9 @@ function Story({ basis, claim, deck, limit, question, evidence, figure, topic, o
     <div className="fs-sky">
       <div className="fs-lead">
         <div>
-          <div className="fs-label">{basis}</div>
           <h1 id="fs-claim">{claim}</h1>
           <p className="fs-deck">{deck}</p>
+          <div className="fs-label">{basis}</div>
           <p className="fs-limit">{limit}</p>
           <div className="fs-actions">
             <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
@@ -54,11 +54,10 @@ function Story({ basis, claim, deck, limit, question, evidence, figure, topic, o
   </section>;
 }
 
-function Fact({ label, title, text, children, openTopic, topic }: Pick<Props, "openTopic"> & {
-  label: string; title: string; text: string; children: ReactNode; topic: Topic;
+function Fact({ title, text, children, openTopic, topic }: Pick<Props, "openTopic"> & {
+  title: string; text: string; children: ReactNode; topic: Topic;
 }) {
   return <article className="fs-fact">
-    <div className="fs-label">{label}</div>
     <h2>{title}</h2>
     <p>{text}</p>
     <details>
@@ -119,13 +118,13 @@ function Loudoun({ data, openTopic }: Props) {
       {rows.length > 1 && <Segment label="Fiscal year" value={current.period} onChange={select}
         options={rows.map(r => ({ id: r.period, label: r.period }))} />}
     </>}>
-    {water && potable && recycled && <Fact label="Water supply" topic="water" openTopic={openTopic}
+    {water && potable && recycled && <Fact topic="water" openTopic={openTopic}
       title={(potable.value + recycled.value).toFixed(1) + " million gallons a day"}
       text={"In 2025, data centers in Loudoun Water’s central service area used " + potable.value + " million gallons of drinking water and " + recycled.value + " million gallons of reclaimed water on an average day."}>
       <p>The utility’s service area differs from the county. The figures describe the group, so they can’t tell us how much any single facility used.</p>
       <Source url={potable.url ?? water.url}>Loudoun Water · Average daily use</Source>
     </Fact>}
-    {first && last && <Fact label="Budget share" topic="tax" openTopic={openTopic} title="Did the county rely on it more?"
+    {first && last && <Fact topic="tax" openTopic={openTopic} title="Did the county rely on it more?"
       text={"This tax brought in $" + Math.round((last.equipment - first.equipment) / 1e6) + " million more in fiscal 2025 than in 2023. Its share of general fund revenue stayed close to a quarter in both years."}>
       <p>General fund revenue rose from ${(first.total / 1e9).toFixed(2)} billion to ${(last.total / 1e9).toFixed(2)} billion. The tax accounted for {first.share.toFixed(2)}% in 2023 and {last.share.toFixed(2)}% in 2025.</p>
       {sources}
@@ -178,12 +177,12 @@ function PrinceWilliam({ data, openTopic }: Props) {
       </div>
       <small>Choose a month to see the billed volume.</small>
     </div>}>
-    {tax && revenue && <Fact label="Public money" topic="tax" openTopic={openTopic} title={"$" + revenue.value + " million in county revenue"}
+    {tax && revenue && <Fact topic="tax" openTopic={openTopic} title={"$" + revenue.value + " million in county revenue"}
       text="The county’s preliminary 2024 data center total includes property and equipment taxes, fees and licenses. A tax rate increase explains part of the growth.">
       <p>The county attributes over $51.9 million of the increase to a higher equipment tax rate. This is gross revenue before service costs.</p>
       <Source url={revenue.url ?? tax.url}>County revenue report · Table 9</Source>
     </Fact>}
-    {jobs && staff && <Fact label="Employment" topic="jobs" openTopic={openTopic} title={number(staff.value) + " operating jobs estimated"}
+    {jobs && staff && <Fact topic="jobs" openTopic={openTopic} title={number(staff.value) + " operating jobs estimated"}
       text="A county study estimated how many people worked at operating facilities in 2022. Construction jobs are separate.">
       <p>The model uses floor area, vacancy and staffing assumptions. It can’t tell us how many workers lived in the county.</p>
       <Source url={staff.url ?? jobs.url}>PFM study for the county · Tables 11–12</Source>
@@ -226,12 +225,12 @@ function Richland({ data, openTopic }: Props) {
       {plans.length > 1 && <Segment label="Company plan" value={current.period} onChange={select}
         options={plans.map(p => ({ id: p.period, label: p.period.slice(0, 4) + " plan" }))} />}
     </>}>
-    <Fact label="Local business" topic="jobs" openTopic={openTopic} title="Over $875 million in contracts"
+    <Fact topic="jobs" openTopic={openTopic} title="Over $875 million in contracts"
       text="By December 2025, Meta said it had signed contracts worth more than $875 million with Louisiana businesses.">
       <p>This statewide figure doesn’t measure parish income or how much money contractors have received.</p>
       <Source url="https://www.opportunitylouisiana.gov/news/one-year-in-metas-richland-parish-data-center-supports-louisiana-economy-with-875m-in-contracts">Louisiana Economic Development · December 2025</Source>
     </Fact>
-    {latest && <Fact label="Power supply" topic="electricity" openTopic={openTopic} title="More power plants in the plan"
+    {latest && <Fact topic="electricity" openTopic={openTopic} title="More power plants in the plan"
       text="In July 2026, Meta described a deal with Entergy to fund seven new gas plants as part of a larger grid expansion.">
       <p>The deal alone can’t establish what households will pay. Approved rates and actual bills will help answer that question.</p>
       <Source url={latest.url}>Meta · July 2026</Source>

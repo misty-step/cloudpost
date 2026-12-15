@@ -20,6 +20,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  "ratelimits": [
+    { "name": "FEEDBACK_LIMIT", "namespace_id": "713842", "simple": { "limit": 8, "period": 60 } }
+  ],
   "triggers": {
     "crons": ["0 * * * *", "10,20,30,40,50 * * * *"]
   },

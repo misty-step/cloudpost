@@ -14,7 +14,7 @@
   gap:7%;
 }
 .fs-lead {align-items:center;padding:clamp(24px,3vw,44px) 0 clamp(34px,4vw,62px);min-height:442px}
-.fs-label {font:500 13px/1.4 var(--mb-mono);color:var(--mb-muted)}
+.fs-label {margin-top:14px;font:500 13px/1.4 var(--mb-mono);color:var(--mb-muted)}
 .fs-lead h1,.fs-missing h1 {
   font:400 clamp(49px,4.65vw,74px)/1.035 var(--mb-display);
   margin:14px 0 20px;
@@ -23,7 +23,7 @@
 }
 .fs-lead h1 em {white-space:nowrap;color:var(--fs-color)}
 .fs-deck {max-width:54ch;font-size:clamp(17px,1.37vw,20px)}
-.fs-lead .fs-limit {font-size:15px;max-width:58ch;margin-top:10px;color:var(--mb-muted)}
+.fs-lead .fs-limit {font-size:15px;max-width:58ch;margin-top:4px;color:var(--mb-muted)}
 .fs-actions {display:flex;gap:0 24px;flex-wrap:wrap;margin-top:10px}
 .fs-actions button,.fs-fact summary,.field-story .fs-explore,.field-story a {
   display:flex;

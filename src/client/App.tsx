@@ -1,3 +1,4 @@
+import { FeedbackButton } from "./components/Feedback";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Map as MapIcon, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
@@ -93,7 +94,7 @@ export function App() {
   }, []);
   if (!data) return <main className="loading" role="status">
     <img width="32" alt="" src="/mark.svg"/>Cloudpost
-    {failed ? <><p>Couldn’t load the site index.</p><button className="pill primary" onClick={() => location.reload()}>Try again</button></> : <p>Loading the atlas…</p>}
+    {failed ? <><p>Couldn’t load the site index.</p><button className="pill primary" onClick={() => location.reload()}>Try again</button><FeedbackButton/></> : <p>Loading the atlas…</p>}
   </main>;
   return communityPage ? <Overview sites={data.facilities}/> : <Atlas data={data}/>;
 }
@@ -111,6 +112,7 @@ function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
         {!home && <button onClick={open} aria-label="Find a place"><Search aria-hidden size={17}/><span>Find a place</span></button>}
         <a href={mapUrl(place)}><MapIcon aria-hidden size={17}/>Site map</a>
         <button onClick={about}>About</button>
+        <FeedbackButton/>
         {!home && <CopyLink/>}
         <button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={18}/></button>
       </nav>
@@ -161,7 +163,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
   }, [selected, view, lens, basemap, filters, pins, panel]);
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (panel || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (panel || document.querySelector("dialog[open]") || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
         if (selected) setSelectedId(null);
         else if (expanded) setExpanded(false);
@@ -185,6 +187,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
       <nav className="page-links"><a href={"/?impact="+encodeURIComponent(selected ? areaOf(selected) : filters.area ?? (filters.states.length === 1 ? filters.states[0] : "US"))}>Community impact</a><a aria-current="page" href="/?map=1">Site map</a></nav>
       <div className="utilities">
         <button className="pill" aria-label="Filings and grid" onClick={() => setPanel("updates")}><Activity size={17}/>Filings<span> and grid</span></button>
+        <FeedbackButton compact/>
         <button className="icon" title="Download sites" aria-label="Download sites" onClick={() => setPanel("exports")}><Download size={18}/></button>
         <button className="icon" aria-label={themeLabel} title={themeLabel} onClick={() => setMode(modes[mode])}><ThemeIcon size={19}/></button>
       </div>
