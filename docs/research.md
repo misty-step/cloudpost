@@ -255,7 +255,9 @@ and DC, plus the overlapping city of West Des Moines, with the available bulk
 reports. The nightly web pass covers every place with catalog listings plus
 16 rotating places without listings. Search topics and starting places rotate.
 If the provider requests a long pause, direct searches of official sites still
-run. The retry pass takes up to 190 pending searches. Use the following for a
+run. The retry pass takes up to 190 pending searches, ordered by the date
+each entered the queue. Later sitemap visits leave that date intact.
+Use the following for a
 full search of all listed places using a combined query. Reuse successful
 leads from a previous full search by adding `-f resume=RUN_ID`.
 

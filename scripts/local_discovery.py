@@ -106,7 +106,7 @@ def assignments(groups, day, full):
 
 
 def outstanding(groups, coverage, day):
-    due = sorted((row["search"]["day"], k) for k,row in coverage.items()
+    due = sorted((row["search"].get("pendingSince", row["search"]["day"]), k) for k,row in coverage.items()
                  if k in groups and row.get("search") and
                  row["search"].get("web") in {"unavailable","limited","deferred"})
     for i, (_,key) in enumerate(due[:190]):

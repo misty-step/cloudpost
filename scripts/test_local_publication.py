@@ -1,7 +1,7 @@
 import unittest
 
 from local_history import listing, policy
-from local_publish import merge, valid
+from local_publish import merge, search_update, valid
 from local_discovery import assignments, links, outstanding
 from local_official import domain, parse_page
 
@@ -23,6 +23,23 @@ class LocalPublicationTests(unittest.TestCase):
         state = {k:{"search":{"web":s,"day":"2026-01-01"}} for k,s in
                  zip(groups, ["deferred","found","no-match","limited"])}
         self.assertEqual([k for k,_ in outstanding(groups,state,1)],["a","d"])
+
+    def test_daily_sitemap_checks_do_not_starve_deferred_searches(self):
+        groups = {str(i):{"name":str(i), "state":"VA"} for i in range(444)}
+        coverage = {k:{"search":{"web":"limited", "day":"2026-01-01"}} for k in groups}
+        searched = set()
+        for n in [2,3,4]:
+            day = f"2026-01-0{n}"
+            batch = list(outstanding(groups, coverage, n))
+            self.assertEqual(len(batch), 190)
+            for key,_ in batch:
+                searched.add(key)
+                coverage[key]["search"] = search_update(coverage[key]["search"], {"status":"found"}, 1, day)
+                self.assertNotIn("pendingSince", coverage[key]["search"])
+            for row in coverage.values():
+                row["search"] = search_update(row["search"], {"status":"deferred"}, 2, day)
+                self.assertEqual(row["search"]["day"], day)
+        self.assertEqual(searched, set(groups))
 
     def test_named_commitment_and_report(self):
         def rows(text):

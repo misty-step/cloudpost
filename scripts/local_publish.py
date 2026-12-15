@@ -64,6 +64,19 @@ def merge(previous, incoming, day):
     return sorted(known.values(),key=lambda r:(r["date"],r["title"],r["place"]),reverse=True),conflicts
 
 
+def search_update(previous, lead, pages, day):
+    if not lead.get("status"):
+        return previous
+    current = {"web":lead["status"], "sitemaps":lead.get("read", 0), "pages":pages, "day":day}
+    # A fresh sitemap visit must not reset a deferred search to the back
+    # of the queue, even when the full nightly pass touches every place.
+    pending = {"unavailable", "limited", "deferred"}
+    if current["web"] in pending:
+        current["pendingSince"] = (previous.get("pendingSince", previous["day"])
+                                   if previous and previous["web"] in pending else day)
+    return current
+
+
 def run(folder, previous, search):
     groups = json.loads((ROOT/"src/shared/areas.json").read_text())["groups"]
     day = date.today().isoformat()
@@ -109,9 +122,8 @@ def run(folder, previous, search):
     for k,g in groups.items():
         lead = leads.get(k,{})
         previous_search = old.get("coverage",{}).get(k,{}).get("search")
-        direct = {"web":lead.get("status"),"sitemaps":lead.get("read",0),"pages":pages.get(k,0),"day":day}
         coverage[k] = {"counts":dict(by_place[k]), "payrollYears":sum(g["fips"] in year for year in payroll.values()),
-                       "search":direct if lead.get("status") else previous_search}
+                       "search":search_update(previous_search, lead, pages.get(k,0), day)}
     totals = Counter(r["topic"] for r in records)
     core = [k for k,g in groups.items() if g["sites"]]
     substantive = {r["place"] for r in records if not (r["kind"]=="registry" and r["topic"]=="buildings")}

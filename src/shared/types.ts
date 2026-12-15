@@ -478,7 +478,7 @@ export interface LocalEdition {
   coverage: Record<string, {
     counts: Partial<Record<LocalFinding["topic"], number>>;
     payrollYears: number;
-    search: { day: string; web: string; sitemaps: number; pages: number } | null;
+    search: { day: string; web: string; pendingSince?: string; sitemaps: number; pages: number } | null;
   }>;
 }
 
