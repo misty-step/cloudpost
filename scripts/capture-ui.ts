@@ -176,7 +176,7 @@ try {
   assert.equal((await page.locator("h1").innerText()).trim(), "Colorado");
   assert.equal(await button("Water use").getAttribute("aria-pressed"), "true");
   await shot("state");
-  await page.locator(".area-heading").getByRole("link", {name:"United States", exact:true}).click();
+  await page.getByRole("navigation", {name:"Related places"}).getByRole("link", {name:"United States", exact:true}).click();
   await print.locator('[data-state="AL"]').focus();
   await page.keyboard.press("ArrowRight");
   assert.equal(await print.locator(":focus").getAttribute("data-state"), "AK");
@@ -240,7 +240,7 @@ try {
   await page.reload();
   await page.getByRole("table").waitFor();
   await page.locator("dialog .cp-remove").first().click();
-  assert.equal(await page.locator("dialog").count(), 0);
+  assert.equal(await page.getByRole("dialog").count(), 0);
   await button("Clear comparison").click();
   const search = page.getByRole("searchbox");
   await search.fill("nonsense123unmatched");
