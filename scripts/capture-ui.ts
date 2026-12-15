@@ -48,7 +48,7 @@ try {
   }
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list, .visual-story, .story-reading-grid, .story-switch, .horizon, .front-stories, .shelf-filters, .questions, .q-nav, .q-trial, .q-study, .record-room, .record-item").evaluateAll(
+    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list, .visual-story, .story-reading-grid, .story-switch, .horizon, .front-stories, .shelf-filters, .questions, .q-nav, .q-register, .q-results, .q-study, .record-room, .record-item").evaluateAll(
       nodes => nodes.filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2).map(n => n.className)
     );
     assert.deepEqual(overflow, [], name + " has horizontal overflow in " + overflow.join(", "));
@@ -71,11 +71,14 @@ try {
   await page.getByRole("searchbox",{name:"Search projects and plans"}).fill("14-HQJTC-028 jobs");
   await page.locator(".q-menu button").first().click();
   await button("Check for results").click();
-  assert.equal(await page.locator(".q-sample button").count(),10);
+  assert.equal(await page.locator(".q-results button").count(),5);
   assert.match(await page.locator(".q-study").innerText(), /84 jobs/);
   await shot("verified");
-  await page.locator(".q-sample button").nth(5).click();
-  assert.match(await page.locator(".q-study").innerText(), /Digital Realty/);
+  await page.getByLabel("Filter targets by state").selectOption("TX");
+  await page.locator('.q-results [data-status="missed"]:is(button)').click();
+  assert.match(await page.locator(".q-study").innerText(), /Fort Worth/);
+  await shot("audit");
+  await page.getByLabel("Filter targets by state").selectOption("");
   await button("Browse source records").click();
   await button("Social posts").click();
   await page.locator(".record-item summary").first().click();
@@ -257,6 +260,8 @@ try {
   await page.locator(".utilities .pill").click();
   await page.locator(".cp-feeds").waitFor();
   await shot("filings");
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".cp-live .mb-segment button[aria-pressed=true]").waitFor();
   await moveChoice(".cp-live .mb-segment", "Regional grid");
   await page.locator(".cp-region").first().waitFor();
   await shot("grid-feed");

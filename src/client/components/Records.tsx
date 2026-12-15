@@ -4,7 +4,7 @@ import { placeName } from "@shared/query";
 import { kinds, media, subjects } from "@shared/records";
 import type { EvidenceBook, EvidenceEntry } from "@shared/types";
 import { number } from "../lib/community";
-import { Source } from "./Evidence";
+import { References, Source } from "./Evidence";
 import "../styles/records.css";
 
 function RecordItem({r,solo}:{r:EvidenceEntry;solo:boolean}){
@@ -20,6 +20,7 @@ function RecordItem({r,solo}:{r:EvidenceEntry;solo:boolean}){
       {r.value!=null && <strong>{r.value.toLocaleString("en-US",{maximumFractionDigits:6})} {r.unit}</strong>}
       <p>{r.text}</p><p>{r.limit}</p>
       <Source url={r.url}>{r.source} · {r.locator}</Source>
+      <References links={r.references}/>
       {r.checked && <small>Source checked {r.checked}</small>}
       <nav>
         <a href={place}>{placeName(r.place)}</a>
@@ -42,7 +43,7 @@ export function Records({params,place,change}:{
   const head=useRef<HTMLDivElement>(null);
   const filter=(f:Record<string,string|null>)=>change({offset:null,...f});
   const query=new URLSearchParams({place});
-  for(const key of ["q","subject","medium","kind","deal","id","pilot","stage","site","outcome"]){
+  for(const key of ["q","subject","medium","kind","deal","id","pilot","stage","site","outcome","dataset","collection","scope"]){
     const val=params.get(key);
     if(val) query.set(key==="subject"?"topic":key,val.slice(0,250));
   }
@@ -93,12 +94,14 @@ export function Records({params,place,change}:{
       <span role="status">{result ? number(result.total)+" "+(result.total===1?"record":"records")+" · "+result.day :
         error?"Records unavailable":"Searching…"}</span>
       {query.size>1||offset ? <a href={"/?impact="+place+"&view=records"}><X size={16}/> Clear filters</a> : <>
+        <button onClick={()=>filter({kind:"lead"})}>Research leads</button>
         <button onClick={()=>filter({kind:"contract"})}>Agreements</button>
         <button onClick={()=>filter({kind:"account"})}>Local accounts</button>
         <button onClick={()=>filter({medium:"social"})}>Social posts</button>
         <button onClick={()=>filter({medium:"video"})}>Video</button>
       </>}
     </div>
+    {params.get("kind")==="lead" && <p className="room-credit">Unverified leads adapted from <Source url="https://datacenterfactcheck.org/data">Data Center Fact Check</Source> · Perspective Holdings, LLC · <Source url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Source></p>}
     {error && <button onClick={()=>retry(x=>x+1)}>Retry search</button>}
     {result && <>
       {!result.records.length && <p>No records match here. <a href="/?impact=US&view=records">Search the United States</a></p>}
@@ -114,7 +117,8 @@ export function Records({params,place,change}:{
       <p>Every row points to its source. A post records what someone said. A plan describes a future goal. Check the date, location and limits before comparing numbers. Multiple records can describe the same project.</p>
       <p>The CSV contains all matches. The SQLite database includes the national archive and historical observations. The evidence and history views join each finding to its source.</p>
       <a href={base+"&format=json"} download="cloudpost.json">Filtered JSON</a>
-      <a href="/api/pilot" download="pilot.json">Pilot results and selection</a>
+      <p>Research leads are adapted from <Source url="https://datacenterfactcheck.org/data">Data Center Fact Check</Source> by Perspective Holdings, LLC under <Source url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Source>. We match places, standardize fields and summarize listings. Open the original sources to check them.</p>
+      <a href="/api/coverage" download="coverage.json">State totals and target IDs</a>
     </details>
   </section>;
 }

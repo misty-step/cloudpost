@@ -132,7 +132,10 @@ export function Community({ catalog, header, theme }: {
   const stories = edition?.stories.filter(s=>s.place===place) ?? [];
   const selected = params.get("story");
   const guide = featured(place) && (!selected || (!publishing && !stories.some(s=>s.id===selected)));
-  const entries = edition?.commitments.filter(c=>place==="US" || c.place===place || localArea(c.place)?.state===place) ?? [];
+  const selectedState=params.get("jurisdiction")??"";
+  const tracking=place==="US" && ["delivery","promises"].includes(params.get("view")??"") &&
+    Object.hasOwn(STATE_NAMES,selectedState) ? selectedState : place;
+  const entries = edition?.commitments.filter(c=>tracking==="US" || c.place===tracking || localArea(c.place)?.state===tracking) ?? [];
   const pane = useRef<HTMLElement>(null);
   const moving = useRef(false);
   const focusView=useRef(params.has("view")||params.has("case"));
@@ -188,8 +191,8 @@ export function Community({ catalog, header, theme }: {
   const water = list.filter(hasWaterFigure).length;
   const questions=data && <Questions place={place} key={"questions-"+place} data={data} book={book} params={params} change={change}
     checking={checking} retry={retryBook} openTopic={viewTopic}
-    openRecords={()=>navigate(new URLSearchParams({impact:place,view:"records"}))}>
-    {entries.length>0 && <Commitments sites={list} place={place} entries={entries} checked={edition?.run ? edition.day : null}/>}
+    openRecords={()=>navigate(new URLSearchParams({impact:tracking,view:"records"}))}>
+    {entries.length>0 && !params.get("status") && <Commitments sites={list} place={tracking} entries={entries} checked={edition?.run ? edition.day : null}/>}
   </Questions>;
   return <>
     {header(place, openPicker, openAbout, !archive && !exploring && place==="US")}

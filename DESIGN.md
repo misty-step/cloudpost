@@ -47,6 +47,12 @@ a dated result. Distinguish projected, contracted and final amounts by text,
 texture and scale. Keep a quiet searchable record of sources a step away.
 Make attributed accounts readable alongside charts, with a path to each original.
 
+Lead the delivery view with the selected geography. Show the distribution
+of evidence across tracked targets, using distinct patterns, counts and
+plain-language labels. Select a state and a result to narrow the same list.
+Keep research leads one step away and label them before a reader expands a
+record. The ten initial awards are historical references.
+
 ## Tokens
 
 The following is Manaburn’s stylesheet, vendored alongside its fonts and

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { register, studyIndex } from "../src/shared/register.ts";
 import type { EvidenceEntry } from "../src/shared/types.ts";
 import { validateBook, validEntry, recordQuery, recordsCsv } from "../src/shared/records.ts";
 
@@ -34,4 +35,50 @@ test("filter records by geography, evidence and text, protect CSV cells",()=>{
   expect(query("place=19049&deal=test-1&stage=final&outcome=met")).toEqual([result]);
   expect(query("medium=news")).toEqual([]);
   expect(recordsCsv([{...term,title:' =HYPERLINK("a")'}])).toContain(`"' =HYPERLINK(""a"")"`);
+});
+
+const lead:EvidenceEntry={...term,id:"dcfc-demo-1",url:"https://datacenterfactcheck.org/projects/demo",
+  references:["https://example.gov/a"],collection:"leads",dataset:"projects",kind:"lead",medium:"research",
+  deal:undefined,pilot:undefined,stage:undefined};
+
+test("leads are searchable with attribution but cannot settle or create a target",()=>{
+  expect(validEntry(lead)).toBe(true);
+  for(const patch of [{references:[]},{references:["javascript:alert(1)"]},{references:["https://username@example.gov"]},
+    {stage:"contracted"},{site:"test"},{outcome:"met"},{deal:term.deal},{url:"https://other.gov"}] as const)
+    expect(validEntry({...lead,...patch} as EvidenceEntry)).toBe(false);
+  expect(recordQuery([term,lead],new URLSearchParams("place=IA&collection=leads&dataset=projects"))).toEqual([lead]);
+  expect(recordsCsv([lead])).toContain("https://example.gov/a");
+  expect(studyIndex([lead],"US")).toEqual([]);
+});
+
+test("national register counts distinct measures, statewide programs and open states separately",()=>{
+  const plan:EvidenceEntry={...term,id:"public",kind:"plan",stage:"projected",place:"VA",deal:"plan",pilot:undefined};
+  const report:EvidenceEntry={...plan,id:"reported",kind:"reported",stage:"progress"};
+  const program:EvidenceEntry={...term,id:"program",deal:"jobs",place:"IA",pilot:undefined,scope:"program"};
+  const set=register([term,result,plan,report,program,{...report,id:"isolated",deal:"no-plan"}],[lead]);
+  expect(set.byState).toHaveLength(51);
+  const past=register([{...plan,stage:"historical"}],[]);
+  expect(past.targets[0].status).toBe("historical");
+  expect(past.byState.find(s=>s.state==="VA")?.open).toBe(0);
+  expect(set.statesWithOutcomes).toBe(1);
+  expect(set.statesWithTargets).toBe(2);
+  expect(set.byState.find(s=>s.state==="IA")).toEqual({state:"IA",targets:2,met:1,missed:0,progress:0,open:1,historical:0,programs:1,leads:1});
+  expect(set.byState.find(s=>s.state==="VA")?.progress).toBe(1);
+  expect(set.byState.find(s=>s.state==="DC")?.targets).toBe(0);
+  expect(set.targets.find(t=>t.id==="test-1")?.records).toEqual(["test","done"]);
+});
+
+test("agency exceptions are document-specific and determinations match scope, amount and period",()=>{
+  const mi={...term,scope:"program",place:"MI",deal:"mi-qdc-employment-2025",pilot:undefined,
+    url:"https://www.michiganbusiness.org/globalassets/documents/reports/legislative-reports/qualified-data-centers-jobs-creation-report-12-12-25.pdf#page=1"} as const;
+  expect(validEntry(mi)).toBe(true);
+  expect(validEntry({...mi,scope:undefined})).toBe(false);
+  expect(validEntry({...mi,url:mi.url+"0"})).toBe(false);
+  expect(()=>release(term,{...result,scope:"program"})).toThrow();
+  expect(()=>release(term,{...result,due:"2029"})).toThrow();
+  expect(()=>release(term,result,{...result,id:"twice"})).toThrow();
+  for(const topic of ["tax","investment","buildings"] as const){
+    expect(()=>release({...term,topic},{...result,topic,value:0})).toThrow();
+    expect(release({...term,topic},{...result,topic,value:0,outcome:"missed"}).records).toHaveLength(2);
+  }
 });

@@ -13,6 +13,16 @@ export function Source({ url, children }: { url: string; children: ReactNode }) 
   </a>;
 }
 
+export function References({links}:{links?:string[]}) {
+  if(!links?.length) return null;
+  return <details className="source-links">
+    <summary>Related sources · {links.length}</summary>
+    {links.filter(isSafeHttpUrl).map((url,i)=><div key={i}>
+      <Source url={url}>{i+1}. {new URL(url).hostname.replace(/^www\./,"")}{new URL(url).hash.replace(/^#page=/," · p. ")}</Source>
+    </div>)}
+  </details>;
+}
+
 export function useReading<T>(load: (refresh: boolean, signal: AbortSignal) => Promise<T | null>) {
   const [attempt, retry] = useState(0);
   const [data, setData] = useState<T | null>(null);

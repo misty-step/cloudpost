@@ -56,6 +56,22 @@ operator disclosures and community compacts. Track changes and preserve history.
 Keep discovery broad and bounded. Measure new questions answered, source yield
 and unresolved cases. Coverage of listings is a diagnostic.
 
+## Nationwide accountability
+
+Run a national register every night. Start with the full United States and
+let readers narrow it to any state or county, then to a specific obligation.
+Separate the number of targets from the number of projects. Name the public
+body or company, the measure, its reporting window and the evidence that
+would settle it. Show independent results, interim reports and open plans
+separately. Keep statewide programs distinct from individual awards.
+
+Expand across states using original disclosures and reusable public datasets.
+Include attributed research leads with a visible verification label, upstream
+links and an explicit boundary. No secondary index alone can settle a target,
+change the site inventory or contribute to verified capacity. Keep the
+original ten cases reproducible as a historical benchmark. Measure coverage
+and publication failures for the whole country on every run.
+
 ## Community impact
 
 Every county and county equivalent in the 50 states and DC must be

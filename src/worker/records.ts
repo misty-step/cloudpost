@@ -48,10 +48,16 @@ export async function handleRecords(url:URL,live:boolean) {
   }
   try {
     const db=url.pathname==="/api/records.sqlite";
-    const response=await read(db?"cloudpost.sqlite":"pilot.json");
+    const coverage=url.pathname==="/api/coverage";
+    const response=await read(db?"cloudpost.sqlite":coverage?"coverage.json":"pilot.json");
     if(!response.ok) return unavailable();
     if(db) return new Response(response.body,{headers:{...headers,"Content-Type":"application/vnd.sqlite3",
       "Content-Disposition":'attachment; filename="cloudpost.sqlite"'}});
+    if(coverage) {
+      const release=await response.json() as {run:string;byState:unknown[];targets:unknown[]};
+      if(!/^\d+$/.test(release.run)||release.byState?.length!==51||!Array.isArray(release.targets)) return unavailable();
+      return Response.json(release,{headers});
+    }
     const pilot=await response.json() as {run:string;projects:unknown[]};
     if(!/^\d+$/.test(pilot.run)||pilot.projects?.length!==10) return unavailable();
     return Response.json(pilot,{headers});

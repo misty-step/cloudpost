@@ -19,7 +19,7 @@ test("the API paginates after filtering and exports every match",async()=>{
   expect((await searchResponse(data,args).json()).records).toHaveLength(2);
 });
 test("no substitute records without a release",async()=>{
-  for(const path of ["pilot","records","records.sqlite"]){
+  for(const path of ["coverage","pilot","records","records.sqlite"]){
     const r=await handleRecords(new URL("https://example.test/api/"+path),false);
     expect(r.status).toBe(503);
   }

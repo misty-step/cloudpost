@@ -509,10 +509,13 @@ export interface StoryEdition {
 }
 
 // Every assertion stays attached to the document and scope that supports it.
-export type RecordKind = "contract"|"plan"|"reported"|"observed"|"account"|"policy"|"context";
+export type RecordKind = "lead"|"contract"|"plan"|"reported"|"observed"|"account"|"policy"|"context";
 export type Medium = "government"|"company"|"utility"|"news"|"social"|"video"|"community"|"registry"|"research";
 export type EvidenceEntry = {
-  collection?:"awards"|"sources";
+  collection?:"awards"|"sources"|"national"|"leads";
+  references?:string[];
+  scope?:"program";
+  dataset?:string;
   checked?:string;
   places?:string[]; // additional overlapping geographies, counted once
   id:string; // stable identifier
@@ -533,7 +536,7 @@ export type EvidenceEntry = {
   locator:string; // page, award ID, section, timestamp, post or similar
   due?:string;
   deal?:string; // shared identifier across comparable claims
-  stage?:"projected"|"contracted"|"progress"|"final";
+  stage?:"historical"|"projected"|"contracted"|"progress"|"final";
   outcome?:"met"|"missed"; // independent determinations only
   pilot?:number; // 1-10 as frozen in docs/pilot.json
 };

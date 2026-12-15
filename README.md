@@ -8,8 +8,8 @@ Use [What’s changing here?](https://cloudpost.mistystep.io/?impact=west-des-mo
 to compare a utility with its previous years and state average. Follow
 [What did they promise?](https://cloudpost.mistystep.io/?impact=US&view=promises&deal=ia-13-hqjtc-040-jobs)
 from the original proposal to the contract. In
-[Did they deliver?](https://cloudpost.mistystep.io/?impact=US&view=delivery&case=1)
-check which targets have independent findings. [Source records](https://cloudpost.mistystep.io/?impact=US&view=records)
+[Did they deliver?](https://cloudpost.mistystep.io/?impact=US&view=delivery)
+select a state, see which targets have independent findings and check the source. [Source records](https://cloudpost.mistystep.io/?impact=US&view=records)
 lets you search the evidence directly, filter by topic, publication medium
 or evidence type and export matching rows. [Download the SQLite database](https://cloudpost.mistystep.io/api/records.sqlite)
 to work with the complete published history series.
@@ -72,7 +72,8 @@ reusing data.
 
 - [Public records](https://github.com/misty-step/cloudpost/actions/workflows/records.yml)
   reads original state compliance reports, notices, local reporting and community
-  accounts at 11:41 UTC. Review the [pilot results](https://cloudpost.mistystep.io/api/pilot)
+  accounts at 11:41 UTC. Review the [national register](https://cloudpost.mistystep.io/api/coverage),
+  [research leads](https://cloudpost.mistystep.io/?impact=US&view=records&kind=lead)
   and [collection method](docs/research.md#public-records).
 - [Community evidence](https://github.com/misty-step/cloudpost/actions/workflows/community.yml)
   checks annual electricity prices and industry payroll employment nightly.

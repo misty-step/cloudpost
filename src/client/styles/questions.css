@@ -3,7 +3,7 @@
 .questions {background:var(--mb-surface);border-bottom:var(--mb-hairline);overflow-wrap:anywhere}
 .q-nav,.q-section {width:var(--cp-page);margin-inline:auto}
 .q-nav,.q-records,.q-choice,.q-key,.q-key span,.q-explore,.q-explore button,.q-links,.q-links>*,
-.q-type,.q-index label,.q-paging,.q-menu button,.q-sample,.q-sample span {display:flex;align-items:center}
+.q-type,.q-index label,.q-paging,.q-menu button {display:flex;align-items:center}
 .q-nav {justify-content:space-between;gap:16px;border-bottom:var(--mb-hairline)}
 .mb .q-tabs {gap:clamp(22px,3.35vw,54px);border:0;flex-wrap:nowrap}
 .mb .q-tabs button {font-weight:500;font-size:clamp(15px,1.25vw,18px);min-height:68px;line-height:1.22;gap:10px}
@@ -55,25 +55,37 @@
 .q-events summary {cursor:pointer;padding-block:10px;color:var(--mb-accent-text);font-weight:500}
 .q-events .q-evidence {max-width:78ch;margin-bottom:16px}
 
-/* The numbered marks are individual cases. Pattern and icons distinguish
-   open questions from independent findings even without color. */
-.q-trial {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;
-  padding-bottom:28px;margin-bottom:30px;border-bottom:var(--mb-hairline)}
-.q-trial p {margin:0;color:var(--mb-muted);font-size:14px}
-.q-trial .eyeline {font-size:12px;color:var(--mb-accent-text)}
-.community .q-trial h2 {margin:6px 0 9px;font-size:clamp(31px,2.85vw,42px);line-height:1.03}
-.q-sample {align-items:stretch;gap:clamp(3px,.45vw,8px)}
-.q-sample button {display:flex;flex-direction:column;align-items:center;gap:8px;
-  min-width:0;max-width:50px;flex:1;height:auto;padding:3px 0 6px;font:500 12px var(--mb-mono);
-  color:var(--mb-muted);border-bottom:3px solid transparent}
-.q-sample span {height:56px;width:clamp(32px,3vw,48px);border-radius:4px;justify-content:center;
-  color:var(--mb-accent-text);background:repeating-linear-gradient(130deg,var(--cp-wash) 0 2px,transparent 2px 5px);
-  box-shadow:inset 0 0 0 1px var(--cp-stroke)}
-.q-sample button:is([data-status=met],[data-status=missed]) span {background:var(--cp-teal);color:var(--mb-surface);box-shadow:none}
-.q-sample button[data-status=missed] span {background:var(--mb-ink)}
-.q-sample button[data-status=progress] span {background:color-mix(in srgb,var(--mb-accent) 13%,transparent)}
-.q-sample button[aria-pressed=true] {color:var(--mb-accent-text);border-bottom-color:currentColor}
-.q-sample button:is(:hover,:focus-visible) span {outline:1px solid var(--mb-accent-text);outline-offset:1px}
+/* The strip shows the share of targets in each status. The controls keep
+   even the smallest slice readable and selectable. */
+.q-register {display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,.9fr);align-items:center;gap:32px;
+  padding-bottom:26px;margin-bottom:28px;border-bottom:var(--mb-hairline)}
+.q-register p,.room-credit {margin:2px 0 0;color:var(--mb-muted);font-size:14px;line-height:1.5}
+.q-register a,.source-links summary {color:var(--mb-accent-text);cursor:pointer}
+.q-register select {font-size:16px;font-weight:500;max-width:100%;padding:5px 6px 5px 0;color:var(--mb-accent-text);
+  border:0;background:var(--mb-surface);border-bottom:1px solid var(--cp-stroke);min-height:40px;cursor:pointer}
+.community .q-register h2 {margin:12px 0 8px;font-size:clamp(30px,2.9vw,44px);line-height:1.04}
+.q-results {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.q-stack {grid-column:1/-1;display:flex;gap:2px;border-radius:3px;overflow:hidden;margin-bottom:6px}
+.q-stack i {height:26px;min-width:3px;flex-basis:0;background:var(--key)}
+.q-results [data-status=historical] {--key:var(--mb-muted)}
+.q-results [data-status=met] {--key:var(--cp-teal)}
+.q-results [data-status=missed] {--key:var(--mb-ink)}
+.q-results [data-status=progress] {--key:var(--mb-accent)}
+.q-stack [data-status=progress] {background:repeating-linear-gradient(130deg,var(--key) 0 2px,var(--cp-wash) 2px 5px)}
+.q-stack [data-status=open] {background:radial-gradient(var(--mb-muted) .9px,transparent 1px) 0 0/4px 4px var(--cp-wash)}
+.q-results button {flex-direction:column;gap:2px;border-bottom:2px solid transparent;min-height:68px;
+  font-size:14px;color:var(--mb-muted);justify-content:center;display:flex;align-items:center}
+.q-results strong {display:flex;align-items:center;gap:6px;color:var(--mb-ink);font:500 23px var(--mb-mono)}
+.q-results svg {color:var(--key,var(--mb-muted))}
+.q-results button:disabled {opacity:.55;cursor:default}
+.q-results button[aria-pressed=true],.q-results button:enabled:is(:hover,:focus-visible) {background:var(--cp-wash);color:var(--mb-accent-text)}
+.q-results button[aria-pressed=true] {border-color:currentColor}
+.q-evidence small {display:block;margin-top:6px;color:var(--mb-muted)}
+.source-links {margin-block:8px;font-size:15px}
+.source-links summary,.source-links a {padding-block:6px}
+.source-links a {display:inline-block}
+.q-type strong[data-status=missed] {color:var(--mb-ink)}
+.q-study:has([data-status=missed]) .q-stages [data-stage=final] b {background:var(--mb-ink)}
 .q-comparison {column-gap:clamp(24px,4vw,68px)}
 .q-index {border-right:var(--mb-hairline);padding-right:clamp(20px,3vw,48px)}
 .q-index label {gap:10px;border-radius:28px;border:1px solid var(--cp-stroke);height:44px;
@@ -92,7 +104,7 @@
 .q-study {align-self:center;min-width:0;scroll-margin-top:84px}
 .q-type {gap:10px;flex-wrap:wrap}
 .q-type strong {font-family:var(--mb-sans);font-weight:500;letter-spacing:0;color:var(--mb-accent-text);margin-left:auto}
-.q-type strong[data-status] {color:var(--cp-teal)}
+.q-type strong[data-status=met] {color:var(--cp-teal)}
 .community .q-study h2 {margin-top:12px;font-size:clamp(39px,3.7vw,54px);line-height:1.03;text-wrap:balance}
 .q-study h3 {font-size:clamp(18px,1.5vw,22px);font-weight:500;line-height:1.24;margin:14px 0 4px}
 .q-subtitle {margin:7px 0 0;color:var(--mb-muted);font-size:16px}
@@ -119,8 +131,9 @@
   .q-section,.q-study {animation:q-fade .24s var(--mb-ease-out)}
   .q-axis>i,.q-stages b {transform-origin:bottom;animation:q-print .6s var(--mb-ease-out)}
   .q-stages b {transform-origin:left;animation-name:q-rule}
-  .q-axis button b,.q-menu button svg,.q-sample span {transition:background-color var(--mb-tint-time),opacity var(--mb-tint-time),box-shadow var(--mb-tint-time),transform var(--mb-tint-time)}
-  .q-sample button:hover span {transform:translateY(-2px)}
+  .q-axis button b,.q-menu button svg,.q-results button {transition:background-color var(--mb-tint-time),opacity var(--mb-tint-time),box-shadow var(--mb-tint-time),transform var(--mb-tint-time)}
+  .q-stack {transform-origin:left;animation:q-fill .48s var(--mb-ease-out)}
+  @keyframes q-fill {from {transform:scaleX(0)}}
   @keyframes q-fade {from {opacity:0;transform:translateY(4px)}}
   @keyframes q-print {from {transform:scaleY(.03);opacity:0}}
   @keyframes q-rule {from {transform:scaleX(.03)}}
@@ -130,9 +143,8 @@
   .mb .q-tabs button {font-size:14px;gap:7px}
   .q-records span span,.q-records svg:last-child {display:none}
   .q-records {min-width:36px;justify-content:center;flex-direction:column;gap:4px;font-size:12px;text-transform:capitalize}
-  .q-trial {grid-template-columns:1fr;gap:15px}
-  .q-sample {max-width:495px}
-  .q-sample span {height:40px;width:90%}
+  .q-register {grid-template-columns:1fr;gap:15px}
+  .q-results {width:100%}
   .q-stages button {gap:8px}
 }
 @media(max-width:760px) {
@@ -140,13 +152,17 @@
   .q-readout {align-self:start;margin:8px 0 20px}
   .q-graphic {padding:0}
   .q-note {margin-top:4px}
-  .q-index {border-right:none;padding:0;margin-top:22px;border-top:var(--mb-hairline);padding-top:22px}
-  .q-study {order:-1;width:100%}
-  .q-index:only-child {margin-top:0;padding-top:0;border:0}
+  .q-index {display:contents}
+  .q-index label {order:-2;margin-bottom:18px}
+  .q-study {order:-1;width:100%;padding-bottom:22px}
+  .q-comparison[data-search=true] .q-study {order:1;padding-block:22px 0}
+  .q-menu {border-top:var(--mb-hairline)}
   .q-axis button small[data-tick=false] {display:none}
   .q-study .q-type,.q-key {font-size:12px}
-  .q-sample {gap:0}
-  .q-trial {margin-bottom:20px;padding-bottom:18px}
+  .q-results strong {gap:3px;font-size:clamp(15px,4.55vw,19px)}
+  .q-results svg {width:14px}
+  .q-stack i {height:16px}
+  .q-register {margin-bottom:20px;padding-bottom:18px}
 }
 @media(max-width:675px) {
   .q-nav {gap:4px}
@@ -160,7 +176,7 @@
   .q-explore {gap:6px}
   .q-explore>span {font-size:11px}
   .q-explore button {font-size:14px}
-  .q-trial .eyeline {font-size:11px}
+  .q-results button {padding:0;font-size:13px;min-height:56px}
   .q-stages {grid-template-columns:auto}
   .q-stages button {grid-template-columns:1fr auto;gap:5px;padding:7px}
   .q-stages i {grid-column:1/-1;grid-row:2;height:10px}

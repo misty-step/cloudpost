@@ -18,8 +18,11 @@ def build(folder, series):
             id TEXT PRIMARY KEY, place TEXT REFERENCES places, project TEXT, site TEXT, topic TEXT,
             kind TEXT, date TEXT, title TEXT, text TEXT, caveat TEXT, value REAL, unit TEXT,
             source_id INTEGER REFERENCES sources, locator TEXT, due TEXT, deal TEXT, stage TEXT,
-            outcome TEXT, pilot INTEGER, checked TEXT, collection TEXT,
+            outcome TEXT, pilot INTEGER, checked TEXT, collection TEXT, dataset TEXT, scope TEXT,
             CHECK ((value IS NULL)=(unit IS NULL)));
+        CREATE TABLE citations(record TEXT REFERENCES records, url TEXT NOT NULL, PRIMARY KEY(record,url));
+        CREATE TABLE targets(id TEXT PRIMARY KEY,state TEXT,place TEXT REFERENCES places,project TEXT,topic TEXT,scope TEXT,status TEXT);
+        CREATE TABLE target_evidence(target TEXT REFERENCES targets,record TEXT REFERENCES records,PRIMARY KEY(target,record));
         CREATE TABLE geography(record TEXT REFERENCES records, place TEXT REFERENCES places, PRIMARY KEY(record,place));
         CREATE TABLE observations(record TEXT REFERENCES records, period TEXT, value REAL NOT NULL, source_id INTEGER REFERENCES sources, PRIMARY KEY(record,period));
         CREATE TABLE pilot(id INTEGER PRIMARY KEY, state TEXT, actor TEXT, award TEXT, status TEXT);
@@ -44,10 +47,16 @@ def build(folder, series):
     records={r["id"]:r for r in edition["records"]}
     for key,r in records.items():
         row=[r.get(k) for k in ("id","place","project","site","topic","kind","date","title","text","limit","value","unit")]
-        row+=[ref(r["url"],r)]+[r.get(k) for k in ("locator","due","deal","stage","outcome","pilot","checked","collection")]
+        row+=[ref(r["url"],r)]+[r.get(k) for k in ("locator","due","deal","stage","outcome","pilot","checked","collection","dataset","scope")]
         db.execute("INSERT INTO records VALUES("+",".join(["?"]*len(row))+")",row)
+        for url in dict.fromkeys(r.get("references", [])):
+            db.execute("INSERT INTO citations VALUES(?,?)",(key,url))
         for place in [r["place"],*r.get("places",[])]:
             db.execute("INSERT INTO geography VALUES(?,?)",(key,place))
+    register=json.loads((folder / "coverage.json").read_bytes())
+    for t in register["targets"]:
+        db.execute("INSERT INTO targets VALUES(:id,:state,:place,:project,:topic,:scope,:status)",t)
+        db.executemany("INSERT INTO target_evidence VALUES(?,?)",[(t["id"],r) for r in t["records"]])
     for point in json.loads(series.read_bytes()):
         key=point["id"]
         db.execute("INSERT INTO observations VALUES(?,?,?,?)",(key,point["period"],point["value"],ref(point["url"],records[key])))
@@ -55,7 +64,7 @@ def build(folder, series):
     def count(table):
         return db.execute("SELECT count(*) FROM "+table).fetchone()[0]
     if (db.execute("PRAGMA integrity_check").fetchone()[0]!="ok" or db.execute("PRAGMA foreign_key_check").fetchall()
-        or count("history")!=pilot["observations"] or count("evidence")!=pilot["records"] or count("pilot")!=10
+        or count("targets")!=pilot["trackedTargets"] or count("history")!=pilot["observations"] or count("evidence")!=pilot["records"] or count("pilot")!=10
         or any(records[r["id"]]!=r for r in book["records"])):
         raise ValueError("Inconsistent exports")
     print("Verified",count("evidence"),"records,",count("history"),"observations,",count("sources"),"attributions")

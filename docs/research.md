@@ -363,7 +363,7 @@ GitHub Actions. Run it on demand with `gh workflow run records.yml --ref main`.
 The verification job has read access. It reads the local, annual, field note
 and site releases, checks identities against the catalog, runs the source
 adapters, joins the evidence and verifies SQLite integrity. A separate job
-writes the four output files to a new commit on `codex/public-record`. It
+writes the verified edition to a new commit on `codex/public-record`. It
 executes no downloaded code. Older commits retain previous editions.
 A failure of a required award table or base edition stops the release.
 For optional sources, retain the last checked claim with its original check
@@ -406,6 +406,85 @@ their own publication day and run. Compare the run IDs when joining exports.
   amounts and units as null. Never infer a facility from a nearby city.
   Only use the published evidence for its stated geography, scope and date.
 
+### National tracker
+
+Start with `GET /api/coverage` or `coverage.json` on `codex/public-record`.
+The [register](../src/shared/register.ts)
+counts **targets**, grouped by `deal` or, if absent, record ID. Each target
+lists its evidence IDs. A single award can have separate jobs and investment
+targets. A recurring payment has a separate target each fiscal year.
+Count unique targets before joining evidence or citations. Jurisdiction counts include DC. State counts exclude DC. A program rule, a past proposal and a current plan can all have named targets. Coverage depends on
+which releases the readers support. It cannot estimate a national success rate.
+
+A **past** proposal has a documented decision on that version. It stays
+searchable even if a later project uses a new design or files an appeal.
+An **open** target has a plan or terms. **Progress** means a reported update,
+which can include a pending audit. **Met** and **missed** apply only to the
+named measure. The [validator](../src/shared/records.ts) requires a government
+observation and one matching contractual or statutory target with the same
+project, geography, scope, topic, unit, deadline and deal. A missed spending
+credit alone says nothing about default. Keep `scope=program` separate when
+analyzing individual projects. A state location alone can also mean a regional
+announcement or an uncertain county match.
+
+The [national collector](../scripts/deals_national.py) runs these readers.
+
+| Reader | What to check |
+| --- | --- |
+| [New York](../scripts/deals_compliance.py) | Compare positive payments in lieu of taxes due with payments recorded for the same agency project and fiscal year. Both totals must reconcile to county, local and school components. Employment and net exemptions are separate. |
+| [Nevada and Virginia](../scripts/deals_compliance.py) | Nevada audit statuses show withdrawals and compliance checkpoints without establishing site headcounts. Virginia matches grant IDs, deadlines and performance percentages. Results before the state's April 2017 verification procedure stay reported. |
+| [Texas](../scripts/deals_texas.py) | Keep registrations, eligibility rules and local agreement terms separate. Check the Fort Worth audit's Chapter 380 column against its exact filing. The abatement column can repeat the same construction. Local spending can be part of total spending. |
+| [Michigan and Washington](../scripts/deals_programs.py) | Michigan's verified employment test covers the whole program, including contractors. Washington publishes beneficiary job reports and estimated tax savings. Neither allocates results to individual sites. |
+| [East](../scripts/deals_east.py), [West](../scripts/deals_west.py) and [Northeast](../scripts/deals_northeast.py) | Verify release text, decision pages and dated reporting. A lease request, application for service and first-phase estimate each describe a proposal. Rejected and withdrawn versions remain in the historical filter. |
+| [Operators](../scripts/deals_portfolio.py) | Meta directory dates mark revisions. Amazon announcements can supersede or overlap earlier forecasts. Google reports modeled jobs, giving and hourly energy matching by state. Its worldwide goal appears once as context. These sources cannot settle outcomes. |
+
+### Attributed research leads
+
+Cloudpost adapts the [Data Center Fact Check exports](https://datacenterfactcheck.org/data)
+by Perspective Holdings, LLC under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [indexer](../scripts/deals_leads.py) reads projects, tax agreements,
+bills, dockets and selected project events. It normalizes geography, dates
+and units, assigns IDs and summarizes entries. Keep the credit, source link,
+license and notice of changes when redistributing. Quoted third-party
+material falls outside that license.
+
+These records have `kind=lead` in the archive only. Each points to the
+publisher's page and lists upstream links in `references`. The reader checks
+the export and link format without verifying each linked document. Check the
+originals before adding a separately sourced finding. Announced MW, load
+thresholds and estimated incentives never enter measured totals. When an
+event date is missing, the caveat identifies the index update date.
+
+### Reproduce and audit
+
+In a clean checkout use the Python and Bun dependencies from
+[records.yml](../.github/workflows/records.yml). To run only the tests and
+national collection without publishing, run these commands from the root.
+
+```sh
+python -m unittest discover -s scripts -p 'test_deals_*.py'
+bun test tests/records.test.ts
+python scripts/deals_national.py
+jq '{feeds, skipped, leads: (.leads | length)}' national.json
+```
+
+`national.json` contains this retrieval only. For a complete rebuild follow
+the workflow's `verify` job, including the prior editions and baseline.
+The [publisher](../scripts/publish-records.ts) merges compatible revisions
+by ID. Missing claims retain their previous `checked` date from the prior
+book or [saved edition](../scripts/national-snapshot.json). An unavailable
+lead index falls back to the previous index as a whole. Publication stops
+if all national readers return empty. If the first index fetch fails,
+the register can publish with zero leads and a null check date.
+
+For an exact audit, take `coverage.json`, `book.json`, `archive.json`,
+`pilot.json` and `cloudpost.sqlite` from one commit or the same
+`verified-records` artifact. Live sources can change between runs. Compare
+`feeds` with `acquisitions.national` for incoming and carried records,
+and `leadIndex.checked` with `day` for index freshness. Inspect
+`leadIndex.unassigned` for invalid or unmatched rows. Follow each target's
+record IDs to its URL, locator, caveat and reporting date.
+
 ### Pilot and reuse
 
 The [selection and stopping rule](pilot.json) precede scoring. This feasibility
@@ -418,11 +497,14 @@ GitHub Actions records elapsed time. Reading the four required reports uses
 no paid search calls. Human effort and general collection costs are separate.
 
 `GET /api/records` takes `q`, `place`, `topic`, `medium`, `kind`, `stage`,
-`outcome`, `id`, `site`, `deal`, `pilot`, `offset` and `limit` (default 50,
+`outcome`, `id`, `site`, `deal`, `pilot`, `collection`, `dataset`, `scope`,
+`offset` and `limit` (default 50,
 maximum 500). Use `format=csv` or `format=json` for all matches. For example,
 [one award](https://cloudpost.mistystep.io/api/records?pilot=1) includes
-terms, related disclosures and independent results. `view=book` is the
-smaller edition used by the comparison tool. A record can refer to several
+terms, related disclosures and independent results. `collection=national`
+selects the national readers. `kind=lead&dataset=dockets` selects indexed
+cases. `view=book` returns the complete compact edition without search
+filters or pagination. A record can refer to several
 overlapping places. The count of records is neither a count of projects nor
 a count of independent sources.
 
@@ -432,6 +514,20 @@ periods in the available series, including point-specific source links.
 Geography maps records to places without copying observations.
 
 ```sql
+SELECT state, scope, status, COUNT(*) AS target_count
+FROM targets GROUP BY state, scope, status ORDER BY state, scope, status;
+
+SELECT t.id, t.status, e.stage, e.date, e.due, e.value, e.unit,
+       e.checked, e.url, e.locator, e.caveat
+FROM targets t JOIN target_evidence x ON x.target = t.id
+JOIN evidence e ON e.id = x.record
+WHERE t.state = 'TX' AND t.status IN ('met', 'missed')
+ORDER BY t.id, e.date;
+
+SELECT e.id, e.url AS index_page, c.url AS original
+FROM evidence e JOIN citations c ON c.record = e.id
+WHERE e.kind = 'lead' AND e.dataset = 'dockets' ORDER BY e.id;
+
 SELECT pilot, project, stage, value, unit, outcome, url, locator
 FROM evidence WHERE pilot IS NOT NULL AND stage IS NOT NULL
 ORDER BY pilot, date;

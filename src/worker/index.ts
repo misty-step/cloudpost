@@ -362,7 +362,7 @@ export async function handleRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
-  if (["/api/records","/api/records.sqlite","/api/pilot"].includes(path)) return handleRecords(url,!!env.DB);
+  if (["/api/records","/api/records.sqlite","/api/coverage","/api/pilot"].includes(path)) return handleRecords(url,!!env.DB);
   if (path === "/api/stories") return jsonResponse(await storyEdition(!!env.DB));
   if (path === "/api/local-evidence") {
     const local = await localEdition(!!env.DB);

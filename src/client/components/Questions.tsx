@@ -1,13 +1,14 @@
+import { studyIndex, statusOf, stateOf, type Study, type Status } from "@shared/register";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   ArrowRight, ChartNoAxesCombined, Check, ChevronDown, ChevronLeft, ChevronRight,
-  CircleDashed, CircleMinus, Clock3, Database, FileSignature, ListChecks, Search,
+  CircleDashed, CircleMinus, Clock3, History, Database, FileSignature, ListChecks, Search,
 } from "lucide-react";
 import { localArea, placeName, STATE_NAMES } from "@shared/query";
 import { subjects } from "@shared/records";
 import type { EvidenceBook, EvidenceEntry, ImpactResponse, ImpactSeries } from "@shared/types";
 import { number, topics } from "../lib/community";
-import { Source, asOf } from "./Evidence";
+import { References, Source, asOf } from "./Evidence";
 import { Segment } from "./Segment";
 import "../styles/questions.css";
 
@@ -30,7 +31,7 @@ const questions = [
   {id:"delivery", label:"Did they deliver?", icon:<ListChecks size={20} aria-hidden/>},
 ] as const;
 const kinds = {estimate:"Estimate",tariff:"Rate",observed:"Observed",projection:"Forecast"};
-const phases = {projected:"Projected",contracted:"Contracted",progress:"Reported",final:"Final"};
+const phases = {historical:"Past plan",projected:"Projected",contracted:"Contracted",progress:"Reported",final:"Final"};
 const dates = (s:string) => /^\d{4}-\d{2}(-\d{2})?$/.test(s) ? asOf(s) : s;
 const year = (s:string) => Number(s.slice(-4));
 
@@ -181,33 +182,14 @@ function Change({place,data,params,change,openTopic}:Pick<Props,"place"|"data"|"
   </div>;
 }
 
-type Study={id:string;first:EvidenceEntry; rows:EvidenceEntry[]; result:EvidenceEntry|undefined};
-function studyIndex(records:EvidenceEntry[],place:string) {
-  const groups = new Map<string,EvidenceEntry[]>();
-  for (const r of records) {
-    if (place!=="US" && r.place!==place && localArea(r.place)?.state!==place && !r.places?.includes(place)) continue;
-    if (!r.stage && r.kind!=="contract" && r.kind!=="plan") continue;
-    const key=r.deal ?? r.id;
-    if (!groups.has(key)) groups.set(key,[]);
-    groups.get(key)!.push(r);
-  }
-  const sequence = {projected:0,contracted:1,progress:2,final:3};
-  const groupsByDate:Study[]=[];
-  for (const [id,rows] of groups) {
-    rows.sort((a,b)=>sequence[a.stage??"projected"]-sequence[b.stage??"projected"] || a.date.localeCompare(b.date));
-    const first=rows[0];
-    const result=rows.find(s=>s.outcome);
-    groupsByDate.push({id,rows,first,result});
-  }
-  return groupsByDate.sort((a,b)=>b.first.date.localeCompare(a.first.date) || a.first.project.localeCompare(b.first.project));
-}
-
 function Evidence({record:r}:{record:EvidenceEntry}) {
   return <div className="q-evidence">
     <span>{dates(r.date)}{r.due && " · Due "+dates(r.due)}</span>
     <p>{r.text}</p>
     <p className="q-limit">{r.limit}</p>
     <Source url={r.url}>{r.source} · {r.locator}</Source>
+    <References links={r.references}/>
+    {r.checked && <small>Source checked {r.checked}</small>}
   </div>;
 }
 
@@ -220,21 +202,22 @@ function StudyDetail({study,delivery,change,place}:{
   const point=rows[Math.max(0,chosen)] ?? first;
   const canCompare=rows.every(s=>s.value!=null && s.unit===first.unit && s.topic===first.topic);
   const top=canCompare ? Math.max(1,...rows.map(s=>s.value!)) : 1;
-  const status=result ? (result.outcome==="met" ? "Target met" : "Target missed") :
+  const status=statusOf(study)==="historical" ? "Past proposal" : result ? (result.outcome==="met" ? "Target met" : "Target missed") :
     rows.some(s=>s.stage==="progress") ? "Interim report" : "Outcome open";
   const title=first.project.split(" · ");
   const region=placeName(first.place);
-  const phase=first.kind==="contract" || rows.some(r=>r.stage==="contracted") ? "Agreement" : "Plan";
+  const phase=statusOf(study)==="historical" ? "Past proposal" : first.scope==="program" ? "Program rule" : first.kind==="contract" || rows.some(r=>r.stage==="contracted") ? "Agreement" : "Plan";
   return <article className="q-study" tabIndex={-1}>
     <div className="q-type">{subjects[first.topic]} · {region} <strong data-status={result?.outcome}>
       {delivery ? status : phase}
     </strong></div>
     <h2>{title[0]}</h2>
+    {first.scope==="program" && <p className="q-subtitle">Program-wide measure</p>}
     {title.length>1 && <p className="q-subtitle">{title.slice(1).join(" · ")}</p>}
     {rows.length>1 ? <div className="q-stages" role="group" aria-label="Select a record to inspect">
       {rows.map((r,i)=><button key={r.id} type="button" aria-pressed={r===point} data-stage={r.stage}
         tabIndex={r===point?0:-1} onClick={()=>select(i)} onKeyDown={e=>move(e,i,rows.length,select)}>
-        <span>{r.deal?.startsWith("track-") ? dates(r.date) : r.stage ? phases[r.stage] : dates(r.date)}</span>
+        <span>{r.deal?.startsWith("track-") ? dates(r.date) : r.stage==="contracted" && r.scope==="program" ? "Threshold" : r.stage ? phases[r.stage] : dates(r.date)}</span>
         {canCompare && <i aria-hidden><b style={{width:r.value!/top*100+"%"}}/></i>}
         <strong>{r.value==null ? (r.kind==="plan" ? "Plan" : "Reported") : amount(r.value,r.unit??"")}</strong>
       </button>)}
@@ -255,37 +238,47 @@ function StudyDetail({study,delivery,change,place}:{
   </article>;
 }
 
-function Trial({list,active,pick}:{list:Study[];active:Study|undefined;pick:(s:Study)=>void}) {
-  const pilots=new Map<number,Study>();
-  for (const study of list) {
-    const n=study.first.pilot;
-    if (n && study.rows.some(r=>r.stage==="contracted")) pilots.set(n,study);
+const filters=[
+  {id:"met",label:"Met",Icon:Check},
+  {id:"missed",label:"Missed",Icon:CircleMinus},
+  {id:"progress",label:"Interim",Icon:Clock3},
+  {id:"open",label:"Open",Icon:CircleDashed},
+  {id:"historical",label:"Past",Icon:History}
+] as const;
+
+function Register({list,state,status,place,all,apply}:{
+  list:Study[];state:string;status?:Status;place:string;all:Study[];
+  apply:(state:string,status?:Status)=>void;
+}){
+  const regions=new Map<string,number>();
+  for(const {first} of all) {
+    const key=stateOf(first);
+    if(Object.hasOwn(STATE_NAMES,key)) regions.set(key,(regions.get(key)??0)+1);
   }
-  if (!pilots.size) return null;
-  const selected=Array.from(pilots.values()).sort((a,b)=>a.first.pilot!-b.first.pilot!);
-  const confirmed=selected.filter(s=>s.result).length;
-  const met=selected.filter(s=>s.result?.outcome==="met").length;
-  const interim=selected.filter(s=>!s.result && s.rows.some(r=>r.stage==="progress")).length;
-  return <div className="q-trial">
+  const totals=filters.map(filter=>({...filter,count:list.filter(s=>statusOf(s)===filter.id).length}));
+  const location=state||place;
+  return <div className="q-register">
     <div>
-      <p className="eyeline">Iowa &amp; Illinois · Project pilot</p>
-      <h2>{confirmed} of {selected.length} targets with confirmed results</h2>
-      <p>{met} met · {confirmed-met} missed · {interim} interim · {selected.length-confirmed-interim} awaiting results</p>
-      <p>Only an independent finding settles a target. <a href="/api/pilot" download="cloudpost-pilot.json">Pilot data</a></p>
+      {place==="US" && <select value={state} aria-label="Filter targets by state"
+        onChange={e=>apply(e.target.value)}>
+        <option value="">United States</option>
+        {Object.entries(STATE_NAMES).sort((a,b)=>a[1].localeCompare(b[1])).map(([key,name])=>
+          <option key={key} value={key}>{name} · {regions.get(key)??0}</option>)}
+      </select>}
+      <h2>{number(list.length)} {list.length===1?"target":"targets"} {location==="US"?
+        "across "+(regions.size-Number(regions.has("DC")))+" states"+(regions.has("DC")?" and D.C.":""):"in "+placeName(location)}</h2>
+      <p>{list.length?"Only independent findings settle a target. ":"No targets on file yet. "}
+        <a href={"/?impact="+location+"&view=records&kind=lead"}>Explore research leads</a></p>
     </div>
-    <div className="q-sample" role="group" aria-label="Pilot projects">
-      {selected.map(study=>{
-        const result=study.result?.outcome ?? (study.rows.some(r=>r.stage==="progress")?"progress":undefined);
-        const desc=result==="met" ? "Target met" : result==="missed" ? "Target missed" : result==="progress" ? "Interim report" : "Outcome open";
-        const Icon=result==="met" ? Check : result==="missed" ? CircleMinus : result==="progress" ? Clock3 : CircleDashed;
-        return <button key={study.id} type="button" data-status={result} aria-pressed={active?.id===study.id}
-          aria-label={"Project "+study.first.pilot+" · "+study.first.project+" · "+desc}
-          title={study.first.project+" · "+desc} onClick={()=>pick(study)}>
-          <span><Icon size={18} aria-hidden/></span>
-          {String(study.first.pilot).padStart(2,"0")}
-        </button>;
-      })}
-    </div>
+    {!!list.length && <div className="q-results" role="group" aria-label="Filter by target status">
+      <div className="q-stack" aria-hidden>{totals.map(({id,count})=>count>0 &&
+        <i key={id} data-status={id} style={{flexGrow:count}}/>)}</div>
+      {totals.map(({id,label,Icon,count})=>
+        <button type="button" key={id} data-status={id} disabled={!count}
+          aria-pressed={status===id} onClick={()=>apply(state,status===id?undefined:id)}>
+          <strong><Icon size={17} aria-hidden/>{number(count)}</strong>{label}
+        </button>)}
+    </div>}
   </div>;
 }
 
@@ -295,7 +288,15 @@ function Studies({place,params,change,book,delivery}:Pick<Props,"place"|"params"
   const [page,setPage]=useState<number>();
   const comparison=useRef<HTMLDivElement>(null);
   if (!book) return null;
-  if (!studies.length) return <p className="q-empty">No named plan in our records for {placeName(place)} yet. <a href={"/?impact="+(localArea(place)?.state??"US")+"&view="+(delivery?"delivery":"promises")}>Check the wider area</a></p>;
+  const code=params.get("jurisdiction")??"";
+  const state=place==="US" && Object.hasOwn(STATE_NAMES,code) ? code : "";
+  const local=state ? studies.filter(s=>stateOf(s.first)===state) : studies;
+  const status=filters.find(f=>f.id===params.get("status") && local.some(s=>statusOf(s)===f.id))?.id;
+  const apply=(jurisdiction:string,filter?:Status)=>{
+    setPage(undefined);
+    search("");
+    change({jurisdiction,status:filter??null,deal:null,case:null,pilot:null});
+  };
   const terms=query.toLowerCase().trim().split(/\s+/);
   const repeated=new Set<string>();
   const names=new Set<string>();
@@ -303,38 +304,40 @@ function Studies({place,params,change,book,delivery}:Pick<Props,"place"|"params"
     if (names.has(first.project)) repeated.add(first.project);
     names.add(first.project);
   }
-  const cases=studies.filter(s=>{
+  const cases=local.filter(s=>{
+    if(status && statusOf(s)!==status) return false;
     if (!query) return true;
     const state=localArea(s.first.place)?.state;
     const text=[s.first.project,subjects[s.first.topic],placeName(s.first.place),state && STATE_NAMES[state],
       s.first.title,s.id,...s.rows.map(r=>r.text)].join(" ").toLowerCase();
     return terms.every(t=>text.includes(t));
   });
+  // Start on page one and put settled targets first when asking about delivery.
+  if(delivery) cases.sort((a,b)=>Number(!!b.result)-Number(!!a.result));
   const requested=params.get("deal");
   const pilot=Number(params.get("case") ?? params.get("pilot"));
   const active=cases.find(s=>s.id===requested) ?? cases.find(s=>s.first.pilot===pilot && s.rows.some(r=>r.stage==="contracted")) ??
-    (delivery ? cases.find(s=>s.first.pilot===1 && s.result) ?? cases.find(s=>s.result) : cases.find(s=>s.first.deal && !s.id.startsWith("track-"))) ?? cases[0];
+    cases[0];
   const size=5;
   const current=Math.min(page ?? Math.max(0,Math.floor(cases.indexOf(active)/size)),Math.max(0,Math.ceil(cases.length/size)-1));
   const start=current*size;
-  const choose=(s:Study,trial=false)=>{
-    if (trial) search("");
+  const choose=(s:Study)=>{
     setPage(undefined);
-    change({deal:trial ? null : s.id,case:trial ? String(s.first.pilot) : null,pilot:null});
-    if (!trial && window.matchMedia("(max-width:760px)").matches) requestAnimationFrame(()=>{
+    change({deal:s.id,case:null,pilot:null});
+    if (window.matchMedia("(max-width:760px)").matches) requestAnimationFrame(()=>{
       const detail=comparison.current?.querySelector<HTMLElement>(".q-study");
       detail?.focus({preventScroll:true});
       detail?.scrollIntoView({block:"start"});
     });
   };
   return <>
-    {delivery && <Trial list={studies} active={active} pick={s=>choose(s,true)}/>}
-    <div className="q-comparison" ref={comparison}>
+    <Register list={local} all={studies} {...{place,state,status,apply}}/>
+    {!!local.length && <div className="q-comparison" ref={comparison} data-search={!!query && !cases.some(s=>s.id===requested)}>
       <div className="q-index">
         <label>
           <Search aria-hidden size={17}/>
           <input type="search" placeholder="Place, project or topic" aria-label="Search projects and plans" value={query}
-            onChange={e=>{setPage(undefined);search(e.target.value);}}/>
+            onChange={e=>{setPage(undefined);search(e.target.value);if(requested || pilot) change({deal:null,case:null,pilot:null});}}/>
         </label>
         <div className="q-menu">
           {cases.slice(start,start+size).map(s=>
@@ -356,7 +359,7 @@ function Studies({place,params,change,book,delivery}:Pick<Props,"place"|"params"
         </div>
       </div>
       {active && <StudyDetail key={active.id} study={active} delivery={delivery} change={change} place={place}/>}
-    </div>
+    </div>}
   </>;
 }
 
