@@ -246,17 +246,18 @@ Dated case studies remain intact when a new edition arrives.
 
 [Discovery](../.github/workflows/local-discovery.yml) runs on GitHub Actions
 at 08:11 UTC. A second pass scheduled for 00:09 UTC picks up deferred, failed
-and quota-limited searches in oldest-first order. Both use the same independent
+and quota-limited searches, starting with the least recently attempted. Both use the same independent
 [publication job](../.github/workflows/local.yml). No personal machine, manual
 merge or Cloudflare credential is needed for an evidence update.
 
 Each publication compares all Census counties and equivalents in the 50 states
 and DC, plus the overlapping city of West Des Moines, with the available bulk
-reports. The nightly web pass covers every place with catalog listings plus
-16 rotating places without listings. Search topics and starting places rotate.
-If the provider requests a long pause, direct searches of official sites still
-run. The retry pass takes up to 190 pending searches, ordered by the date
-each entered the queue. Later sitemap visits leave that date intact.
+reports. The nightly civic pass checks domains for every place with listings
+and 16 rotating places without them. Exa gets up to 32 of the former and eight
+of the latter. Topics rotate each lap. Use the jurisdiction's domain when
+known. If the provider asks for a pause, direct checks continue. Retry up to
+100 outstanding searches, breaking ties by the oldest queue date. Sitemap
+visits update civic coverage separately and preserve the web queue.
 Use the following for a
 full search of all listed places using a combined query. Reuse successful
 leads from a previous full search by adding `-f resume=RUN_ID`.
@@ -354,3 +355,88 @@ The writer appends the edition and its coverage report to `codex/field-notes`.
 edition or the last valid copy. A bundled fallback has a null run ID.
 [Coverage](https://github.com/misty-step/cloudpost/blob/codex/field-notes/coverage.json)
 separates local stories, wider context, commitments and pending web searches.
+
+## Public records
+
+[Public records](../.github/workflows/records.yml) runs at 11:41 UTC on
+GitHub Actions. Run it on demand with `gh workflow run records.yml --ref main`.
+The verification job has read access. It reads the local, annual, field note
+and site releases, checks identities against the catalog, runs the source
+adapters, joins the evidence and verifies SQLite integrity. A separate job
+writes the four output files to a new commit on `codex/public-record`. It
+executes no downloaded code. Older commits retain previous editions.
+A failure of a required award table or base edition stops the release.
+For optional sources, retain the last checked claim with its original check
+date when the next retrieval fails. The compact and full editions identify
+their own publication day and run. Compare the run IDs when joining exports.
+
+### What gets published
+
+- [Award tables](../scripts/deals_awards.py) reconcile four public reports.
+  [Iowa FY 2025](https://opportunityiowa.gov/media/7827/download?inline=#page=7)
+  distinguishes projection, contract, maintenance and successful closure.
+  Job totals include other positions. The deadline, report cutoff and printed
+  column dates may differ. The [2014 portfolio](https://www.legis.iowa.gov/docs/publications/SD/435115.pdf#page=2)
+  retains earlier terms separately. Avoid summing revisions.
+- The [Illinois 2025 agreements](https://dceo.illinois.gov/content/dam/soi/en/web/dceo/aboutdceo/reportsrequiredbystatute/2025-data-centers-annual-report.pdf#page=8)
+  match earlier rows by entity, city and agreement year. Only compare with
+  [reported spending](https://dceo.illinois.gov/content/dam/soi/en/web/dceo/aboutdceo/reportsrequiredbystatute/2024-data-centers-annual-report-submission.pdf#page=16)
+  if the target agrees. Spending above a threshold by itself cannot show
+  compliance. Multi-county municipalities stay at state scope without a
+  confident local match.
+- [State indexes](../scripts/deals_watch.py) locate additional releases and
+  check their dated summaries. The [Federal Register](../scripts/deals_notices.py)
+  discovery pass independently retrieves document details. These are
+  context. Changing a table layout does not automatically authorize new verdicts.
+- [Local reporting](../scripts/deals_sources.py) checks RSS leads from WVPE and
+  Mississippi Free Press against article dates, headlines and opening paragraphs.
+  [Passage checks](../scripts/deals_sources.json) preserve the scope of selected
+  compacts, official releases, interviews, posts and headlines. The YouTube
+  check covers the outlet and title. It makes no assertion about the footage.
+  Three [Madison County records](../scripts/checked-sources.json) were checked
+  separately on December 15 UTC and retain that date until checked again.
+- [Social discovery](../scripts/deals_social.py) samples up to 100 recent posts
+  each from five newsrooms on Bluesky. It checks the domain, stable author ID,
+  creation date, post contents and publisher's own linked headline. Fetch up
+  to 25 matches a second time. Preserve headline, locator and text digest.
+  State mentions are search aids. No social post, interview or headline can
+  establish a measured reading or settle an award.
+- Extend discovery with a bounded reader and fixtures. A publisher's claim
+  and an independent observation remain distinct records. Store missing
+  amounts and units as null. Never infer a facility from a nearby city.
+  Only use the published evidence for its stated geography, scope and date.
+
+### Pilot and reuse
+
+The [selection and stopping rule](pilot.json) precede scoring. This feasibility
+sample uses five Iowa awards excluding the 2013 worked example and the first
+five Illinois agreements in report order. The sources were previously
+explored. The [baseline](https://github.com/misty-step/cloudpost/blob/def9914758a93e7c5ed271229fd0ac87f235855a/coverage.json)
+has 99 questions and no independent results. The [pilot receipt](https://cloudpost.mistystep.io/api/pilot)
+tracks repeatability, collection yield, run IDs and per-project citations.
+GitHub Actions records elapsed time. Reading the four required reports uses
+no paid search calls. Human effort and general collection costs are separate.
+
+`GET /api/records` takes `q`, `place`, `topic`, `medium`, `kind`, `stage`,
+`outcome`, `id`, `site`, `deal`, `pilot`, `offset` and `limit` (default 50,
+maximum 500). Use `format=csv` or `format=json` for all matches. For example,
+[one award](https://cloudpost.mistystep.io/api/records?pilot=1) includes
+terms, related disclosures and independent results. `view=book` is the
+smaller edition used by the comparison tool. A record can refer to several
+overlapping places. The count of records is neither a count of projects nor
+a count of independent sources.
+
+Open [the database](https://cloudpost.mistystep.io/api/records.sqlite) in SQLite.
+The evidence view joins the source and its locator. History includes all
+periods in the available series, including point-specific source links.
+Geography maps records to places without copying observations.
+
+```sql
+SELECT pilot, project, stage, value, unit, outcome, url, locator
+FROM evidence WHERE pilot IS NOT NULL AND stage IS NOT NULL
+ORDER BY pilot, date;
+
+SELECT period, project, value, unit, url FROM history
+WHERE place = 'west-des-moines' AND topic = 'electricity-price'
+ORDER BY project, period;
+```

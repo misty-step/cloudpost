@@ -48,7 +48,7 @@ try {
   }
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list, .visual-story, .story-reading-grid, .story-switch, .horizon, .front-stories, .shelf-filters").evaluateAll(
+    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list, .visual-story, .story-reading-grid, .story-switch, .horizon, .front-stories, .shelf-filters, .questions, .q-nav, .q-trial, .q-study, .record-room, .record-item").evaluateAll(
       nodes => nodes.filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2).map(n => n.className)
     );
     assert.deepEqual(overflow, [], name + " has horizontal overflow in " + overflow.join(", "));
@@ -63,6 +63,27 @@ try {
   const front = page.locator(".front-stories");
   await front.locator(".shelf-browse").waitFor();
   await shot("home");
+  await page.locator(".q-axis button").last().focus();
+  await page.keyboard.press("Home");
+  assert.equal(await page.locator(".q-axis button").first().getAttribute("aria-pressed"), "true");
+  assert.ok(await page.locator(".q-axis small").evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height<20)));
+  await moveChoice(".q-tabs", "What did they promise?");
+  await page.getByRole("searchbox",{name:"Search projects and plans"}).fill("14-HQJTC-028 jobs");
+  await page.locator(".q-menu button").first().click();
+  await button("Check for results").click();
+  assert.equal(await page.locator(".q-sample button").count(),10);
+  assert.match(await page.locator(".q-study").innerText(), /84 jobs/);
+  await shot("verified");
+  await page.locator(".q-sample button").nth(5).click();
+  assert.match(await page.locator(".q-study").innerText(), /Digital Realty/);
+  await button("Browse source records").click();
+  await button("Social posts").click();
+  await page.locator(".record-item summary").first().click();
+  assert.ok(await page.locator(".record-item[open] a[target=_blank]").count());
+  assert.ok(await page.locator(".record-item summary span:nth-child(2)").evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().width>150)));
+  await shot("accounts");
+  await page.goto(values.base);
+  await front.locator(".shelf-browse").waitFor();
   await front.locator(".shelf-browse").click();
   await front.locator(".shelf-filters").waitFor();
   await front.getByRole("button",{name:"Wider trends"}).click();
@@ -97,6 +118,7 @@ try {
   await front.locator('a[href="/?impact=richland"]').click();
   await moveChoice(".fs-graphic .mb-segment", "2024 plan");
   assert.match(await page.locator("h1").innerText(), /over 500 jobs/);
+  await button("Did they deliver?").click();
   await page.locator(".pledges summary").first().click();
   assert.ok(await page.locator(".pledges details[open] .pledge-proof a").count() >= 2);
   await shot("commitment");

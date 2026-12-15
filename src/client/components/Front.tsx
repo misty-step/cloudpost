@@ -184,6 +184,8 @@ export function About({ dialog, data, edition }: {
         <a href="/api/facilities?format=csv" download>Site index (CSV) <ArrowUpRight size={15}/></a>
         <a href="/api/impact" download>Evidence (JSON) <ArrowUpRight size={15}/></a>
         <a href="/api/local-evidence" download>Local coverage (JSON) <ArrowUpRight size={15}/></a>
+        <a href="/?impact=US&view=records">Search source records <ArrowUpRight size={15}/></a>
+        <a href="/api/records.sqlite" download>Database with history (SQLite) <ArrowUpRight size={15}/></a>
         <a href="/api/stories" download="cloudpost-stories.json">Stories and commitments (JSON) <ArrowUpRight size={15}/></a>
       </div>
     </div>

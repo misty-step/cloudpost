@@ -4,6 +4,16 @@
 
 **What is the data center boom doing to my community, and how do we know?**
 
+Use [What’s changing here?](https://cloudpost.mistystep.io/?impact=west-des-moines&view=change)
+to compare a utility with its previous years and state average. Follow
+[What did they promise?](https://cloudpost.mistystep.io/?impact=US&view=promises&deal=ia-13-hqjtc-040-jobs)
+from the original proposal to the contract. In
+[Did they deliver?](https://cloudpost.mistystep.io/?impact=US&view=delivery&case=1)
+check which targets have independent findings. [Source records](https://cloudpost.mistystep.io/?impact=US&view=records)
+lets you search the evidence directly, filter by topic, publication medium
+or evidence type and export matching rows. [Download the SQLite database](https://cloudpost.mistystep.io/api/records.sqlite)
+to work with the complete published history series.
+
 Start with the United States. Select a state on the overview map or move
 between states with the arrow keys and press Enter. Dots locate listed sites
 and can overlap. The national graphic uses Census boundaries with Alaska
@@ -60,6 +70,10 @@ reusing data.
 
 ## Updating the atlas
 
+- [Public records](https://github.com/misty-step/cloudpost/actions/workflows/records.yml)
+  reads original state compliance reports, notices, local reporting and community
+  accounts at 11:41 UTC. Review the [pilot results](https://cloudpost.mistystep.io/api/pilot)
+  and [collection method](docs/research.md#public-records).
 - [Community evidence](https://github.com/misty-step/cloudpost/actions/workflows/community.yml)
   checks annual electricity prices and industry payroll employment nightly.
 - [Stories and commitments](https://github.com/misty-step/cloudpost/actions/workflows/stories.yml)

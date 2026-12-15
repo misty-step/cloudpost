@@ -35,6 +35,7 @@ import { filterFacilityIndex, isTruthyParam, parseActivityWindow } from "../shar
 export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
 import { localEdition } from "./local.ts";
+import { handleRecords } from "./records.ts";
 import { storyEdition } from "./stories.ts";
 import { communityReport, liveCommunity } from "./impact.ts";
 import { importResearch, liveResearch } from "./research.ts";
@@ -361,6 +362,7 @@ export async function handleRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
+  if (["/api/records","/api/records.sqlite","/api/pilot"].includes(path)) return handleRecords(url,!!env.DB);
   if (path === "/api/stories") return jsonResponse(await storyEdition(!!env.DB));
   if (path === "/api/local-evidence") {
     const local = await localEdition(!!env.DB);

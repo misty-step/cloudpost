@@ -83,7 +83,7 @@ function Tracker({ entries, checked, place }: Pick<Props, "entries" | "checked" 
   return <section className="pledges mb-accordion" data-reveal="dither" aria-labelledby="pledges-heading">
     <div className="pledge-head">
       <div>
-        <h2 id="pledges-heading">Did they deliver?</h2>
+        <h2 id="pledges-heading">Project follow-ups</h2>
         <p role="status">{entries.length > 0 && <>
           {matches.length === entries.length ? entries.length : matches.length + " of " + entries.length}
           {entries.length === 1 ? " question" : " questions"} tracked
