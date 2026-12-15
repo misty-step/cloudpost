@@ -102,6 +102,44 @@ def search_civic(assignment):
     return {"place":key, "roots":roots, "read":read, "civic":links[:30]}
 
 
+def operating_jobs(place, url, body):
+    """Require subject, project, date, action and operating scope together.
+
+    This deliberately rejects loose figures like 'supports 200 jobs', job-years,
+    conditional offers, negative statements, indirect jobs and construction.
+    """
+    from datetime import date
+    if len(body) > 620:
+        return []
+    pattern = (
+        r"(?:In (?P<year>20\d\d), |On (?P<day>20\d\d-\d\d-\d\d), )"
+        r"(?P<actor>[A-Z][A-Za-z0-9&.'-]*(?: [A-Z][A-Za-z0-9&.'-]*){0,4}) "
+        r"(?P<action>committed to creating|pledged to create|plans to create|will create|"
+        r"reported creating|reported having created|reported employing) "
+        r"(?P<n>[1-9]\d{0,2}(?:,\d{3})?|[1-9]\d{3,4}) "
+        r"(?:new )?permanent (?:full-time )?(?:jobs|positions|employees) "
+        r"at (?:its |the )?(?P<project>[A-Z][A-Za-z0-9'-]*(?: [A-Z][A-Za-z0-9'-]*){0,5}) "
+        r"(?:data center|Data Center)(?: campus)?\.?"
+    )
+    match = re.fullmatch(pattern, body)
+    if not match:
+        return []
+    when = match["day"] or match["year"]
+    try:
+        stamp = date.fromisoformat(when if match["day"] else when+"-01-01")
+    except ValueError:
+        return []
+    n = int(match["n"].replace(",", ""))
+    project, actor = match["project"], match["actor"]
+    if (stamp > date.today() or n > 50_000 or len(project)+len(actor) > 74 or
+            re.search(r"\b(?:No|Not|If|Some|County|It|The|This|Staff|City|State|Officials)\b", actor)):
+        return []
+    kind = "reported" if match["action"].startswith("reported") else "projection"
+    return [dict(place=place, url=url, source=domain(url)+" · Local government", date=when,
+                 title=actor+" · "+project+" · permanent jobs", topic="jobs", kind=kind,
+                 unit="permanent jobs", value=n, text=body)]
+
+
 def parse_page(place, url, document):
     """Only match statements with explicit tense, units and periods. Never infer a vote or a reading."""
     from bs4 import BeautifulSoup
@@ -117,6 +155,7 @@ def parse_page(place, url, document):
     common = dict(place=place, url=url, source=label+" · Local government")
     rows = []
     for body in paragraphs:
+        rows.extend(operating_jobs(place, url, body))
         for hit in re.finditer(r"In fiscal year (20\d\d), data centers generated \$([\d,.]+) (million|billion) in "
                                r"(real and personal property|property) tax revenue, representing (\d{1,2})% "
                                r"of the county['’]s (?:overall |total )?budget", body, re.I):
@@ -141,8 +180,10 @@ def parse_page(place, url, document):
 def verify_pages(job):
     k, roots, leads = job
     urls = set(leads.get("urls", []) + leads.get("civic", []))
-    urls = sorted(url for url in urls if domain(url) in roots and
-                  re.search(r"data[\W_]*cent|noise",unquote(urlsplit(url).path),re.I))
+    # Search uploads and meeting minutes can have opaque paths. Only the
+    # matching official host and the actual page can establish a claim.
+    urls = sorted((url for url in urls if domain(url) in roots),
+                  key=lambda u:(not bool(PATH.search(unquote(urlsplit(u).path))),u))
     records = []
     checked = 0
     for u in urls[:9]:

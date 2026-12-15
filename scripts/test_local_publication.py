@@ -10,6 +10,12 @@ class LocalPublicationTests(unittest.TestCase):
     def test_full_search_and_nightly_rotation(self):
         groups = {str(i):{"name":str(i),"state":"VA","sites":[1] if i<444 else []} for i in range(3145)}
         self.assertEqual(len(set(k for k,_ in assignments(groups, 123, True))),444)
+        first = list(assignments(groups,123,False))
+        second = list(assignments(groups,124,False))
+        self.assertEqual(len(first),460)
+        self.assertEqual(sum(bool(groups[k]["sites"]) for k,_ in first),444)
+        self.assertNotEqual(first[16][0],second[16][0])
+        self.assertNotEqual(dict(first)["0"],dict(second)["0"])
         self.assertEqual(len(set(k for d in range(169) for k,_ in assignments(groups,d,False))),3145)
 
     def test_deferred_searches_only(self):
@@ -17,6 +23,23 @@ class LocalPublicationTests(unittest.TestCase):
         state = {k:{"search":{"web":s,"day":"2026-01-01"}} for k,s in
                  zip(groups, ["deferred","found","no-match","limited"])}
         self.assertEqual([k for k,_ in outstanding(groups,state,1)],["a","d"])
+
+    def test_named_commitment_and_report(self):
+        def rows(text):
+            doc = "<title>Data center development</title><p>"+text+"</p>"
+            return parse_page("test","https://example.gov/meeting",doc)
+        plan = "In 2023, Example Corp pledged to create 230 permanent jobs at its North Fork data center."
+        report = "On 2025-01-25, Example Corp reported creating 150 permanent positions at the North Fork data center."
+        self.assertEqual(rows(plan)[0]["title"], rows(report)[0]["title"])
+        self.assertEqual(rows(plan)[0]["kind"],"projection")
+        self.assertEqual(rows(report)[0]["kind"],"reported")
+        self.assertEqual(rows(report)[0]["value"],150)
+        for bad in ["indirect", "construction", "up to 500", "full-time equivalent", "seasonal"]:
+            self.assertFalse(rows(plan.replace("permanent",bad)))
+        for bad in ["not pledged", "proposed", "may have pledged"]:
+            self.assertFalse(rows(plan.replace("pledged",bad)))
+        self.assertFalse(rows(report.replace("2025-01-25","2035-02-31")))
+        self.assertFalse(rows(report.replace("North Fork ","")))
 
     def test_origin(self):
         for url in ["http://test.gov/", "https://test.gov.evil/", "https://x@test.gov/", "https://test.gov:8080"]:

@@ -13,8 +13,11 @@ We think a well-built data center can leave a community better off. Look
 for where that happens, who benefits and who pays. Give outcomes that
 challenge this view the same visibility and standard of proof.
 
-Begin with one question, national geography and place search. Offer three
-worked examples. A place opens with a plain-language finding, a visual,
+Begin with one question, national geography and place search. Select visual stories from a searchable national collection. Each night
+discover, verify and publish stories and track commitments for every place
+with listed sites. Show the reporting period, source, comparison and a
+material limit. Distinguish observed outcomes from proposals, policy actions
+and site inventory. Count places checked separately from supported claims. A place opens with a plain-language finding, a visual,
 the period and the most important limit. Give the reader a direct path to
 the source, supporting topics and the complete atlas. Where evidence is thin,
 show what has been documented and distinguish regional context from a local
@@ -23,7 +26,9 @@ answer. Let a returning reader spot material changes on this device.
 Follow public commitments through to delivery. Keep the actor, timing,
 original terms, revisions, evidence of delivery and unanswered questions
 together. Show what changed after reported mitigations when comparable
-evidence exists. Never infer performance from a missing filing.
+evidence exists. Never infer performance from a missing filing. Preserve prior
+terms and dated evidence. Match the same site, party, measure and scope
+before comparing. Publish uncertainty where delivery cannot be established.
 
 ## Community impact
 

@@ -14,7 +14,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 TOPICS = ["noise study ordinance decibels residents", "tax revenue property taxes fiscal year",
-          "jobs construction permanent positions investment", "permit approved construction opening",
+          "permanent jobs committed hired project operations employment", "permit approved construction opening",
           "residential water rates fee schedule 1000 gallons"]
 ENDPOINT = "https://mcp.exa.ai/mcp"
 pause = threading.Event()
@@ -91,10 +91,15 @@ def assignments(groups, day, full):
     def rotation(keys, count):
         start = day * count
         return [keys[x % len(keys)] for x in range(start, start + min(count, len(keys)))]
-    chosen = core if full else rotation(core, 37) + rotation(rest, 16)
-    for i, key in enumerate(chosen):
+    # Run the direct civic pass everywhere. Rotate which places get first
+    # use of the daily search quota and what evidence they look for.
+    chosen = core if full else rotation(rest, 16)
+    if not full and core:
+        offset = day * 173 % len(core)
+        chosen += core[offset:] + core[:offset]
+    for key in chosen:
         g = groups[key]
-        phrase = TOPICS[(day + i) % len(TOPICS)]
+        phrase = TOPICS[(day + sum(map(ord, key))) % len(TOPICS)]
         subject = '"data center" tax revenue jobs noise construction permit' if full else (
             phrase if phrase == TOPICS[-1] else "data center " + phrase)
         yield key, f'site:gov "{g["name"]}" {g["state"]} {subject}'
