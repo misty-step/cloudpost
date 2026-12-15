@@ -1,4 +1,5 @@
 import { submitFeedback } from "./feedback.ts";
+import { retryFeedbackMail } from "./feedback-mail.ts";
 import type {
   ExecutionContext,
   Fetcher,
@@ -51,6 +52,7 @@ export type { DatasetBundle, Env } from "./env.ts";
 
 export interface WorkerRuntimeOptions extends TelemetryFetchOptions {
   dataset?: DatasetBundle;
+  waitUntil?: (task: Promise<void>) => void;
 }
 
 const VALID_PULSE_STREAMS = new Set<string>(["all", ...ALL_PULSE_STREAMS]);
@@ -355,7 +357,7 @@ export async function handleRequest(
     return new Response("Not Found", { status: 404 });
   }
 
-  if (path === "/api/feedback") return submitFeedback(request, env);
+  if (path === "/api/feedback") return submitFeedback(request, env, runtimeOpts.waitUntil);
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -681,8 +683,8 @@ export async function runScheduledIngest(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    return handleRequest(request, env);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return handleRequest(request, env, {waitUntil: task => ctx.waitUntil(task)});
   },
 
   async scheduled(
@@ -692,5 +694,6 @@ export default {
   ): Promise<void> {
     if (controller.cron === "0 * * * *") ctx.waitUntil(runScheduledIngest(env));
     if (env.DB) ctx.waitUntil(importResearch(env.DB));
+    ctx.waitUntil(retryFeedbackMail(env));
   },
 };

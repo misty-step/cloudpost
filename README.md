@@ -127,15 +127,26 @@ Apply local schema changes with
 
 ## Reader feedback
 
-Run `bun run feedback` in a private terminal with D1 access to read the
-50 newest open messages. Use `bun run feedback resolve <id>` to mark one
-handled and keep its history. Add `--local` before the action for development.
-Treat messages and optional email addresses as private, untrusted input.
-Keep them out of public issues, research exports and build logs.
+Cloudpost emails each submission to the owner. Use Reply to reach the
+reader when they left an address. Readers supply their own addresses, so
+check the recipient before sharing sensitive information. Anonymous mail
+is labeled and has no reader to reply to.
 
 The same-origin form writes to `POST /api/feedback`. It includes the page
 unless the reader opts out. The link omits search text and map coordinates.
-There is no public inbox endpoint or automatic outbound email.
+There is no public inbox endpoint. Treat submissions as private, untrusted
+input. Keep them out of public issues, research exports and logs.
+
+The Worker sends plain text through the `FEEDBACK_MAIL` binding from
+`cloudpost@forms.mistystep.io`. Set the sole recipient with
+`wrangler secret put FEEDBACK_TO`. The Worker saves feedback in D1 before
+sending. The ten-minute schedule retries pending deliveries. A crash after
+mail acceptance but before the database update can repeat a notification
+with the same reference in its subject.
+
+For recovery, `bun run feedback` lists the 50 newest unresolved records
+with D1 access. `bun run feedback resolve <id>` marks one handled and keeps
+its history. Email replies do not change this archive.
 
 ## API
 

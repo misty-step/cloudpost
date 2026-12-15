@@ -3,7 +3,8 @@ import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { assessObservation } from "../src/shared/freshness.ts";
-import type { D1Database, Fetcher } from "@cloudflare/workers-types";
+import type { D1Database, Fetcher, SendEmail } from "@cloudflare/workers-types";
+import { notifyFeedback, retryFeedbackMail } from "../src/worker/feedback-mail.ts";
 import type {
   CampusFootprintProps,
   FacilityDetailApiResponse,
@@ -1255,11 +1256,72 @@ describe("private feedback", () => {
     method:"POST", headers:{"Content-Type":"application/json",Origin:origin}, body:JSON.stringify(payload)
   });
   const limit = {limit:async()=>({success:true})};
-  function storage(){
+  const migration = readFileSync(new URL("../migrations/0004_feedback_mail.sql",import.meta.url),"utf8");
+  function storage(migrate=true){
     const {db,sqlite}=createTestD1Database();
     sqlite.exec(readFileSync(new URL("../migrations/0003_feedback.sql",import.meta.url),"utf8"));
+    if (migrate) sqlite.exec(migration);
     return {sqlite,env:{DB:db,FEEDBACK_LIMIT:limit}};
   }
+  function mailbox(){
+    const messages: Parameters<SendEmail["send"]>[0][] = [];
+    const mail:SendEmail = {async send(message) {
+      if (!("subject" in message)) throw new Error("Expected mail builder");
+      messages.push(message);
+      return {messageId:crypto.randomUUID()};
+    }};
+    return {messages, FEEDBACK_MAIL:mail, FEEDBACK_TO:"owner@example.com"};
+  }
+  test("mail migration preserves history and skips old resolved messages",async()=>{
+    const {sqlite,env}=storage(false);
+    sqlite.exec("INSERT INTO feedback(id,category,message,resolved_at) VALUES ('old','help','Answered','2026-10-01'),('new','idea','Pending',NULL)");
+    sqlite.exec(migration);
+    const mail=mailbox();
+    await retryFeedbackMail({...env,...mail});
+    expect(mail.messages).toHaveLength(1);
+    expect(mail.messages[0].text).toContain("Pending");
+    expect(sqlite.query("SELECT id, message, resolved_at FROM feedback ORDER BY rowid").all()).toEqual([
+      {id:"old",message:"Answered",resolved_at:"2026-10-01"}, {id:"new",message:"Pending",resolved_at:null},
+    ]);
+    sqlite.close();
+  });
+  test("only the owner receives mail, with a direct reply address and canonical page",async()=>{
+    const {sqlite,env}=storage();
+    const config={...env,...mailbox()};
+    const pending:Promise<void>[]=[];
+    const payload={...entry,email:"reader+site@example.org",page:"/?impact=IA",to:"wrong@example.org"};
+    for (const data of [payload,payload]) {
+      expect((await handleRequest(request(data), config, {waitUntil: task=>pending.push(task)})).status).toBe(204);
+    }
+    expect(pending).toHaveLength(1);
+    await Promise.all([...pending, retryFeedbackMail(config), notifyFeedback(config,entry.id)]);
+    expect(config.messages).toHaveLength(1);
+    const sent=config.messages[0];
+    expect(sent.to).toBe(config.FEEDBACK_TO);
+    expect(sent.replyTo).toBe(payload.email);
+    expect(sent.subject).toContain("Idea");
+    expect(sent.text).toContain("https://cloudpost.mistystep.io/?impact=IA");
+    expect(sent.text).toContain(entry.message.trim());
+    expect(sent.html).toBeUndefined();
+    expect(sqlite.query("SELECT notified_at FROM feedback").get()).toEqual({notified_at:expect.any(String)});
+    sqlite.close();
+  });
+  test("mail failure preserves anonymous feedback for a scheduled retry",async()=>{
+    const {sqlite,env}=storage();
+    const config={...env,...mailbox()};
+    const offline={...config,FEEDBACK_MAIL:{send:async()=>{throw new Error("offline")}}};
+    expect((await handleRequest(request(entry),offline)).status).toBe(204);
+    await retryFeedbackMail(config);
+    expect(config.messages).toHaveLength(0);
+    sqlite.exec("UPDATE feedback SET notify_after=0");
+    await retryFeedbackMail(config);
+    await retryFeedbackMail(config);
+    expect(config.messages).toHaveLength(1);
+    expect(config.messages[0].replyTo).toBeUndefined();
+    expect(config.messages[0].text).toContain("No reply address");
+    expect(config.messages[0].text).not.toContain("Page:");
+    sqlite.close();
+  });
   test("the page attachment omits searches, map coordinates and campaign parameters",()=>{
     expect(feedbackPage("?impact=IA&q=reader%40example.org&view=records&lat=1&utm_source=x")).toBe("/?impact=IA&view=records");
     expect(feedbackPage("?map=1&facility=site-a&lng=4")).toBe("/?map=1&facility=site-a");
@@ -1282,6 +1344,7 @@ describe("private feedback", () => {
   test("invalid, cross-origin, excessive and unavailable submissions never report success",async()=>{
     const {sqlite,env}=storage();
     for(const patch of [{message:"  "},{message:"a".repeat(4001)},{email:"bad"},{category:"other"},{id:""},
+      {email:"a@example.org\r\nBcc:another@example.org"},{email:"a@example.org,b@example.org"},{email:"<a@example.org>"},
       {page:"/?q=private"},{page:"https://example.org"},{message:"hidden\u0000part"}]){
       expect((await handleRequest(request({...entry,...patch}),env)).status).toBe(400);
     }

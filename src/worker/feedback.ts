@@ -1,10 +1,11 @@
 import { feedbackOptions, feedbackPage, messageLimit } from "../shared/feedback.ts";
 import type { Env } from "./env.ts";
+import { notifyFeedback, singleMailbox } from "./feedback-mail.ts";
 
 const reply = (status:number) => new Response(null, {status, headers:{"Cache-Control":"no-store"}});
 const maxBytes = 32768;
 
-export async function submitFeedback(request:Request, env:Env) {
+export async function submitFeedback(request:Request, env:Env, waitUntil?: (task: Promise<void>) => void) {
   if (request.method !== "POST") return reply(405);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return reply(403);
   if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return reply(415);
@@ -39,7 +40,7 @@ export async function submitFeedback(request:Request, env:Env) {
   if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)
     || !feedbackOptions.some(o=>o.id===category)
     || typeof message !== "string" || !message.trim() || message.length>messageLimit || /\p{Cc}/u.test(message.replace(/[\n\r\t]/g,""))
-    || (email!=null && (typeof email!=="string" || email.length>254 || !/^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u.test(email)))
+    || (email!=null && !singleMailbox(email))
     || (page!=null && (typeof page!=="string" || !page.startsWith("/") || feedbackPage(page.slice(2))!==page))) return reply(400);
 
   try {
@@ -47,6 +48,12 @@ export async function submitFeedback(request:Request, env:Env) {
     const result=await env.DB.prepare(
       "INSERT INTO feedback (id,category,message,email,page) VALUES (?,?,?,?,?) ON CONFLICT(id) DO NOTHING"
     ).bind(id,category,message.trim(),email??null,page??null).run();
-    return reply(result.success ? 204 : 503);
+    if (!result.success) return reply(503);
+    if (result.meta.changes) {
+      const delivery = notifyFeedback(env, id);
+      if (waitUntil) waitUntil(delivery);
+      else await delivery;
+    }
+    return reply(204);
   } catch { return reply(503); }
 }

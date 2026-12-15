@@ -38,6 +38,11 @@ the page and an email for follow-up. Save messages privately, outside the
 evidence and publication pipelines. Confirm receipt only after durable storage
 and let readers retry without losing their message.
 
+Email each new message to the owner immediately. Include the category and
+any attached page. Reply in the owner's mail app should address the reader
+when they supplied an email. Identify anonymous messages clearly. Retry
+failed notifications automatically without requiring readers to resubmit.
+
 ## The public record
 
 Cloudpost is a searchable database of evidence about the data center boom.

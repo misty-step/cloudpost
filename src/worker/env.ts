@@ -1,4 +1,4 @@
-import type { D1Database, Fetcher } from "@cloudflare/workers-types";
+import type { D1Database, Fetcher, SendEmail } from "@cloudflare/workers-types";
 import type {
   CampusFootprintProps,
   FacilityIndexItem,
@@ -11,6 +11,8 @@ export interface Env {
   ASSETS?: Fetcher;
   DB?: D1Database;
   FEEDBACK_LIMIT?: {limit: (input:{key:string})=>Promise<{success:boolean}>};
+  FEEDBACK_MAIL?: SendEmail;
+  FEEDBACK_TO?: string;
   EIA_API_KEY?: string;
   ENVIRONMENT?: string;
   RELEASE?: string;
