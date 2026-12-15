@@ -15,6 +15,11 @@ from bs4 import BeautifulSoup
 import pymupdf
 import requests
 
+if __package__:
+    from . import deals_notices, deals_watch
+else:
+    import deals_notices, deals_watch
+
 # Only the checked-in source list and constrained article paths supply destinations.
 # Feed data can add a reading, never a measurement or a finding of compliance.
 MANIFEST = Path(__file__).with_suffix(".json")
@@ -190,7 +195,7 @@ def collect():
     print(len(checked),"passage-backed entries,",len(new),"discovered readings",flush=True)
     if not checked:
         raise ValueError("No verified source documents")
-    return sorted(checked+new,key=lambda r:r["id"])
+    return sorted(checked + new + deals_notices.collect() + deals_watch.collect(), key=lambda r: r["id"])
 
 
 if __name__ == "__main__":

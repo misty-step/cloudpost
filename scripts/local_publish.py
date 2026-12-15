@@ -121,9 +121,11 @@ def run(folder, previous, search):
     coverage = {}
     for k,g in groups.items():
         lead = leads.get(k,{})
-        previous_search = old.get("coverage",{}).get(k,{}).get("search")
+        previous_place = old.get("coverage",{}).get(k,{})
         coverage[k] = {"counts":dict(by_place[k]), "payrollYears":sum(g["fips"] in year for year in payroll.values()),
-                       "search":search_update(previous_search, lead, pages.get(k,0), day)}
+                       "search":search_update(previous_place.get("search"), lead, pages.get(k,0), day),
+                       "civic":({"day":day, "domains":len(lead["roots"]), "sitemaps":lead["read"],
+                                 "pages":pages.get(k,0)} if "read" in lead else previous_place.get("civic"))}
     totals = Counter(r["topic"] for r in records)
     core = [k for k,g in groups.items() if g["sites"]]
     substantive = {r["place"] for r in records if not (r["kind"]=="registry" and r["topic"]=="buildings")}
@@ -131,6 +133,9 @@ def run(folder, previous, search):
     summary = dict(beyondDirectory=len(substantive), originalBeyondDirectory=len(substantive.intersection(core)),
                    outstandingSearches=backlog, areas=len(groups), original=len(core), matched=len({r["place"] for r in records}),
                    originalMatched=sum(bool(by_place[k]) for k in core), topics=dict(totals), sources=sources,
+                   civicAssignments=sum("read" in l for l in leads.values()),
+                   civicWithDomains=sum(bool(l.get("roots")) for l in leads.values()),
+                   sitemapsRead=sum(l.get("read",0) for l in leads.values()),
                    checkedPages=sum(pages.values()), held=len(conflicts), skipped=len(rejects),
                    web=dict(Counter(l["status"] for l in leads.values() if "status" in l)))
     print(json.dumps(summary,indent=2))

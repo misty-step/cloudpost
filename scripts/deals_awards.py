@@ -128,21 +128,24 @@ def ia_rows(ref, date, page, status, cells):
                   title=f"{n} jobs · {description.lower().removeprefix('the ')}",
                   value=n,text=f"{description} for {city}, {county} County, includes {components}.")
         if stage=="contracted":
+            heading="June 2024" if status=="successful" else "June 2023"
+            item["limit"]=f"June 2025 is the report cutoff. The contracted jobs column says {heading}. The contract signing date is uncertain."
             item["text"]+=f" The table lists completion on {completion} and maintenance through {maintenance}."
         if stage=="final":
             check(n>=job_counts(cells[8:12])[0],"Closed project total conflicts with contract")
+            item["limit"]="June 2025 is the report cutoff. "+limit
             item["outcome"]="met"
             item["text"]+=" Iowa closed this award as successful after checking its terms."
         if stage=="progress":
             item["limit"]="The state lists this award in maintenance. The reported count is provisional."
         yield item
-    yield dict(base, id=key+"-capital", kind="plan", topic="investment", date=date,
-               title=f"${capital:,} in planned capital investment", value=capital, unit="USD",
-               text=f"The state lists this investment for {city}, {county} County, on the award dated {date}.",
-               limit="The cost of the entire project can include other expenses.")
-    yield dict(base,id=key+"-tax",kind="context",topic="tax",date=date,
-               title=f"${ceiling:,} maximum tax benefit", value=ceiling,unit="USD",
-               text=f"Iowa lists this ceiling for the {city} award in its FY 2025 report.",
+    yield dict(base, id=key+"-capital", kind="plan", topic="investment", date="2025-06-30",
+               title=f"${capital:,} in planned capital investment · FY 2025", value=capital, unit="USD",
+               text=f"The FY 2025 report lists this investment for {city}, {county} County, on the award dated {date}.",
+               limit="The 2025 figure may revise earlier terms. Do not add them. Total costs can include other expenses.")
+    yield dict(base,id=key+"-tax",kind="context",topic="tax",date="2025-06-30",
+               title=f"${ceiling:,} maximum tax benefit · FY 2025", value=ceiling,unit="USD",
+               text=f"Iowa lists this ceiling for the {city} award dated {date} in its FY 2025 report. Earlier figures may differ.",
                limit="This is the maximum under this award. Actual benefits claimed and other incentives are separate.")
     if status!="performance":
         spent=usd(cells[18])
@@ -236,7 +239,7 @@ def portfolio(pdf, current):
                     r["project"].startswith(prefix) and r["date"] == date]
         check(len(identity) <= 1, "Ambiguous historical agreement")
         base = dict(place=places[city], project=prefix+date, source="Iowa Economic Development Authority",
-                    medium="government", url=URLS["ia14"]+"#page=2", kind="context", date=date,
+                    medium="government", url=URLS["ia14"]+"#page=2", kind="context", date="2014-12",
                     locator=f"December 2014 · Project Data Summary · PDF p. 2 · {company} · {city} · {date}",
                     limit="The 2014 portfolio lists award terms. They can change and cannot establish delivery.")
         if identity:

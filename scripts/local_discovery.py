@@ -6,6 +6,7 @@ import json
 import re
 import threading
 from email.utils import parsedate_to_datetime
+from itertools import repeat
 import time
 from pathlib import Path
 from local_official import directory, domain, search_civic
@@ -13,9 +14,20 @@ from local_official import directory, domain, search_civic
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-TOPICS = ["noise study ordinance decibels residents", "tax revenue property taxes fiscal year",
-          "permanent jobs committed hired project operations employment", "permit approved construction opening",
-          "residential water rates fee schedule 1000 gallons"]
+# Search the record that could resolve a question. The independent publisher
+# still has to retrieve and verify the document on that jurisdiction's domain.
+TOPICS = [
+    '"data center" development agreement permanent jobs committed',
+    '"data center" annual compliance report permanent jobs created',
+    '"data center" property tax revenue generated fiscal year budget',
+    '"data center" residents noise mitigation public hearing minutes',
+    '"data center" incentive agreement performance audit employment',
+    '"data center" community benefits agreement water testimony',
+    '"data center" permit approved construction opening',
+    '"data center" permanent jobs reported hired operations employment',
+    'residential water rates fee schedule 1000 gallons',
+]
+LISTED_SEARCHES, OTHER_SEARCHES, RETRIES = 32, 8, 100
 ENDPOINT = "https://mcp.exa.ai/mcp"
 pause = threading.Event()
 guard = threading.Lock()
@@ -85,35 +97,59 @@ def search(task, attempt=0):
     return outcome
 
 
+def query(area, topic):
+    return f'site:gov "{area["name"]}" {area["state"]} {topic}'
+
+
 def assignments(groups, day, full):
+    """Every returned place gets a civic check. Only nonempty queries use Exa."""
     core = [k for k, g in groups.items() if g["sites"]]
     rest = [k for k, g in groups.items() if not g["sites"]]
-    def rotation(keys, count):
-        start = day * count
-        return [keys[x % len(keys)] for x in range(start, start + min(count, len(keys)))]
-    # Run the direct civic pass everywhere. Rotate which places get first
-    # use of the daily search quota and what evidence they look for.
-    chosen = core if full else rotation(rest, 16)
-    if not full and core:
-        offset = day * 173 % len(core)
-        chosen += core[offset:] + core[:offset]
-    for key in chosen:
-        g = groups[key]
-        phrase = TOPICS[(day + sum(map(ord, key))) % len(TOPICS)]
-        subject = '"data center" tax revenue jobs noise construction permit' if full else (
-            phrase if phrase == TOPICS[-1] else "data center " + phrase)
-        yield key, f'site:gov "{g["name"]}" {g["state"]} {subject}'
+    if full:
+        for key in core:
+            yield key, query(groups[key], '"data center" agreement permanent jobs tax revenue noise permit')
+        return
+    for keys, budget in ((core, LISTED_SEARCHES), (rest, OTHER_SEARCHES)):
+        if not keys:
+            continue
+        start = day * budget
+        # A second window halfway around the unlisted places doubles sitemap
+        # coverage without charging another web query. Deduplicate small sets.
+        indices = range(len(keys)) if keys is core else (
+            offset+i for offset in (0, (len(keys)+1)//2) for i in range(budget))
+        seen = set()
+        for i in indices:
+            lap, index = divmod(start+i, len(keys))
+            key = keys[index]
+            if key in seen:
+                continue
+            seen.add(key)
+            topic = TOPICS[(lap + sum(map(ord, key))) % len(TOPICS)]
+            yield key, query(groups[key], topic) if i < budget else None
 
 
 def outstanding(groups, coverage, day):
-    due = sorted((row["search"].get("pendingSince", row["search"]["day"]), k) for k,row in coverage.items()
+    # Avoid spending every retry on the same failing places. Direct-only
+    # checks leave both the last web attempt and its original queue date intact.
+    due = sorted((row["search"]["day"], row["search"].get("pendingSince", row["search"]["day"]), k)
+                 for k,row in coverage.items()
                  if k in groups and row.get("search") and
                  row["search"].get("web") in {"unavailable","limited","deferred"})
-    for i, (_,key) in enumerate(due[:190]):
-        area = groups[key]
-        topic = TOPICS[(day+i)%len(TOPICS)]
-        subject = topic if topic == TOPICS[-1] else '"data center" '+topic
-        yield key, f'site:gov "{area["name"]}" {area["state"]} {subject}'
+    for i, (_,_,key) in enumerate(due[:RETRIES]):
+        yield key, query(groups[key], TOPICS[(day+i)%len(TOPICS)])
+
+
+def lookup(task, roots, known):
+    if not task[1]:
+        return {"place": task[0], "urls": []}
+    key, terms = task
+    # Only a jurisdiction's own domain is eligible for local publication.
+    # When the registry identifies one, point the search there directly.
+    domains = roots.get(key, [])
+    if domains:
+        scope = " OR ".join("site:"+host for host in domains)
+        terms = terms.replace("site:gov", scope if len(domains)==1 else "("+scope+")", 1)
+    return known.get(key) or search((key, terms))
 
 
 def main():
@@ -136,23 +172,22 @@ def main():
     known = {}
     if args.full and Path("prior/leads.jsonl").exists():
         known = {r["place"]:r for r in map(json.loads, Path("prior/leads.jsonl").read_text().splitlines())
-                 if r["status"] in {"found","no-match"}}
-    def lookup(task):
-        return known.get(task[0]) or search(task)
+                 if r.get("status") in {"found","no-match"}}
     # Each county gets an independent registry lookup even when web search is unavailable.
     targets = [(k, roots[k]) for k, _ in tasks]
     with concurrent.futures.ThreadPoolExecutor(max_workers=18) as civic, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         direct = list(civic.submit(search_civic, target) for target in targets)
         results = []
         with open("leads.jsonl", "w") as f:
-            for item, job in zip(pool.map(lookup, tasks), direct):
+            for item, job in zip(pool.map(lookup, tasks, repeat(roots), repeat(known)), direct):
                 item.update(job.result())
                 results.append(item)
                 print(json.dumps(item), file=f, flush=True)
                 if len(results) % 50 == 0:
                     print(len(results), "assignments,", sum(len(i["urls"]) for i in results), "links", flush=True)
     print(sum(bool(i["read"]) for i in results), "sitemaps,", sum(len(i["civic"]) for i in results), "direct leads")
-    print({s: sum(i["status"] == s for i in results) for s in set(i["status"] for i in results)})
+    statuses = [i["status"] for i in results if "status" in i]
+    print(len(results)-len(statuses), "direct only", {s: statuses.count(s) for s in set(statuses)})
 
 
 if __name__ == "__main__":

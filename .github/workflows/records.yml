@@ -39,6 +39,9 @@ jobs:
               [[ "$?" == 2 && "$input" == prior ]]
             fi
           done
+          baseline=$(jq -er '.baseline | select(test("^[a-f0-9]{40}$"))' docs/pilot.json)
+          git fetch --no-tags --depth=1 origin "$baseline"
+          git show FETCH_HEAD:latest.json > baseline.json
           curl -fsS --compressed --retry 3 --max-time 100 'https://cloudpost.mistystep.io/api/facilities?view=legacy' -o atlas.json
       - name: Check compliance reports, agreements, local coverage and public accounts
         run: |

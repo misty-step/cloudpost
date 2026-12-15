@@ -1,22 +1,57 @@
 import unittest
+from unittest.mock import patch
 
 from local_history import listing, policy
 from local_publish import merge, search_update, valid
-from local_discovery import assignments, links, outstanding
+from local_discovery import assignments, links, lookup, outstanding
 from local_official import domain, parse_page
 
 
 class LocalPublicationTests(unittest.TestCase):
     def test_full_search_and_nightly_rotation(self):
         groups = {str(i):{"name":str(i),"state":"VA","sites":[1] if i<444 else []} for i in range(3145)}
-        self.assertEqual(len(set(k for k,_ in assignments(groups, 123, True))),444)
+        self.assertEqual(len(set(k for k,q in assignments(groups, 123, True) if q)),444)
         first = list(assignments(groups,123,False))
         second = list(assignments(groups,124,False))
         self.assertEqual(len(first),460)
         self.assertEqual(sum(bool(groups[k]["sites"]) for k,_ in first),444)
         self.assertNotEqual(first[16][0],second[16][0])
-        self.assertNotEqual(dict(first)["0"],dict(second)["0"])
+        self.assertEqual(sum(bool(q) for _,q in first),40)
+        self.assertEqual(sum(bool(q) and bool(groups[k]["sites"]) for k,q in first),32)
+        self.assertFalse({k for k,q in first if q} & {k for k,q in second if q})
         self.assertEqual(len(set(k for d in range(169) for k,_ in assignments(groups,d,False))),3145)
+        self.assertEqual({k for d in range(14) for k,q in assignments(groups,d,False) if q and groups[k]["sites"]},
+                         {k for k,g in groups.items() if g["sites"]})
+        self.assertEqual({k for d in range(338) for k,q in assignments(groups,d,False) if q},set(groups))
+        visits = [q for d in range(125) for k,q in assignments(groups,d,False) if k=="0" and q]
+        self.assertTrue(any("agreement" in q for q in visits))
+        self.assertTrue(any("compliance" in q for q in visits))
+        self.assertTrue(any("residents" in q for q in visits))
+
+    @patch("local_discovery.search")
+    def test_civic_only_never_claims_a_new_web_attempt(self, search):
+        item = lookup(("a", None), {}, {})
+        search.assert_not_called()
+        self.assertNotIn("status", item)
+        item.update(read=2, civic=["https://test.gov/data-center"])
+        previous = {"web":"limited","day":"2026-01-03","pendingSince":"2026-01-01"}
+        self.assertEqual(search_update(previous,item,3,"2026-01-05"),previous)
+        self.assertIsNone(search_update(None,item,3,"2026-01-05"))
+
+    @patch("local_discovery.search")
+    def test_search_targets_matching_jurisdiction(self, search):
+        lookup(("a","site:gov hearing"), {"a":["county.gov"]}, {})
+        search.assert_called_once_with(("a","site:county.gov hearing"))
+
+    def test_repeated_failures_do_not_monopolize_retry_budget(self):
+        groups = {str(i):{"name":str(i),"state":"VA"} for i in range(101)}
+        state = {k:{"search":{"web":"limited","day":"2026-01-01"}} for k in groups}
+        first = dict(outstanding(groups,state,1))
+        self.assertEqual(len(first),100)
+        for key in first:
+            state[key]["search"] = search_update(state[key]["search"],{"status":"limited"},0,"2026-01-02")
+            self.assertEqual(state[key]["search"]["pendingSince"],"2026-01-01")
+        self.assertNotIn(next(outstanding(groups,state,2))[0],first)
 
     def test_deferred_searches_only(self):
         groups = {k:{"name":k,"state":"VA"} for k in ("a","b","c","d")}
@@ -28,10 +63,10 @@ class LocalPublicationTests(unittest.TestCase):
         groups = {str(i):{"name":str(i), "state":"VA"} for i in range(444)}
         coverage = {k:{"search":{"web":"limited", "day":"2026-01-01"}} for k in groups}
         searched = set()
-        for n in [2,3,4]:
+        for n in range(2,7):
             day = f"2026-01-0{n}"
             batch = list(outstanding(groups, coverage, n))
-            self.assertEqual(len(batch), 190)
+            self.assertEqual(len(batch), 100)
             for key,_ in batch:
                 searched.add(key)
                 coverage[key]["search"] = search_update(coverage[key]["search"], {"status":"found"}, 1, day)

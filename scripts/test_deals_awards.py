@@ -21,6 +21,9 @@ class AwardTests(unittest.TestCase):
         projected, contracted, final = rows[:3]
         self.assertEqual(final["deal"], contracted["deal"])
         self.assertEqual(final["value"], 84)
+        self.assertEqual(rows[3]["date"], "2025-06-30")
+        self.assertIn("June 2024", contracted["limit"])
+        self.assertIn("report cutoff", final["limit"])
         self.assertIn("18 in the other category", final["text"])
         self.assertEqual(final["outcome"], "met")
         self.assertEqual(final["place"], "19049")
