@@ -38,9 +38,11 @@
 .front-key::before {content:"";background:var(--mb-accent);width:8px;height:8px;border-radius:50%}
 .front-stories {padding-block:clamp(28px,3vw,44px) clamp(32px,3.6vw,51px)}
 .community .front-stories h2,.community .state-list h2 {font-size:clamp(35px,3.12vw,45px);margin-bottom:25px;line-height:1}
-.front-stories>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:clamp(-33px,-2.25vw,-18px)}
-.front-stories a {text-decoration:none;padding-inline:clamp(18px,2.25vw,33px);display:flex;flex-direction:column}
-.front-stories a+a {border-left:var(--border)}
+.front-stories>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));--gutter:clamp(18px,2.25vw,33px);column-gap:calc(2*var(--gutter))}
+.front-stories a {text-decoration:none;display:flex;flex-direction:column}
+@media (width > 910px) {
+  .front-stories a:not(:nth-child(3n+1))::before {content:"";position:absolute;inset-block:0;left:calc(-1*var(--gutter));border-left:var(--border)}
+}
 .front-stories .eyeline {justify-content:space-between;gap:5px}
 .front-question {display:flex;align-items:center;gap:clamp(15px,1.4vw,24px);margin:15px 0}
 .front-question h3 {margin:0;font:400 clamp(26px,2.19vw,32px)/1.02 var(--mb-display);letter-spacing:-.017em}
@@ -77,7 +79,7 @@
   .front-find span {width:40px;height:40px}
 }
 @media (max-width:910px) {
-  .front-stories>div {margin-inline:0;grid-template-columns:1fr}
+  .front-stories>div {grid-template-columns:1fr}
   .front-stories a {padding:21px 0;display:grid;gap:8px 25px;grid-template-columns:80px 1fr;align-items:center}
   .front-stories a+a {border-left:0;border-top:var(--border)}
   .front-stories a:first-child {padding-top:0}
@@ -166,7 +168,6 @@
 .front-stories a:hover h3,.front-stories a:focus-visible h3 {color:var(--a)}
 .front-stories a .front-question svg.story-print {width:22%;fill:currentColor}
 .front-stories a .front-question h3 {overflow-wrap:anywhere}
-.front-stories a:nth-child(3n+1) {border-left:0}
 .shelf-more {margin-top:28px}
 .front-stories[data-open=true] .front-question h3 {font-size:clamp(24px,2vw,30px)}
 .front-topics nav {gap:6px}
