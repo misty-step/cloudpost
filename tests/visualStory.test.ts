@@ -107,3 +107,16 @@ test("a registry citation yields an inventory only, with no synthetic readings",
   expect(s.points[0].url).toBe(record.sources[0].url);
   expect(buildStories(place,blank,[site],[{...record,id:"unknown"}])).toEqual([]);
 });
+
+test("legacy water projections remain forecasts even when the optional flag is missing",()=>{
+  const record=ALL_FACILITIES.find(r=>r.id===site.id)!;
+  const water = {...record.waterAndCooling.annualWaterMgy,value:18,unit:"MGY",epistemic:"disclosed" as const,
+    asOf:"2025-12-31",sourceId:record.sources[0].id,projection:undefined};
+  const read=(basis:string)=>buildStories(place,blank,[site],[{...record,
+    waterAndCooling:{...record.waterAndCooling,annualWaterMgy:{...water,basis}}}])[0];
+  expect(read("Projected 18 million gallons at full build-out.").kind).toBe("plan");
+  const pair = read("Google reports 18 million gallons consumed at Example in 2025. It withdrew 20 million gallons and discharged 2 million gallons.");
+  expect(pair.points.map(p=>p.value)).toEqual([20,18]);
+  expect(read("Google reports 18 million gallons consumed at Example in 2025. It withdrew 90 million gallons and discharged 2 million gallons.").points.length).toBe(1);
+  expect(read("Meta reports 18 million gallons consumed and 20 million gallons withdrawn at Example in 2022.").points.length).toBe(1);
+});

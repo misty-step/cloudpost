@@ -133,7 +133,7 @@ function datedEvents(place: string, records: FacilityRecord[], history: ProjectM
     const group = events.filter(r=>r.site===site.id).sort(newest).slice(0,5).reverse();
     if (group.length < 2 || group[0].date===group.at(-1)!.date) continue;
     return {id:place+"-history-"+site.id,place,topic:"buildings",kind:"timeline",unit:"events",
-      scope:site.name,title:"From "+labels[group[0].event].toLowerCase()+" to "+labels[group.at(-1)!.event].toLowerCase(),
+      scope:site.name,title:"What changed at this campus?",
       summary:group.length+" dated records trace this project’s history.",
       limit:"A permit or completed building alone can’t establish when servers started running.",
       period:span(group[0].date,group.at(-1)!.date),
@@ -214,26 +214,50 @@ function bill(place: string, rows: LocalFinding[]): VisualStory | null {
     unit:first.unit!,points};
 }
 
+// Only pair values when the cited report explicitly names both metrics within
+// one audited statement. An annual withdrawal is not a consumption figure.
+function waterPair(text:string, date:string, value:number) {
+  const google = /^Google reports ([\d,.]+) million gallons consumed at [^.]+ in (\d{4})\. It withdrew ([\d,.]+) million gallons and discharged ([\d,.]+) million gallons\./.exec(text);
+  const meta = /^Meta reports ([\d,.]+) million gallons consumed and ([\d,.]+) million gallons withdrawn at [^.]+ in (\d{4})\./.exec(text);
+  const n = (s:string)=>Number(s.replaceAll(",",""));
+  if (google && google[2]===date.slice(0,4) && n(google[1])===value &&
+    Math.abs(n(google[3])-n(google[4])-value)<.11) return n(google[3]);
+  if (meta && meta[3]===date.slice(0,4) && n(meta[1])===value) return n(meta[2]);
+  return null;
+}
+
 function siteStory(place:string, records:FacilityRecord[]): VisualStory | null {
   for (const key of ["annualWaterMgy","annualElectricityMwh","ratedMw"] as const) {
-    for (const r of records) {
-      const m = key==="annualWaterMgy" ? r.waterAndCooling.annualWaterMgy : r.power[key];
-      if (!m || !nonnegative(m.value) || m.projection || !["filed","measured","disclosed","reported"].includes(m.epistemic) ||
+    const metric = (r:FacilityRecord) => key==="annualWaterMgy" ? r.waterAndCooling.annualWaterMgy : r.power[key];
+    for (const r of records.slice().sort((a,b)=>ascending(metric(b)?.asOf??"",metric(a)?.asOf??""))) {
+      const m = metric(r);
+      if (!m || !nonnegative(m.value) || !["filed","measured","disclosed","reported"].includes(m.epistemic) ||
         !m.basis.trim() || !dated(m.asOf)) continue;
       const source = r.sources.find(s=>s.id===m.sourceId && safe(s.url));
       if (!source) continue;
       const isWater = key==="annualWaterMgy", rating = key==="ratedMw";
       const unit = isWater ? "million gal" : rating ? "MW" : "MWh";
       if (m.unit !== (isWater ? "MGY" : unit)) continue;
+      const plan = m.projection || /\b(?:projected|proposed|forecast|potential|expects? to|expected to|planned)\b/i.test(m.basis);
+      const cite = {source:source.publisher+" · "+source.title,url:source.url};
+      const withdrawn = isWater && !plan && waterPair(m.basis,m.asOf,m.value);
+      if (typeof withdrawn==="number" && Number.isFinite(withdrawn) && withdrawn>0 && withdrawn>=m.value) {
+        return {id:place+"-water-"+r.id,place,topic:"water",kind:"reported",scope:r.name,unit,
+          period:m.asOf.slice(0,4),title:"How much of the water drawn was consumed?",
+          summary:m.basis,limit:"The total drawn includes the water consumed. Adding the two would double count it.",
+          points:[{label:"Withdrawn",value:withdrawn,...cite},{label:"Consumed",value:m.value,...cite}]};
+      }
       const type = r.power.ratedMw?.scope==="it" ? "IT" : r.power.ratedMw?.scope==="utility" ? "utility" : "site";
-      const title = rating ? fmt(m.value)+" MW of rated "+type+" capacity" :
+      const title = plan ? fmt(m.value)+" "+unit+" in the "+(rating ? "capacity plan" : "annual forecast") :
+        rating ? fmt(m.value)+" MW of rated "+type+" capacity" :
         isWater ? "An annual water figure of "+fmt(m.value)+" million gallons" : fmt(m.value)+" MWh of reported electricity use";
-      return {id:place+"-"+key.toLowerCase()+"-"+r.id,place,topic:isWater?"water":"electricity",kind:"reported",
+      return {id:place+"-"+key.toLowerCase()+"-"+r.id,place,topic:isWater?"water":"electricity",kind:plan?"plan":"reported",
         title,scope:r.name,period:m.asOf,unit,summary:m.basis,
-        limit:rating ? "A power rating is a ceiling. It can’t tell us how much electricity the site used." :
+        limit:plan ? "This figure describes potential demand. Actual use remains unconfirmed." :
+          rating ? "A power rating describes capacity. It can’t tell us how much electricity the site used." :
           isWater ? "This record covers one reporting boundary. Billed, withdrawn and consumed water are different measures." :
           "A building’s electricity use can include tenants outside its data halls.",
-        points:[{label:r.name,value:m.value,source:source.publisher+" · "+source.title,url:source.url}]};
+        points:[{label:r.name,value:m.value,...cite}]};
     }
   }
   return null;
