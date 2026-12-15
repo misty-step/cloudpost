@@ -39,6 +39,14 @@ pile of glass panels. Give labels enough room. On narrow screens keep the map
 above the index and let a record use the available reading space. Support system,
 light and dark appearance and respect reduced motion.
 
+## Following a project
+
+Give the three questions a common rhythm and explicit navigation. Show change
+over time first. Let a reader inspect a promise, then compare like terms with
+a dated result. Distinguish projected, contracted and final amounts by text,
+texture and scale. Keep a quiet searchable record of sources a step away.
+Make attributed accounts readable alongside charts, with a path to each original.
+
 ## Tokens
 
 The following is Manaburn’s stylesheet, vendored alongside its fonts and

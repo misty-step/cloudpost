@@ -1,0 +1,17 @@
+{
+  "baseline": "def9914758a93e7c5ed271229fd0ac87f235855a",
+  "selection": "Five Iowa awards from the previously identified Microsoft, Siculus and Apple records, excluding the worked Microsoft 2013 case. First five Illinois agreements in 2025 report order. These sources were explored before selection. This is a feasibility test, not a representative or blind sample.",
+  "rule": "At least three previously missing, independent determinations for the same project, measure and period, plus a repeatable source. Include documented shortfalls. Commitments, estimated benefits and operator reports alone do not qualify.",
+  "projects": [
+    ["IA", "14-HQJTC-028", "Microsoft"],
+    ["IA", "17-HQJTC-006", "Microsoft"],
+    ["IA", "13-HQJTC-040", "Siculus"],
+    ["IA", "19-HQJPTC-025", "Siculus"],
+    ["IA", "18-HQJTC-008", "Apple"],
+    ["IL", "2020 Franklin Park", "Digital Realty Trust"],
+    ["IL", "2020 Elk Grove Village", "STACK Infrastructure"],
+    ["IL", "2020 Itasca", "NTT Global Data Centers"],
+    ["IL", "2020 Elk Grove Village", "T5@Chicago II"],
+    ["IL", "2020 Chicago", "Coresite"]
+  ]
+}

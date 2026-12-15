@@ -30,6 +30,32 @@ evidence exists. Never infer performance from a missing filing. Preserve prior
 terms and dated evidence. Match the same site, party, measure and scope
 before comparing. Publish uncertainty where delivery cannot be established.
 
+## The public record
+
+Cloudpost is a searchable database of evidence about the data center boom.
+Help residents answer three questions. What is changing here? What did they
+promise? Did they deliver? Let people explore the record itself, compare
+sources, share a view and take the underlying data with them.
+
+Keep the national map and a useful local baseline for every community.
+Make it possible to compare a provider with its own history and distinguish
+its territory from a county. Show named commitments with original terms,
+deadlines, revisions and the record that would answer the question. Count
+successes and shortfalls on equal terms. Missing evidence proves neither.
+
+Ingest numbers, documents and accounts in people's own communities. A resident's
+post, testimony, video, newspaper report, corporate announcement, permit and
+executed agreement can each contribute evidence. Preserve speaker or publisher,
+place, project, period, source link and pinpoint, observation, unit and limits.
+A citation establishes who said what. A measurement, an estimate, an allegation
+and independent confirmation remain different things. Preserve disagreements.
+Never infer causality from timing, add overlapping phases or turn a silence into zero.
+
+Prioritize reusable compliance reports, incentive agreements, regulatory orders,
+operator disclosures and community compacts. Track changes and preserve history.
+Keep discovery broad and bounded. Measure new questions answered, source yield
+and unresolved cases. Coverage of listings is a diagnostic.
+
 ## Community impact
 
 Every county and county equivalent in the 50 states and DC must be
