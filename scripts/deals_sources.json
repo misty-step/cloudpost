@@ -1,0 +1,644 @@
+[
+  {
+    "url": "https://cdn.openai.com/pdf/milam-county-data-center-community-compact.pdf",
+    "entries": [
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Burlington, Milam County",
+        "medium": "company",
+        "source": "SB Energy and OpenAI · Community compact",
+        "id": "source-milam-noise",
+        "topic": "noise",
+        "kind": "plan",
+        "title": "An independent noise study every year",
+        "text": "The developers say independent studies will begin when operations start. They promise measurements at the property line and nearby, with public summaries.",
+        "limit": "Only the studies can establish sound levels. The date operations begin determines when to look.",
+        "locator": "Page 2 · Noise",
+        "value": null,
+        "unit": null,
+        "page": 2,
+        "deal": "source-milam-noise",
+        "stage": "projected",
+        "due": "At opening and annually thereafter"
+      },
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Burlington, Milam County",
+        "medium": "company",
+        "source": "SB Energy and OpenAI · Community compact",
+        "id": "source-milam-water",
+        "topic": "water",
+        "kind": "plan",
+        "title": "Will local water restoration exceed consumption?",
+        "text": "The developers aim to restore more water locally than the facility consumes within five years of starting operations. They plan annual reports on both sides of that comparison.",
+        "limit": "Some restoration benefits may be estimates. Compare the same watershed and time period.",
+        "locator": "Page 3 · Water stewardship",
+        "value": null,
+        "unit": null,
+        "page": 3,
+        "deal": "source-milam-water",
+        "stage": "projected",
+        "due": "Within five years of opening"
+      },
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Burlington, Milam County",
+        "medium": "company",
+        "source": "SB Energy and OpenAI · Community compact",
+        "id": "source-milam-costs",
+        "topic": "electricity-price",
+        "kind": "plan",
+        "title": "Who pays for new power infrastructure?",
+        "text": "The developers say they will fund dedicated grid connections and their share of shared upgrades, and explain how costs are split.",
+        "limit": "Check the signed utility agreements. This pledge cannot predict a household bill.",
+        "locator": "Page 2 · Pay our own way on energy",
+        "value": null,
+        "unit": null,
+        "page": 2,
+        "deal": "source-milam-costs",
+        "stage": "projected"
+      },
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Burlington, Milam County",
+        "medium": "company",
+        "source": "SB Energy and OpenAI · Community compact",
+        "id": "source-milam-updates",
+        "topic": "community",
+        "kind": "plan",
+        "title": "At least four public updates a year",
+        "text": "The developers promise at least four annual updates to the county commissioners and progress reports on the project website.",
+        "limit": "The six meetings mentioned in the compact are a goal. Check meeting records for attendance.",
+        "locator": "Page 2 · Keep the public informed",
+        "value": 4,
+        "unit": "updates per year",
+        "page": 2,
+        "deal": "source-milam-updates",
+        "stage": "projected",
+        "due": "Each year"
+      },
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Burlington, Milam County",
+        "medium": "company",
+        "source": "SB Energy and OpenAI · Community compact",
+        "id": "source-milam-hiring",
+        "topic": "jobs",
+        "kind": "plan",
+        "title": "Which jobs will open next?",
+        "text": "The compact calls for a rolling year of hiring forecasts for local training providers and a live list of openings.",
+        "limit": "A forecast does not count hires. Check the listings against payroll and training records.",
+        "locator": "Page 4 · Help residents prepare and advance",
+        "value": null,
+        "unit": null,
+        "page": 4,
+        "deal": "source-milam-hiring",
+        "stage": "projected"
+      }
+    ],
+    "pages": {
+      "1": "4dd3511ad9f7ba10ba531b2a3f1dd48da8345cd6126021c3174d73d73fcb7f4e",
+      "2": "fb66f9ba55eba4b4cbd387936599744f42c5d72cb31672d15a5556bd5d86e30e",
+      "3": "108e2a6437744fc531f6471bd9e155b4ab85888539155e528a3467c5ca0b3dc6",
+      "4": "42f6d361ff9c8b46f1e5ef06b03ea84b44b1e6196638b925c41772e8bf864804"
+    },
+    "date": "2026-11-09"
+  },
+  {
+    "url": "https://www.entergy.com/news/entergy-arkansas-announces-enhanced-partnership-at-google-west-memphis-campus-delivering-at-least-500m-in-new-savings-for-all-customers",
+    "entries": [
+      {
+        "place": "05035",
+        "project": "Google · West Memphis expansion",
+        "medium": "utility",
+        "source": "Entergy Arkansas",
+        "site": "google-west-memphis-cypress",
+        "id": "source-wm-savings",
+        "topic": "electricity-price",
+        "kind": "plan",
+        "title": "Will Google’s expansion save customers money?",
+        "text": "Entergy Arkansas projects at least $500 million in additional savings across its customers over 20 years starting in 2028.",
+        "limit": "The estimate compares bills with a hypothetical baseline. It covers the utility’s customers across Arkansas and gives no guarantee of lower bills in West Memphis.",
+        "locator": "Second phase · opening paragraphs",
+        "value": 500000000,
+        "unit": "USD over 20 years",
+        "deal": "source-wm-savings",
+        "stage": "projected"
+      }
+    ],
+    "passages": [
+      "09b437d07a340a7467ce0ae930ed366486473f040654367cc62f92a495f619d5",
+      "9aae1981708c4115e740f4af80d9c3ce68533d10b5a51b86bf736999c05c8855"
+    ],
+    "date": "2026-10-19"
+  },
+  {
+    "url": "https://iedc.in.gov/events/news/details/2024/04/25/gov.-holcomb-announces-amazon-web-services-plans-to-invest-11b-to-create-a-new-data-center-campus-in-northern-indiana",
+    "entries": [
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "government",
+        "source": "Indiana Economic Development Corporation",
+        "site": "aws-new-carlisle",
+        "id": "source-new-carlisle-jobs",
+        "topic": "jobs",
+        "kind": "plan",
+        "title": "At least 1,000 new jobs announced",
+        "text": "Indiana announced at least 1,000 new jobs for the AWS campus.",
+        "limit": "The announcement alone cannot establish payroll, residency or the number of permanent jobs.",
+        "locator": "Governor’s announcement · opening paragraph",
+        "value": 1000,
+        "unit": "jobs",
+        "deal": "source-new-carlisle-jobs",
+        "stage": "projected"
+      },
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "government",
+        "source": "Indiana Economic Development Corporation",
+        "site": "aws-new-carlisle",
+        "id": "source-new-carlisle-spend",
+        "topic": "investment",
+        "kind": "plan",
+        "title": "An $11 billion campus plan",
+        "text": "Indiana announced $11 billion of planned AWS investment at the campus.",
+        "limit": "The announcement establishes a target. Verify completed spending against the same project boundary.",
+        "locator": "Governor’s announcement · opening paragraph",
+        "value": 11000000000,
+        "unit": "USD",
+        "deal": "source-new-carlisle-spend",
+        "stage": "projected"
+      },
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "government",
+        "source": "Indiana Economic Development Corporation",
+        "site": "aws-new-carlisle",
+        "id": "source-new-carlisle-tax",
+        "topic": "tax",
+        "kind": "plan",
+        "title": "Up to $18.3 million tied to hiring",
+        "text": "Indiana offered up to $18.3 million in tax credits tied to employee numbers. The package also includes other incentives.",
+        "limit": "This ceiling applies only to the hiring component. Actual credits depend on performance.",
+        "locator": "IEDC incentives paragraph",
+        "value": 18300000,
+        "unit": "USD maximum",
+        "deal": "source-new-carlisle-tax",
+        "stage": "projected"
+      }
+    ],
+    "passages": [
+      "06513df640de152a75155d5e6df6103c2d94f84b445b6a0af2557ecbd97b03ff",
+      "0ca46dc6cbaf1e2edf89cb645ab4248fcd16c7ee91d659049e850bcee629ca2a",
+      "1e9ad936795620a717e602055989e769695c299f84b1b459e79d9580887d114e"
+    ],
+    "date": "2024-04-25"
+  },
+  {
+    "url": "https://mississippi.org/news/amazon-continues-mississippi-expansion-announcing-plans-to-invest-a-total-of-25-billion-across-the-magnolia-state/",
+    "entries": [
+      {
+        "place": "28089",
+        "project": "Amazon · Madison County",
+        "medium": "government",
+        "source": "Mississippi Development Authority",
+        "id": "source-madison-jobs-old",
+        "topic": "jobs",
+        "kind": "plan",
+        "title": "The first plan called for 1,000 direct jobs",
+        "text": "Mississippi’s 2026 update restates the 2024 plan for 1,000 direct jobs across the county’s Amazon data center campuses.",
+        "limit": "The plan covers multiple locations. Keep the expansion separate and distinguish the count from warehouse employment.",
+        "locator": "2024 announcement recap",
+        "value": 1000,
+        "unit": "direct jobs",
+        "deal": "source-madison-jobs-old",
+        "stage": "projected"
+      },
+      {
+        "place": "28089",
+        "project": "Amazon · Madison County",
+        "medium": "government",
+        "source": "Mississippi Development Authority",
+        "id": "source-madison-jobs-new",
+        "topic": "jobs",
+        "kind": "plan",
+        "title": "700 more jobs in the expansion plan",
+        "text": "The state projects 700 new jobs in Amazon’s Madison County expansion.",
+        "limit": "This is the expansion alone. Clinton is a separate project in another county.",
+        "locator": "Madison County expansion · opening paragraph",
+        "value": 700,
+        "unit": "jobs",
+        "deal": "source-madison-jobs-new",
+        "stage": "projected"
+      },
+      {
+        "place": "28089",
+        "project": "Amazon · Madison County",
+        "medium": "government",
+        "source": "Mississippi Development Authority",
+        "id": "source-madison-expansion",
+        "topic": "investment",
+        "kind": "plan",
+        "title": "An $11 billion county expansion",
+        "text": "The state describes an additional $11 billion for Amazon’s existing data center operations in Madison County.",
+        "limit": "The statewide announcement includes other projects. Verify spending for this phase alone.",
+        "locator": "Madison County expansion · opening paragraph",
+        "value": 11000000000,
+        "unit": "USD",
+        "deal": "source-madison-expansion",
+        "stage": "projected"
+      }
+    ],
+    "passages": [
+      "d3792865dd1d9db0ce464e19f3d1a126fca4567223b49f30b4836483db2f90f6",
+      "5c655fe00b494cf0e98319395f0209bc997fe9c1486c721cab3954f50da91b02"
+    ],
+    "date": "2026-04-09"
+  },
+  {
+    "url": "https://frederickcountymd.gov/DocumentCenter/View/350203/Data-Center-Workgroup-Recommendations-2-002",
+    "entries": [
+      {
+        "place": "24021",
+        "project": "Quantum Loophole · First phase",
+        "medium": "government",
+        "source": "Frederick County · Data Center Workgroup",
+        "site": "quantum-loophole-frederick",
+        "id": "source-frederick-allowance",
+        "topic": "water",
+        "kind": "policy",
+        "title": "A first-phase water allowance",
+        "text": "A county workgroup described an agreement allowing 1.1 million gallons per day during the first phase.",
+        "limit": "This is a historical allowance. Check amendments and meter records before drawing conclusions about actual demand.",
+        "locator": "Page 15 · Major sustainability concerns · Water",
+        "value": 1100000,
+        "unit": "gallons per day allowed",
+        "page": 15
+      }
+    ],
+    "pages": {
+      "1": "c9003e387c1419fa00b4f9bca9a74aa3a1675f4b8d884d00144a09100632dec3",
+      "15": "5a451ce6a8ac099a3fbc11a05d3bff556ef7ba22ec6a663bb905b6f847d412ec"
+    },
+    "date": "2024-02-08"
+  },
+  {
+    "url": "https://dam.assets.ohio.gov/image/upload/development.ohio.gov/about/taxcreditminutes/June_24_2024.pdf",
+    "entries": [
+      {
+        "place": "OH",
+        "project": "Vantage · New Albany",
+        "medium": "government",
+        "source": "Ohio Tax Credit Authority",
+        "id": "source-ohio-vantage",
+        "topic": "jobs",
+        "kind": "policy",
+        "title": "Ohio voted on a 12-job target in New Albany",
+        "text": "The authority voted for a tax exemption tied to 12 full-time equivalents at the project location. The minutes name Licking County.",
+        "limit": "Cloudpost’s map places the listing in Franklin County. The project and parcel need reconciliation before assigning these terms to a county.",
+        "locator": "Page 1 · Vantage Data Centers and New Albany Data Center",
+        "value": 12,
+        "unit": "full-time equivalents",
+        "page": 1
+      }
+    ],
+    "pages": {
+      "1": "b309bbaea943c3dede5644d7e4d8cbeb718713ec4ba8a2f89d1e5cc357674230"
+    },
+    "date": "2024-06-24"
+  },
+  {
+    "url": "https://news.microsoft.com/source/2026/06/23/microsoft-completes-construction-on-first-datacenter-facility-in-mount-pleasant-wisconsin/",
+    "entries": [
+      {
+        "place": "55101",
+        "project": "Microsoft · Mount Pleasant",
+        "medium": "company",
+        "source": "Microsoft",
+        "site": "microsoft-mount-pleasant",
+        "id": "source-racine-now",
+        "topic": "jobs",
+        "kind": "reported",
+        "title": "Nearly 550 on site at the first facility",
+        "text": "Microsoft reported nearly 550 full-time staff on site supporting the first facility in June 2026.",
+        "limit": "This is an approximate headcount. The release does not establish how many employees live locally.",
+        "locator": "First facility · opening paragraphs",
+        "value": 550,
+        "unit": "full-time employees, approximate"
+      },
+      {
+        "place": "55101",
+        "project": "Microsoft · Mount Pleasant",
+        "medium": "company",
+        "source": "Microsoft",
+        "site": "microsoft-mount-pleasant",
+        "id": "source-racine-next",
+        "topic": "jobs",
+        "kind": "plan",
+        "title": "Around 800 employees across the village",
+        "text": "Microsoft expects about 800 full-time employees in the village once the second facility is fully operational. Construction is scheduled to finish in 2028.",
+        "limit": "This forecast covers both facilities. Do not add it to current staffing or assume construction completion means full operations.",
+        "locator": "Second facility paragraph",
+        "value": 800,
+        "unit": "full-time employees, approximate",
+        "deal": "source-racine-next",
+        "stage": "projected",
+        "due": "When the second facility is fully operational"
+      }
+    ],
+    "passages": [
+      "5d0160865a76b548b8e8fb687f421d5e74a16bd01d753a9674260fbdc3890bb1",
+      "bc9683f570efac560f9dcbd7426159f5c7f1d589a86c29f475d82352970182e4",
+      "5e5c3f32467adb55fc9444b96ce0a62dc4b175491000acf3fd0c25b96e78b875"
+    ],
+    "date": "2026-06-23"
+  },
+  {
+    "url": "https://www.mississippifreepress.org/amazons-canton-data-center-promises-prosperity-for-neighbors-its-bringing-dust-noise-and-pollution-fears/",
+    "entries": [
+      {
+        "place": "28089",
+        "project": "Amazon · Canton",
+        "medium": "news",
+        "source": "Mississippi Free Press",
+        "site": "amazon-canton-madison-ms",
+        "id": "source-canton-noise",
+        "topic": "noise",
+        "kind": "account",
+        "title": "A neighbor describes interrupted sleep",
+        "text": "Johnny Sims described a change in neighborhood quiet. The newspaper reports that vehicle and machinery noise kept his family awake during development.",
+        "limit": "This is one household’s experience near several construction sites. Sound levels and the share attributable to each site remain unknown.",
+        "locator": "Opening interview with Johnny Sims",
+        "value": null,
+        "unit": null
+      },
+      {
+        "place": "28089",
+        "project": "Amazon · Canton",
+        "medium": "community",
+        "source": "René Johnson via Mississippi Free Press",
+        "site": "amazon-canton-madison-ms",
+        "id": "source-canton-notice",
+        "topic": "community",
+        "kind": "account",
+        "title": "How much warning did neighbors get?",
+        "text": "René Johnson told the newspaper that the scale of development across the road came as a surprise.",
+        "limit": "This account describes one person’s experience. Public notice records would answer a different question.",
+        "locator": "Idlebriar neighborhood · interview with René Johnson",
+        "value": null,
+        "unit": null
+      },
+      {
+        "place": "28089",
+        "project": "Amazon · Canton",
+        "medium": "news",
+        "source": "Mississippi Free Press",
+        "site": "amazon-canton-madison-ms",
+        "id": "source-canton-response",
+        "topic": "community",
+        "kind": "account",
+        "title": "Amazon responds to disruption concerns",
+        "text": "In an email to the newspaper, Amazon said it aims to reduce construction disruptions while creating jobs and opportunities for local contractors.",
+        "limit": "The company described its intentions. The response gives no independent measure of effects on neighbors.",
+        "locator": "Amazon’s January 30 email to the newspaper",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "d7adff039fd81896a4557c0673c526b8ce7475963974f729dda9c71280eb68cd",
+      "4d6cd4dd951f0189b9e5935967f0ecf0e924c39955041ae2ce33e86ad52052b0",
+      "da2b595bfb79c47a7d044cdb5a10837e77635cc6267218916d50b1a3e1ae923f",
+      "e5c73e0421197ec190e390d7ba928de9acc843b5261739b805de9b472db20b9f"
+    ],
+    "date": "2026-02-13"
+  },
+  {
+    "url": "https://www.wvpe.org/wvpe-news/2026-03-03/farmers-worry-amazons-next-site-dewatering-will-flood-ditch",
+    "entries": [
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "community",
+        "source": "Steve Matthys via WVPE",
+        "site": "aws-new-carlisle",
+        "id": "source-carlisle-ditch",
+        "topic": "water",
+        "kind": "account",
+        "title": "A farmer worries about drainage",
+        "text": "Farmer Steve Matthys told WVPE he was concerned about flooding on low ground near the ditch proposed for construction groundwater discharge.",
+        "limit": "The concern is about temporary dewatering. It cannot establish flooding or cooling water consumption.",
+        "locator": "Interview with Steve Matthys · Niespodziany Ditch",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "9fe7bb31f2765e8653184cc7793ba86923e65984ca86347ca45a52d265515aef",
+      "0f9119a16c95a21be838ac03b60018fd348498de9376d97b3cb797070bb43286",
+      "cf5cd06f0c0aaf6aec1e74a6b03468b405ec57fceae9dcd6332bd40dc1be0b0e"
+    ],
+    "date": "2026-03-03"
+  },
+  {
+    "url": "https://www.wvpe.org/wvpe-news/2026-06-03/amazon-touts-jobs-as-public-continues-to-sour-on-data-centers",
+    "entries": [
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "news",
+        "source": "WVPE",
+        "site": "aws-new-carlisle",
+        "id": "source-carlisle-training",
+        "topic": "jobs",
+        "kind": "reported",
+        "title": "58 people finished a year of training",
+        "text": "WVPE reported that Amazon marked the graduation of 58 trainees from its work-based learning program.",
+        "limit": "Training completions alone cannot establish the number of new jobs.",
+        "locator": "Campus Administration Building · program graduates",
+        "value": 58,
+        "unit": "trainees"
+      },
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "community",
+        "source": "Christian Loomis via WVPE",
+        "site": "aws-new-carlisle",
+        "id": "source-carlisle-trainee",
+        "topic": "jobs",
+        "kind": "account",
+        "title": "A trainee sees a faster path into skilled work",
+        "text": "Graduate Christian Loomis described the year-long program as a quicker way for young workers to enter a skilled trade.",
+        "limit": "This is one graduate’s assessment. Long-term employment and pay would need separate records.",
+        "locator": "Interview with Christian Loomis",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "1d46edf93479e795ed8d32f3d5d3421f82d5538adb007d2a5975ee216cc788d3",
+      "25c917d305726f4c2efe50795b10bab8c3b273e5c659f460f28226ac6ae5049e",
+      "73bc5ab5d0b60d29cdb910c1c43cf83d2a4ff0dead58d8e3bc7f8fe13597c910"
+    ],
+    "date": "2026-06-03"
+  },
+  {
+    "url": "https://www.wvpe.org/wvpe-news/2026-12-04/state-county-would-split-costs-of-amazon-area-traffic-upgrades",
+    "entries": [
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "news",
+        "source": "WVPE",
+        "site": "aws-new-carlisle",
+        "id": "source-carlisle-traffic",
+        "topic": "community",
+        "kind": "reported",
+        "title": "A proposed split for $10 million of road work",
+        "text": "WVPE reported a tentative plan for Indiana and the county to share the costs of improving four intersections near the data center.",
+        "limit": "The article predates the expected signing. Final terms and spending need separate evidence.",
+        "locator": "Proposed intersection improvements · cost paragraph",
+        "value": 10000000,
+        "unit": "USD proposed"
+      }
+    ],
+    "passages": [
+      "97c2d2eb07b4c4f6bedc22d97897e736b9fb055abceb4c6134b29e164e0ebd47",
+      "813b8fac823204615853d0f3afb024b63ad43669bec4e1c509676b92cea09fcb"
+    ],
+    "date": "2026-12-04"
+  },
+  {
+    "url": "https://www.mississippifreepress.org/inside-the-private-deal-between-amazon-and-ridgelands-water-system/",
+    "entries": [
+      {
+        "place": "28089",
+        "project": "Amazon · Ridgeland",
+        "medium": "news",
+        "source": "Mississippi Free Press",
+        "id": "source-ridgeland-forecast",
+        "topic": "water",
+        "kind": "reported",
+        "title": "A cooling forecast in Ridgeland",
+        "text": "The newspaper reports that Amazon estimated annual water use of 93 million gallons for its unfinished Ridgeland facility.",
+        "limit": "This forecast concerns one facility. Water available under a supply agreement and metered use are separate measures.",
+        "locator": "Opening paragraphs · Amazon estimate",
+        "value": 93000000,
+        "unit": "gallons per year projected"
+      }
+    ],
+    "passages": [
+      "36f263f5fe4e2e4c31e5bda99c8ecc972298550da400b06079f95aa75053fe3d",
+      "6edcaa91f5071b7448394e6827d7a7c7bdec8a6aaa98da15eb871be520279507",
+      "0d7f5ea54dd78a688205a917343c70d5ce782ec2b4f0b4d93b17198417bccdb1"
+    ],
+    "date": "2026-09-17"
+  },
+  {
+    "url": "https://www.mississippifreepress.org/madison-county-denies-amazons-valuation-appeal-for-canton-data-centers-preserving-millions-in-tax-revenue/",
+    "entries": [
+      {
+        "place": "28089",
+        "project": "Amazon · Canton",
+        "medium": "news",
+        "source": "Mississippi Free Press",
+        "site": "amazon-canton-madison-ms",
+        "id": "source-canton-appeal",
+        "topic": "tax",
+        "kind": "reported",
+        "title": "A challenge to the assessed value",
+        "text": "The newspaper reported that the county board rejected Amazon’s request to adjust the valuation of its Canton data centers.",
+        "limit": "The reported decision cannot establish tax collections or resolve later appeals.",
+        "locator": "Board vote · lead paragraph",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "5573349af507601139abdbca0ae2fa7ff970b063d0f069c5a864eaf5c3aadf44",
+      "3b72905d9aaa89e34603a7e86f34febfe8f5a68c3e44aa54390de39e48a3a2d5"
+    ],
+    "date": "2026-08-19"
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=9qUAb0Gk_6g",
+    "entries": [
+      {
+        "place": "18141",
+        "project": "AWS · New Carlisle",
+        "medium": "video",
+        "source": "WSBT-TV via YouTube",
+        "site": "aws-new-carlisle",
+        "id": "source-carlisle-video",
+        "topic": "water",
+        "kind": "account",
+        "title": "Local TV covers a pause in the drainage request",
+        "text": "WSBT-TV’s video headline reports that Amazon’s dewatering request near New Carlisle was tabled.",
+        "limit": "The publisher’s headline describes a procedural step. It cannot establish the eventual decision, quantities discharged or subsequent conditions.",
+        "locator": "Video title · 9qUAb0Gk_6g",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "video": {
+      "channel": "https://www.youtube.com/@wsbttv",
+      "headline": "f29dbf47d12098c59d38a04f1aa65908dbcd2907bb02045eaf665e083395d9fb"
+    },
+    "date": "2026-03-03"
+  },
+  {
+    "url": "https://bsky.app/profile/epochai.bsky.social/post/3mjpvqou25m2e",
+    "entries": [
+      {
+        "place": "48331",
+        "project": "SB Energy and OpenAI · Milam County",
+        "medium": "social",
+        "source": "Epoch AI via Bluesky",
+        "id": "source-milam-epoch",
+        "topic": "buildings",
+        "kind": "account",
+        "title": "What was visible at the site?",
+        "text": "Epoch AI included SB Energy’s Milam County development among sites it described as underway in April 2026.",
+        "limit": "A researcher’s post cannot establish commissioning or verify a power rating.",
+        "locator": "Stargate thread · Milam County post",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "38edef44cecfb1041bd7c186b8600199047a97dcce3c5e3ac955248dc4796d15",
+      "e7e9dd33005aaadf3aaa8b2bf5de87d844d60ee866fb7816b2d004997cd39853"
+    ],
+    "date": "2026-04-17"
+  },
+  {
+    "url": "https://bsky.app/profile/epochai.bsky.social/post/3mjpvqj5bge2k",
+    "entries": [
+      {
+        "place": "48417",
+        "project": "Vantage · Shackelford County",
+        "medium": "social",
+        "source": "Epoch AI via Bluesky",
+        "site": "vantage-shackelford-frontier",
+        "id": "source-shackelford-epoch",
+        "topic": "buildings",
+        "kind": "account",
+        "title": "A researcher describes construction progress",
+        "text": "Epoch AI described construction in Shackelford County and distinguished the Vantage campus from the development in Abilene.",
+        "limit": "This dated social post cannot confirm that buildings are operating.",
+        "locator": "Stargate thread · Shackelford County post",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "passages": [
+      "194b92d5de509ff164510b08b0e533c4c11be771fe165af52d970c899e8b79ea",
+      "e7e9dd33005aaadf3aaa8b2bf5de87d844d60ee866fb7816b2d004997cd39853"
+    ],
+    "date": "2026-04-17"
+  }
+]

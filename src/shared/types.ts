@@ -507,3 +507,34 @@ export interface StoryEdition {
   stories: import("./storyEngine.ts").VisualStory[];
   commitments: import("./commitmentEngine.ts").Commitment[];
 }
+
+// Every assertion stays attached to the document and scope that supports it.
+export type RecordKind = "contract"|"plan"|"reported"|"observed"|"account"|"policy"|"context";
+export type Medium = "government"|"company"|"utility"|"news"|"social"|"video"|"community"|"registry"|"research";
+export type EvidenceEntry = {
+  collection?:"awards"|"sources";
+  checked?:string;
+  places?:string[]; // additional overlapping geographies, counted once
+  id:string; // stable identifier
+  place:string; // community key, state code when a locality cannot be assigned safely, or US
+  project:string; // contract or subject name
+  site?:string; // only for an exact site match
+  topic: ImpactTopic|"noise"|"investment"|"community";
+  kind: RecordKind;
+  medium: Medium;
+  date:string; // YYYY, YYYY-MM or YYYY-MM-DD, evidence period or publication date
+  title:string; // short finding
+  text:string;
+  limit:string; // material caveat
+  value:number|null;
+  unit:string|null;
+  source:string; // issuer or attributed speaker
+  url:string;
+  locator:string; // page, award ID, section, timestamp, post or similar
+  due?:string;
+  deal?:string; // shared identifier across comparable claims
+  stage?:"projected"|"contracted"|"progress"|"final";
+  outcome?:"met"|"missed"; // independent determinations only
+  pilot?:number; // 1-10 as frozen in docs/pilot.json
+};
+export type EvidenceBook = {day:string; run:string|null; records:EvidenceEntry[]};
