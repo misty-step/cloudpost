@@ -11,8 +11,8 @@
 .community .state-list h2 {margin:0}
 .state-list label {display:flex;align-items:center;gap:9px;padding:0 18px;color:var(--muted);border:1px solid var(--cp-stroke);border-radius:30px;background:var(--mb-surface)}
 .state-list input {background:none;color:var(--ink);border:0;height:44px;width:30ch;font-size:15px;max-width:100%}
-.state-list a {display:grid;align-items:center;grid-template-columns:minmax(190px,30%) 1fr 5ch auto;gap:20px;text-decoration:none;font-weight:500;min-height:53px;border-top:var(--border);padding:7px 0}
-.state-list a:last-of-type {border-bottom:var(--border)}
+.state-list>a {display:grid;align-items:center;grid-template-columns:minmax(190px,30%) 1fr 5ch auto;gap:20px;text-decoration:none;font-weight:500;min-height:53px;border-top:var(--border);padding:7px 0}
+.state-list>a:last-of-type {border-bottom:var(--border)}
 .state-list a svg {color:var(--a)}
 .state-list strong {text-align:right;font:500 15px/1.4 var(--mb-mono)}
 .state-measure {height:16px;background:var(--cp-wash)}
@@ -32,6 +32,9 @@
   .state-list {margin-block:30px}
   .state-list>div {display:flex;align-items:stretch;flex-direction:column}
   .state-list input {min-width:0;flex:1;width:100%;font-size:16px}
-  .state-list a {grid-template-columns:42% 1fr 3.5ch auto;gap:8px;font-size:14px}
+  .state-list>a {grid-template-columns:42% 1fr 3.5ch auto;gap:8px;font-size:14px}
   .state-list strong {font-size:13px}
 }
+
+.state-list .county-gap {margin:0 0 16px;line-height:1.5}
+.state-list .county-gap a {color:var(--mb-accent-text);text-decoration:underline;text-underline-offset:3px}

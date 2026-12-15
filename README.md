@@ -14,9 +14,11 @@ regenerate those outlines. Site locations come from the current index.
 what one tax contributed to the county budget. Compare the billed water
 sample in [Prince William](https://cloudpost.mistystep.io/?impact=prince-william)
 and the two hiring plans in [Richland Parish](https://cloudpost.mistystep.io/?impact=richland).
-Open the source beside each chart to check its basis. **Did they deliver?**
-pairs four projects’ earlier records with a later report or revision and
-shows which questions are still open.
+Open the source beside each chart to check its basis. The front page rotates
+three previews. [Browse the collection](https://cloudpost.mistystep.io/?impact=US&library=local)
+by place or topic and switch to **Wider trends** for industry jobs and utility
+prices. **Did they deliver?** tracks named plans against later reports and
+revisions. Expand a question to see the original sources and what remains open.
 
 **Find your county or state** searches 3,144 counties and county equivalents across the
 50 states and DC, plus West Des Moines, by name or Census code. You can also
@@ -60,6 +62,10 @@ reusing data.
 
 - [Community evidence](https://github.com/misty-step/cloudpost/actions/workflows/community.yml)
   checks annual electricity prices and industry payroll employment nightly.
+- [Stories and commitments](https://github.com/misty-step/cloudpost/actions/workflows/stories.yml)
+  checks every community with listings after local publication. Inspect the
+  [edition](https://cloudpost.mistystep.io/api/stories) and its
+  [coverage](https://github.com/misty-step/cloudpost/blob/codex/field-notes/coverage.json).
 - [Local research](https://github.com/misty-step/cloudpost/actions/workflows/local-discovery.yml)
   searches the web and government directories. [Publication](https://github.com/misty-step/cloudpost/actions/workflows/local.yml)
   checks the full set of local areas against supported sources, publishes cited

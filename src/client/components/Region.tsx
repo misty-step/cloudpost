@@ -18,13 +18,15 @@ export function Breadcrumbs({place, current}: {place:string; current:boolean}) {
   </div>;
 }
 
-function Counties({state}: {state: string}) {
+function Counties({state, sites}: {state: string; sites: FacilityIndexItem[]}) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(5);
   const counties = useMemo(() => Object.entries(communities)
     .filter(([, a]) => a.state === state && a.fips.length === 5)
     .sort(([, a],[, b]) => b.sites.length - a.sites.length || a.name.localeCompare(b.name)), [state]);
   const matches = new Set(query ? findPlaces(query) : []);
+  const assigned = new Set(counties.flatMap(([, county]) => county.sites));
+  const unresolved = sites.filter(s => !assigned.has(s.id));
   const rows = query ? counties.filter(([id]) => matches.has(id)) : counties;
   const top = counties[0]?.[1].sites.length || 1;
   const label = state==="LA" ? "parishes" : state==="AK" ? "boroughs and census areas" :
@@ -38,6 +40,10 @@ function Counties({state}: {state: string}) {
           aria-label={"Search "+label} placeholder={"Search "+number(counties.length)+" areas"}/>
       </label>}
     </div>
+    {unresolved.length > 0 && <p className="county-gap">
+      The state total includes {unresolved.length===1 ? "one listing" : number(unresolved.length)+" listings"} with
+      {" "}no confirmed county. {unresolved.length===1 && <a href={"/?facility="+encodeURIComponent(unresolved[0].id)}>{unresolved[0].name}</a>}
+    </p>}
     {rows.slice(0,limit).map(([id,county])=><a key={id} href={"/?impact="+id}>
       <span>{county.name}</span>
       <span className="state-measure"><i style={{width:county.sites.length*100/top+"%"}}/></span>
@@ -68,6 +74,6 @@ export function Region({place, sites, theme, openPicker, changePlace}: {
         <Locator place={place} theme={theme} sites={sites} openPicker={openPicker} changePlace={changePlace}/>
       </div>
     </div>
-    {!area && <Counties key={place} state={place}/>}
+    {!area && <Counties key={place} state={place} sites={sites}/>}
   </>;
 }

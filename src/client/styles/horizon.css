@@ -1,40 +1,23 @@
-/* A two-colour print, mixed with the page's paper and one warm ink for
-   reflected light. A single frame is a complete scene at either time of day. */
 .horizon {
-  --hz-sky: light-dark(#e6effe,#142744);
-  --hz-cloud: light-dark(#f9fcff,#244372);
-  --hz-light: light-dark(#ffcd83,#ffdd98);
-  --hz-eclipse: #1e3759;
-  --hz-dawn: light-dark(#fff4de,#376290);
-  --hz-paper: light-dark(#f9fcff,#87b7e9);
-  --hz-steel: light-dark(#92b9f4,#315495);
-  --hz-water: light-dark(#59bfcc,#18718d);
-  --hz-blue: light-dark(#185acd,#1b4690);
-  --hz-deep: light-dark(#0e3c91,#0e2754);
-  --hz-ink: light-dark(#0c275a,#07152e);
-  position:relative;
   width:100%;
-  flex:none;
-  background:var(--hz-sky);
+  background:var(--mb-canvas);
   color:var(--mb-ink);
   border-top:var(--mb-hairline);
   overflow:clip;
-  isolation:isolate;
 }
 .horizon-colophon {
   width:var(--cp-page);
   margin:auto;
   display:flex;
   align-items:center;
-  gap:clamp(14px,2.3vw,40px);
-  padding:clamp(20px,2.5vw,40px) 0 10px;
+  gap:clamp(16px,2.3vw,40px);
+  padding-block:clamp(28px,3vw,48px) clamp(12px,1.4vw,24px);
 }
-.horizon-colophon a,
-.horizon-colophon button {
+.horizon-colophon :is(a,button) {
   min-height:44px;
   display:inline-flex;
   align-items:center;
-  gap:5px;
+  gap:7px;
   color:inherit;
   text-decoration:none;
 }
@@ -54,18 +37,23 @@
 .horizon-colophon nav {
   display:flex;
   align-items:center;
-  gap:clamp(20px,2.2vw,36px);
+  flex-wrap:wrap;
+  gap:0 clamp(16px,2.2vw,36px);
   font-weight:500;
 }
-.horizon-colophon :is(button,a):focus-visible {
-  outline-offset:2px;
-  border-radius:5px;
+.horizon-colophon :is(button,a):focus-visible {outline-offset:3px;border-radius:4px}
+.horizon-colophon nav :is(button,a) {position:relative}
+.horizon-colophon nav :is(button,a)::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 5px 0;
+  height:1.5px;
+  background:currentColor;
+  transform-origin:left;
+  transform:scaleX(0);
 }
-.horizon-colophon nav :is(button,a):hover {
-  text-decoration:underline;
-  text-decoration-thickness:1.5px;
-  text-underline-offset:5px;
-}
+.horizon-colophon nav :is(a,button):is(:hover,:focus-visible)::after {transform:scaleX(1)}
+.horizon-colophon nav svg {color:var(--mb-accent-text)}
 .horizon-colophon .horizon-motion {
   margin-right:-6px;
   width:44px;
@@ -74,61 +62,58 @@
   border:1px solid var(--cp-stroke);
   color:var(--mb-accent-text);
 }
-.horizon-colophon .horizon-motion:hover {background-color:var(--mb-surface)}
+.horizon-colophon .horizon-motion:hover {background:var(--cp-wash)}
 .horizon-print {
-  display:block;
-  width:100%;
-  height:auto;
-  aspect-ratio:1600/388;
-  min-height:clamp(174px,28vw,240px);
+  position:relative;
+  aspect-ratio:2400 / 984;
+  overflow:clip;
   pointer-events:none;
+  mask-image:linear-gradient(transparent,#000 16%);
 }
-.hz-local {transform:translateX(680px)}
-.hz-night {display:none}
-:root[data-mb-theme="dark"] .hz-night {display:inline}
-@media (max-width:680px) {
-  .horizon-colophon {
-    display:grid;
-    grid-template-columns:1fr auto;
-    row-gap:6px;
-    padding-bottom:4px;
-  }
-  .horizon-colophon nav {
-    grid-column:1 / -1;
-    grid-row:2;
-    gap:clamp(16px,6vw,32px);
-    font-size:15px;
-  }
+:root[data-mb-theme="dark"] .horizon-print {mask-image:linear-gradient(transparent,#000 6%)}
+.horizon-print :is(picture,img,svg) {display:block;width:100%;height:100%}
+.horizon-print svg {position:absolute;inset:0}
+.horizon-current,.horizon-stars {opacity:.55}
+@media (max-width:720px) {
+  .horizon-colophon {display:grid;grid-template-columns:1fr auto;row-gap:10px}
+  .horizon-colophon nav {grid-column:1/-1;grid-row:2;gap:0 clamp(12px,4vw,28px);font-size:15px}
   .horizon-colophon .horizon-motion {grid-column:2;grid-row:1;margin-right:0}
+  .horizon-colophon .lucide-arrow-up-right {display:none}
+  .horizon-print {aspect-ratio:1080 / 514}
+  /* The narrow plate has the same height and trims 279 of 2,962 source
+     pixels on the left. Keep the moving ink registered to the river. */
+  .horizon-print svg {width:116.16%;left:-10.94%}
 }
-@media (max-width:355px) {
-  .horizon-colophon nav {font-size:14px;gap:16px}
+@media (max-width:385px) {
+  .horizon-colophon nav {font-size:14px;gap:0 14px}
+  .horizon-colophon nav :is(button,a) {gap:4px}
   .horizon-colophon .horizon-home {font-size:37px}
+}
+@media (max-width:345px) {
+  .horizon-colophon nav svg {display:none}
+  .horizon-colophon nav {gap:0 24px}
 }
 @media (prefers-reduced-motion:reduce) {
   .horizon-colophon .horizon-motion {display:none}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .hz-clouds {animation:hz-drift 42s ease-in-out infinite alternate}
-  .hz-glints {animation:hz-ripple 4.8s ease-in-out infinite alternate}
-  .hz-local {animation:hz-rail 26s linear -12.18s infinite}
-  .hz-flock {animation:hz-tacking 17s ease-in-out infinite alternate}
-  .horizon[data-animate=false] :is(.hz-clouds,.hz-glints,.hz-local,.hz-flock) {animation-play-state:paused}
-  @keyframes hz-drift {
-    from {transform:translateX(-28px)}
-    to {transform:translateX(38px)}
+  .horizon-colophon nav :is(button,a)::after {transition:transform .24s var(--mb-ease-out)}
+  .horizon-swifts {animation:horizon-glide 26s linear infinite}
+  .horizon-swifts path {animation:horizon-wing 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .horizon-swifts path:nth-child(2),.horizon-stars circle:nth-child(even) {animation-delay:-1.5s}
+  .horizon-swifts path:last-child {animation-delay:-.5s}
+  .horizon-current path {animation:horizon-glint 3.5s ease-in-out alternate infinite}
+  .horizon-current path+path {animation-delay:-3s}
+  .horizon-stars circle {animation:horizon-light 2.5s ease-in-out alternate infinite}
+  .horizon[data-animate=false] .horizon-print :is(g,path,circle) {animation-play-state:paused}
+  @keyframes horizon-glide {
+    0% {transform:translate(-260px,14px);opacity:0}
+    12% {opacity:.9}
+    46% {transform:translate(-70px,-13px)}
+    78% {opacity:.9}
+    100% {transform:translate(175px,-39px);opacity:0}
   }
-  @keyframes hz-ripple {
-    from {transform:translate(-9px,0);opacity:.45}
-    to {transform:translate(13px,2px);opacity:1}
-  }
-  @keyframes hz-rail {
-    from {transform:translateX(-178px)}
-    to {transform:translateX(1650px)}
-  }
-  @keyframes hz-tacking {
-    0% {transform:translate(0,0)}
-    45% {transform:translate(62px,-18px)}
-    100% {transform:translate(143px,5px)}
-  }
+  @keyframes horizon-wing {0%,55%,100% {transform:scaleY(1)} 72% {transform:scaleY(-.45)}}
+  @keyframes horizon-glint {from {opacity:0;transform:translateX(-6px)} to {opacity:1;transform:translateX(6px)}}
+  @keyframes horizon-light {from {opacity:.15} to {opacity:1}}
 }

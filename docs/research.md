@@ -252,10 +252,12 @@ merge or Cloudflare credential is needed for an evidence update.
 
 Each publication compares all Census counties and equivalents in the 50 states
 and DC, plus the overlapping city of West Des Moines, with the available bulk
-reports. The additional web search rotates 37 places with catalog listings and
-16 without them per night. Use the following to search the entire original
-444-place set at once. Reuse successful leads from a previous full search by
-adding `-f resume=RUN_ID`.
+reports. The nightly web pass covers every place with catalog listings plus
+16 rotating places without listings. Search topics and starting places rotate.
+If the provider requests a long pause, direct searches of official sites still
+run. The retry pass takes up to 190 pending searches. Use the following for a
+full search of all listed places using a combined query. Reuse successful
+leads from a previous full search by adding `-f resume=RUN_ID`.
 
 ```sh
 gh workflow run local-discovery.yml --ref main -f full=true
@@ -320,3 +322,33 @@ be a projection or a reported policy concern. A missing record is a gap.
 Run `gh workflow run local.yml --ref main -f discovery=RUN_ID` to recheck
 publications with a completed discovery run. New source families with other
 formats still need a compatible reader.
+
+## Stories and commitments
+
+After each local publication run, [Stories and commitments](../.github/workflows/stories.yml)
+reads the latest validated local and annual editions and the public facility
+records. It checks every community with listings, including overlapping city
+and county pages. A failed research run can leave older evidence in place.
+Check the reporting periods and the dates of both inputs. Use
+`gh workflow run stories.yml --ref main` to rebuild from those sources.
+
+The [story builder](../src/shared/storyEngine.ts) compares like units and
+periods, ranks the candidates and selects up to three different topics per
+place. Local records, household bill examples and named plans keep their
+original scope. Wider trends cover a utility or industry and do not establish
+what a specific project caused. A listing alone supports an inventory entry.
+Every chart point links to evidence from the same place.
+
+The [commitment tracker](../src/shared/commitmentEngine.ts) looks for a
+named plan, a date and a traceable source. A project can have separate
+questions about construction, jobs or resources. The tracker distinguishes
+an open plan, a revision, a reported follow-up and a documented observation.
+A later announcement or forecast cannot establish delivery. A place with no
+match stays in the nightly checks.
+
+The verifier rejects missing sites, unmatched citations and older input dates.
+The writer appends the edition and its coverage report to `codex/field-notes`.
+[The API](https://cloudpost.mistystep.io/api/stories) serves a validated
+edition or the last valid copy. A bundled fallback has a null run ID.
+[Coverage](https://github.com/misty-step/cloudpost/blob/codex/field-notes/coverage.json)
+separates local stories, wider context, commitments and pending web searches.

@@ -48,7 +48,7 @@ try {
   }
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list").evaluateAll(
+    const overflow = await page.locator("body, .workspace, .directory, .site-row, .panel, .cp-reader, .mb-segment, .mb-segment button, .topic-strip button, .community, .front-mast, .fs-graphic, .fs-evidence, .pledge-proof, .state-list, .visual-story, .story-reading-grid, .story-switch, .horizon, .front-stories, .shelf-filters").evaluateAll(
       nodes => nodes.filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2).map(n => n.className)
     );
     assert.deepEqual(overflow, [], name + " has horizontal overflow in " + overflow.join(", "));
@@ -60,8 +60,24 @@ try {
   await page.locator(".front-stories .front-question svg").first().waitFor();
   assert.match(await page.locator("h1").innerText(), /your community\?/);
   assert.equal(await print.locator("[data-state]").count(), 51);
-  await shot("home");
   const front = page.locator(".front-stories");
+  await front.locator(".shelf-browse").waitFor();
+  await shot("home");
+  await front.locator(".shelf-browse").click();
+  await front.locator(".shelf-filters").waitFor();
+  await front.getByRole("button",{name:"Wider trends"}).click();
+  await front.locator('a[href*="story="]').first().click();
+  await page.locator(".visual-story").waitFor();
+  assert.ok(await page.locator(".story-actions a").count());
+  await shot("context");
+  await page.goBack();
+  await front.getByRole("button",{name:"Local stories"}).click();
+  await front.getByRole("searchbox").fill("West Des Moines");
+  await front.locator('a[href*="story="]').first().click();
+  await page.locator(".visual-story").waitFor();
+  await page.goBack();
+  await front.getByRole("searchbox").fill("");
+  await shot("collection");
   await front.locator('a[href="/?impact=loudoun"]').click();
   await moveChoice(".fs-graphic .mb-segment", "FY 2023");
   assert.equal(await page.locator(".fs-scale strong").textContent(), "$24.64");
@@ -81,12 +97,12 @@ try {
   await front.locator('a[href="/?impact=richland"]').click();
   await moveChoice(".fs-graphic .mb-segment", "2024 plan");
   assert.match(await page.locator("h1").innerText(), /over 500 jobs/);
-  await page.locator(".pledges summary").click();
-  assert.ok(await page.locator(".pledge-proof a").count() >= 2);
+  await page.locator(".pledges summary").first().click();
+  assert.ok(await page.locator(".pledges details[open] .pledge-proof a").count() >= 2);
   await shot("commitment");
   await page.goBack();
   await button("Find your county or state").click();
-  const picker = page.getByRole("combobox");
+  const picker = page.getByRole("dialog").getByRole("combobox");
   await picker.fill("01001");
   await picker.press("Enter");
   await page.locator(".region-head").waitFor();
@@ -97,7 +113,7 @@ try {
   await button("Find a place").click();
   await picker.fill("West Des Moines");
   await picker.press("Enter");
-  const bars = page.locator(".lead-bars button");
+  const bars = page.locator(".visual-story .story-bars button");
   await bars.first().waitFor();
   assert.ok(await bars.evaluateAll(nodes => nodes.every((node, i) => {
     const box = node.getBoundingClientRect();
@@ -107,6 +123,10 @@ try {
   await shot("water-history");
   await page.locator(".front-crumbs").getByText("United States").click();
   await button("Pause landscape animation").click();
+  await page.locator(".horizon-print img").evaluate(async img => {
+    await (img as HTMLImageElement).decode();
+    if (!(img as HTMLImageElement).naturalWidth) throw new Error("Missing artwork");
+  });
   await shot("landscape");
   await button("Play landscape animation").click();
   await page.locator(".front-topics").getByRole("link",{name:"Power use"}).click();

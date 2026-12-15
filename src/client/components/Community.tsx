@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Droplet, Globe2, Landmark, MapPinned, Search, UtilityPole, Waves, X, Zap } from "lucide-react";
 import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
-import type { FacilityIndexItem, ImpactTopic } from "@shared/types";
+import type { FacilityIndexItem, ImpactTopic, StoryEdition } from "@shared/types";
 import { communityId, defaultTopic, features, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
-import { About, Front, featured } from "./Front";
+import { About, Front, Shelf, featured } from "./Front";
 import { Breadcrumbs, Region } from "./Region";
 import { LocalLead } from "./LocalLead";
+import { StoryReader } from "./VisualStory";
 import { FieldStory } from "./FieldStory";
 import { Commitments } from "./Commitments";
 import { SinceVisit } from "./SinceVisit";
@@ -21,6 +22,12 @@ import { ImpactChart } from "./ImpactChart";
 import { Projects, ProjectHistory } from "./Projects";
 import "../styles/community.css";
 import "../styles/overview.css";
+
+async function readStories(_: boolean, signal: AbortSignal): Promise<StoryEdition> {
+  const response = await fetch("/api/stories",{signal});
+  if (!response.ok) throw new Error("Stories unavailable");
+  return response.json();
+}
 
 const icons = { buildings: Building2, water: Droplet, electricity: Zap, "electricity-price": UtilityPole,
   "water-price": Waves, jobs: BriefcaseBusiness, tax: Landmark, noise: Activity };
@@ -111,6 +118,11 @@ export function Community({ catalog, header, theme }: {
   const topic = Object.hasOwn(topics,requested) ? requested as ImpactTopic : defaultTopic(place);
   const list = useMemo(() => filterFacilityIndex(catalog, placeParams(place)).items, [catalog,place]);
   const {data, loading, refresh} = useReading(readCommunity);
+  const {data:edition,loading:publishing,refresh:reloadStories} = useReading(readStories);
+  const stories = edition?.stories.filter(s=>s.place===place) ?? [];
+  const selected = params.get("story");
+  const guide = featured(place) && (!selected || (!publishing && !stories.some(s=>s.id===selected)));
+  const entries = edition?.commitments.filter(c=>place==="US" || c.place===place || localArea(c.place)?.state===place) ?? [];
   const pane = useRef<HTMLElement>(null);
   const moving = useRef(false);
   const rows = relevantSeries(data?.series ?? [], place, topic);
@@ -122,14 +134,15 @@ export function Community({ catalog, header, theme }: {
     } else window.history.replaceState(null, "", "/?" + next);
     setParams(next);
   };
-  const choose = (values: Record<string, string | null>) => {
+  const change = (values: Record<string, string | null>, push=false) => {
     const next = new URLSearchParams(params);
     next.set("impact",place);
     for (const [key,value] of Object.entries(values)) {
       if (value) next.set(key,value); else next.delete(key);
     }
-    navigate(next, !exploring);
+    navigate(next, push);
   };
+  const choose = (values:Record<string,string|null>)=>change(values,!exploring);
   const changePlace = (key:string) => {
     if (key !== place) navigate(new URLSearchParams({impact:key, ...(requested ? {topic:requested} : {})}));
   };
@@ -149,12 +162,13 @@ export function Community({ catalog, header, theme }: {
   const records = data && hasLocalRecords(data,place,activeTopic);
   const localNoise = noise && data?.milestones.some(m=>m.topic==="noise" && list.some(s=>s.id===m.site));
   const primary = records && !localNoise && (noise || (topic!=="buildings" && !rows.some(r=>r.place===place)));
-  const viewTopic = (key:string, metric?:string) => choose({topic:key,metric:metric ?? null,period:null,since:null,against:null});
+  const viewTopic = (key:string, metric?:string) => choose({topic:key,metric:metric ?? null,period:null,since:null,against:null,
+    find:null,subject:null,library:null});
   const power = list.filter(hasPowerFigure).length;
   const water = list.filter(hasWaterFigure).length;
   return <>
     {header(place, openPicker, openAbout, !exploring && place==="US")}
-    <About dialog={about} data={data}/>
+    <About dialog={about} data={data} edition={edition}/>
     <PlacePicker place={place} onPick={changePlace} dialog={dialog}/>
     <main className="community" tabIndex={-1} ref={pane} onClick={e=>{
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -166,13 +180,23 @@ export function Community({ catalog, header, theme }: {
       {!exploring ? <>
         {data && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
         {place==="US" ?
-          <Front data={data} sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/> : <>
-            <Breadcrumbs place={place} current={featured(place)}/>
-            {featured(place) && (loading || data) ?
+          <>
+            <Front sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/>
+            <Shelf data={data} edition={edition} params={params} update={change}/>
+          </> : <>
+            <Breadcrumbs place={place} current={guide}/>
+            {guide && (loading || data) ?
               data && <FieldStory key={place} place={place} data={data} openTopic={viewTopic}/> :
               <Region key={place} place={place} sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/>}
           </>}
-        {area && !featured(place) && data && <LocalLead key={place} data={data} sites={list} place={place} openTopic={viewTopic}/>}
+        {area && !guide && <>
+          {data && !publishing && !stories.some(s=>s.kind!=="context" && s.kind!=="inventory") &&
+            <LocalLead key={place} data={data} sites={list} place={place} openTopic={viewTopic}/>}
+          {featured(place) && <a className="guide-link" href={"/?impact="+place}>Read the featured story <ArrowUpRight size={16}/></a>}
+        </>}
+        {area && stories.length>0 && <StoryReader key={place} stories={stories} selected={selected}
+          onSelect={guide ? undefined : id=>change({story:id})} openTopic={viewTopic}/>}
+        {!publishing && !edition && <p className="local-unavailable">Story collection unavailable. <button onClick={reloadStories}>Retry</button></p>}
         {data && !data.local && <p className="local-unavailable">The latest local release is unavailable. Other sources are still visible. <button onClick={refresh}>Retry</button></p>}
         {!data && <div className="folio"><p role="status" className="impact-empty">{loading ? "Loading sources…" :
           <>Community evidence unavailable. <button onClick={refresh}>Retry</button></>}</p></div>}
@@ -182,9 +206,9 @@ export function Community({ catalog, header, theme }: {
             {subjects.map(s=><a key={s.id} href={"/?impact="+place+"&topic="+s.id}>{s.icon}{s.label}</a>)}
           </nav>
         </section>
-        {data && <Commitments data={data} sites={list} place={place}/>}
+        {!publishing && <Commitments sites={list} place={place} entries={entries} checked={edition?.run ? edition.day : null}/>}
       </> : <>
-      <div className="explorer-return"><a href={place==="US"?"/":"/?impact="+place}>← {placeName(place)} overview</a></div>
+      <div className="explorer-return"><a href={place==="US"?"/":"/?impact="+place+(selected?"&story="+encodeURIComponent(selected):"")}>← {placeName(place)} overview</a></div>
       <div className="atlas-band">
         <section className="area-heading" data-national={place==="US"}>
           <div className="place-title">
@@ -255,7 +279,7 @@ export function Community({ catalog, header, theme }: {
         </> : <p role="status" className="impact-empty">{!loading ? <>Community evidence unavailable. <button onClick={refresh}>Retry</button></> : "Loading sources…"}</p>}
       </div>
       </>}
-      <Horizon openPicker={openPicker} about={openAbout}/>
+      <Horizon theme={theme} openPicker={openPicker} about={openAbout}/>
     </main>
   </>;
 }
