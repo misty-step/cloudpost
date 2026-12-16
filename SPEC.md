@@ -9,9 +9,10 @@ supporting a project and a reader challenging it should find the same facts,
 uncertainties and sources. Show what changed, who benefits, who bears costs
 and what is still unknown. Never reduce those tradeoffs to a single verdict.
 
-Offer a short introduction alongside the county search. The film follows
-one county from the map to its public records. Let visitors play it on
-request, read the transcript, open the featured county or find their own.
+Feature the launch film in the first view of the homepage. It follows one
+county from the map to its public records. Keep search and the national map
+directly usable. Let visitors play the film on request, read the transcript,
+open the featured county or find their own.
 
 We think a well-built data center can leave a community better off. Look
 for where that happens, who benefits and who pays. Give outcomes that

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Link, Play, RotateCcw, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Link, MapPin, Play, RotateCcw, Search, X } from "lucide-react";
 import "../styles/film.css";
 
 const title = "The cloud has an address";
@@ -79,8 +79,12 @@ export function Film({ openPicker }: { openPicker: () => void }) {
   return <>
     <button className="film-teaser" onClick={()=>open(true)} aria-haspopup="dialog"
       aria-label="Watch the film, The cloud has an address, 36 seconds">
-      <span className="film-print" aria-hidden="true"><Play size={16} fill="currentColor"/></span>
-      <span><span className="film-name">{title}</span>
+      <span className="film-print" aria-hidden="true">
+        <img src="/art/overlook-night-narrow.avif" width="1080" height="514" alt=""/>
+        <MapPin className="film-beacon" size={21} strokeWidth={1.65}/>
+      </span>
+      <Play className="film-icon" aria-hidden size={22} fill="currentColor"/>
+      <span><span className="film-name">The cloud <i>has an address.</i></span>
         <span className="film-duration">Watch the film <span>0:36</span></span>
       </span>
     </button>

@@ -24,8 +24,9 @@ never changes meaning when a reader switches topics. The geography and site
 marks locate records. Name the scope and period of every chart. Let readers
 inspect a point, open its source and compare on the same basis.
 
-Pair the county search with a small illustrated invitation to watch the
-36-second film. Keep the map interactive and the search visually primary.
+Give the 36-second film a panoramic poster in the opening view. Set the
+title, play control and duration directly on the valley artwork. Make the
+whole scene one action. Keep search first and the map interactive.
 Let a visitor start playback. Use the portrait edit on tall phone screens.
 Offer a transcript, a share link and a way back into the atlas from the player.
 

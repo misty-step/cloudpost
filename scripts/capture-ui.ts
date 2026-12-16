@@ -65,8 +65,13 @@ try {
   await shot("home");
   const film = page.locator("dialog.film");
   const movie = film.locator("video");
+  const poster = page.getByRole("button", { name: /Watch the film/ });
+  await poster.locator("img").evaluate((img: HTMLImageElement) => img.decode());
+  const frame = await poster.boundingBox();
+  const searchBox = await page.locator(".front-find").boundingBox();
+  assert.ok(frame && searchBox && frame.width >= searchBox.width - 1 && frame.height >= 130);
   assert.equal(await movie.getAttribute("src"), null);
-  await page.locator(".film-teaser").click();
+  await poster.click({ position: { x: frame.width - 28, y: 28 } });
   await page.waitForFunction(() => (document.querySelector<HTMLVideoElement>(".film video")?.currentTime ?? 0) > .1);
   assert.equal(await movie.evaluate(v => (v as HTMLVideoElement).duration), 36);
   await movie.evaluate(v => { (v as HTMLVideoElement).currentTime = 35.6; });
