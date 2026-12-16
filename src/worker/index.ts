@@ -1,3 +1,4 @@
+import { filmResponse, filmSizes } from "./film.ts";
 import { submitFeedback } from "./feedback.ts";
 import { retryFeedbackMail } from "./feedback-mail.ts";
 import type {
@@ -350,9 +351,11 @@ export async function handleRequest(
 
   if (!path.startsWith("/api/")) {
     if (env.ASSETS) {
-      return env.ASSETS.fetch(
+      const asset = await env.ASSETS.fetch(
         request as unknown as Parameters<Fetcher["fetch"]>[0],
-      ) as unknown as Promise<Response>;
+      ) as unknown as Response;
+      return Object.hasOwn(filmSizes,path)
+        ? filmResponse(request, asset) : asset;
     }
     return new Response("Not Found", { status: 404 });
   }

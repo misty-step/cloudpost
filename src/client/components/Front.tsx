@@ -9,6 +9,7 @@ import type { FacilityIndexItem, ImpactResponse, StoryEdition } from "@shared/ty
 import type { ResolvedTheme } from "../lib/types";
 import { billingSample, fundShares, richlandPlans } from "../lib/fieldStory";
 import { Locator } from "./Locator";
+import { Film } from "./Film";
 import { Source } from "./Evidence";
 import "../styles/front.css";
 
@@ -61,6 +62,7 @@ export function Front({ sites, theme, openPicker, changePlace }: {
             <Search size={19} aria-hidden/>Find your county or state
             <span><ArrowRight size={21} aria-hidden/></span>
           </button>
+          <Film openPicker={openPicker}/>
         </div>
         <Locator place="US" theme={theme} sites={sites} changePlace={changePlace} openPicker={openPicker} overview/>
       </div>

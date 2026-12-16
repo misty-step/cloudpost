@@ -24,6 +24,11 @@ never changes meaning when a reader switches topics. The geography and site
 marks locate records. Name the scope and period of every chart. Let readers
 inspect a point, open its source and compare on the same basis.
 
+Pair the county search with a small illustrated invitation to watch the
+36-second film. Keep the map interactive and the search visually primary.
+Let a visitor start playback. Use the portrait edit on tall phone screens.
+Offer a transcript, a share link and a way back into the atlas from the player.
+
 Use Manaburn's moving selection for segmented choices. Make long lists
 scannable by lining up quantities, dates and sources, giving each group a
 distinct heading and revealing supporting details on demand. Keep scope and

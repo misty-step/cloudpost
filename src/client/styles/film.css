@@ -1,0 +1,84 @@
+.film-teaser {
+  display:flex;align-items:center;gap:16px;text-align:left;
+  margin-top:clamp(21px,2vw,30px);border-radius:12px;max-width:100%;
+}
+.film-teaser:focus-visible {outline-offset:5px}
+.film-print {
+  position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;
+  width:106px;aspect-ratio:16/9;border-radius:11px;flex:none;background:#17385c;
+  box-shadow:0 2px 5px #04276027;
+}
+.film-print::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:center / cover url(/film/day.jpg);
+}
+[data-mb-theme=dark] .film-print::before {background-image:url(/film/valley.jpg)}
+.film-print svg,.film-play svg {
+  box-sizing:content-box;border-radius:50%;padding:9px 8px 9px 10px;
+  background:#fffffff5;color:#144ec7;box-shadow:0 1px 12px #00214352;
+}
+.film-name {display:block;font:400 clamp(22px,1.85vw,27px)/1.1 var(--mb-display);letter-spacing:-.016em}
+.film-duration {display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;margin-top:5px;color:var(--cp-sky-ink)}
+.film-duration span {font:400 12px var(--mb-mono);color:var(--mb-muted)}
+.film-duration span::before {content:"·";margin-right:8px}
+@media (prefers-reduced-motion:no-preference) {
+  .film-print::before {transition:transform .6s var(--mb-ease-out)}
+  .film-print svg {transition:transform .28s var(--mb-ease-out)}
+  .film-teaser:is(:hover,:focus-visible) .film-print::before {transform:scale(1.15)}
+  .film-teaser:is(:hover,:focus-visible) .film-print svg {transform:scale(1.09)}
+}
+@media (max-width:760px) {
+  .film-teaser {margin-top:18px;gap:13px}
+  .film-name {font-size:23px}
+  .film-print {width:90px}
+  .film-duration {margin-top:3px}
+}
+@media (max-width:365px) {
+  .film-name {font-size:21px}
+  .film-print {width:76px}
+  .film-duration {font-size:13px}
+}
+
+dialog.film {
+  --player-height:max(150px,calc(100dvh - 142px));
+  width:min(1152px,94vw,calc(var(--player-height)*16/9));max-height:97dvh;
+  background:#0a192e;color:#f1f7ff;border:1px solid #cde2ff38;
+  border-radius:20px;box-shadow:0 25px 95px #0008;font-size:15px;
+}
+.film::backdrop {background:rgb(3 13 31 / 79%);backdrop-filter:blur(9px)}
+.film[data-cut=tall] {width:min(94vw,max(300px,calc(var(--player-height)*9/16)))}
+.film-stage {position:relative;aspect-ratio:16/9;background:#030c1e;max-height:var(--player-height)}
+.film[data-cut=tall] .film-stage {aspect-ratio:9/16;width:100%}
+.film-stage video,.film-play,.film-play img,.film-finish,#film-text {width:100%;height:100%;position:absolute;inset:0}
+.film-stage video,.film-play img {object-fit:contain}
+.film-play {display:grid;place-items:center}
+.film-play svg {position:relative;padding:18px 16px 18px 20px}
+.film-bar,.film-links,.film :is(button:not(.film-play),a) {display:flex;align-items:center;gap:7px}
+.film-bar,.film-links {padding:3px 19px;font-weight:500}
+.film-links {justify-content:space-between;padding-block:7px}
+.film :is(button,a) {text-decoration:none;min-height:44px}
+.film a {color:#a4caff}
+.film .film-copy {margin-left:auto}
+.film .icon {margin-right:-12px}
+.film [aria-expanded=true] svg {transform:rotate(180deg)}
+.film input {background:#122744;border:0;padding:12px;width:100%;font-size:16px}
+.film .film-finish,.film-notes {padding:clamp(15px,3vw,42px);overflow:auto}
+.film-notes {height:100%;max-width:75ch;margin-inline:auto;font-size:17px;line-height:1.47}
+.film-notes p {margin:14px 0}
+.film :is(.film-finish,.film-notes) h2 {font-size:clamp(32px,4vw,58px)}
+.film-finish {
+  background:linear-gradient(#061328 5%,#06132885),url(/film/valley.jpg) center/cover;
+  display:flex;align-items:center;justify-content:safe center;flex-direction:column;gap:15px;text-align:center;
+}
+.film-finish button:first-of-type {border-radius:30px;padding:0 20px;background:#f1f7ff;color:#11376a;font-weight:500}
+.community .film :is(button,a):hover {color:#bedbff}
+.community .film .film-finish button:first-of-type:hover,.film .icon:hover {background:#c2deff;color:#082a66}
+.film :focus-visible {outline-color:#91c4ff}
+@media (max-width:480px),(max-height:520px) {
+  .film-bar,.film-links {font-size:13px;padding:2px 11px}
+  .film :is(button,a) {gap:4px}
+  .film .icon {margin-right:-9px}
+  .film-bar {gap:2px}
+  .film-links {flex-wrap:wrap;gap:0}
+  .film-finish {gap:7px}
+}

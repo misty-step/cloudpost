@@ -10,7 +10,7 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/film/cloudpost.mp4", "/film/cloudpost-mobile.mp4"]
   },
   "d1_databases": [
     {

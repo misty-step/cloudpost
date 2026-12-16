@@ -63,6 +63,16 @@ try {
   const front = page.locator(".front-stories");
   await front.locator(".shelf-browse").waitFor();
   await shot("home");
+  const film = page.locator("dialog.film");
+  const movie = film.locator("video");
+  assert.equal(await movie.getAttribute("src"), null);
+  await page.locator(".film-teaser").click();
+  await page.waitForFunction(() => (document.querySelector<HTMLVideoElement>(".film video")?.currentTime ?? 0) > .1);
+  assert.equal(await movie.evaluate(v => (v as HTMLVideoElement).duration), 36);
+  await movie.evaluate(v => { (v as HTMLVideoElement).currentTime = 35.6; });
+  await film.getByRole("button", { name: "Replay" }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await movie.getAttribute("src"), null);
   await page.locator(".q-axis button").last().focus();
   await page.keyboard.press("Home");
   assert.equal(await page.locator(".q-axis button").first().getAttribute("aria-pressed"), "true");

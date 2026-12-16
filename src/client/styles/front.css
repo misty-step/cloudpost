@@ -121,7 +121,7 @@
   .front-mast[data-home=false] nav .icon {display:none}
   .front-mast .wordmark {font-size:28px}
   .front-mast .wordmark img {width:29px}
-  .front-copy h1 {font-size:clamp(37px,10.9vw,50px)}
+  .front-copy h1 {font-size:clamp(30px,9.45vw,50px)}
   .front-crumbs>nav {font-size:13px;gap:5px;padding-top:14px}
   .front-topics a {font-size:14px;gap:5px}
   .community .front-stories h2 {font-size:clamp(28px,8.35vw,38px)}
