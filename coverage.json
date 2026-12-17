@@ -1,5 +1,5 @@
 {
-  "run": "49942865001",
+  "run": "50009304217",
   "day": "2026-12-17",
   "localDay": "2026-12-17",
   "annualDay": "2026-12-16",
@@ -15,7 +15,7 @@
   "revised": 2,
   "reported": 3,
   "recorded": 0,
-  "pendingWeb": 21,
+  "pendingWeb": 24,
   "newOrChanged": 0,
   "pending": [
     "41003",
@@ -32,13 +32,16 @@
     "55015",
     "55025",
     "55027",
+    "55089",
+    "55131",
+    "55141",
+    "56005",
+    "56019",
+    "56021",
+    "56025",
     "56031",
-    "56033",
     "coweta",
-    "loudoun",
-    "prince-william",
-    "richland",
-    "west-des-moines"
+    "prince-william"
   ],
   "changed": []
 }
