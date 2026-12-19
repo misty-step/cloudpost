@@ -1,8 +1,8 @@
 {
-  "run": "50256130096",
-  "day": "2026-12-18",
-  "localDay": "2026-12-18",
-  "annualDay": "2026-12-17",
+  "run": "50418850803",
+  "day": "2026-12-19",
+  "localDay": "2026-12-19",
+  "annualDay": "2026-12-18",
   "checked": 444,
   "stories": 984,
   "local": 220,
@@ -15,18 +15,10 @@
   "revised": 2,
   "reported": 3,
   "recorded": 0,
-  "pendingWeb": 9,
-  "newOrChanged": 0,
-  "pending": [
-    "55027",
-    "05057",
-    "05145",
-    "06001",
-    "06037",
-    "06055",
-    "06065",
-    "08001",
-    "08031"
-  ],
-  "changed": []
+  "pendingWeb": 0,
+  "newOrChanged": 1,
+  "pending": [],
+  "changed": [
+    "25017-annualwatermgy-peeringdb-519-lumen-boston"
+  ]
 }
