@@ -227,6 +227,13 @@
   width: 100%;
   justify-content: center;
 }
+.watch-dialog .pill.primary:disabled {
+  opacity: 1;
+  background: var(--cp-wash);
+  color: var(--mb-muted);
+  border-color: var(--cp-stroke);
+  cursor: not-allowed;
+}
 .watch-passkey-section {
   display: grid;
   gap: 10px;

@@ -560,7 +560,7 @@ export function WatchProvider({ children }: { children: ReactNode }) {
               )
             ) : (
               <>
-                {activeTarget && activeSaved && (
+                {activeTarget && activeSaved && !notice && (
                   <div className="watch-target-banner" data-saved="true">
                     <CircleCheck size={18} aria-hidden />
                     <div>
