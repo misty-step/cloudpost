@@ -114,6 +114,8 @@
   .front-mast .wordmark {font-size:30px;gap:5px}
   .front-mast .wordmark img {width:32px}
   .front-mast>div {height:60px}
+  .front-mast>div:has(.watch-nav-btn) {height:auto;min-height:60px;flex-wrap:wrap;padding-block:6px 4px;row-gap:4px}
+  .front-mast>div:has(.watch-nav-btn) nav {width:100%;justify-content:space-between;flex-wrap:wrap;border-top:var(--mb-hairline);padding-top:4px;gap:4px 10px}
   .front-mast nav {font-size:14px;gap:12px}
   .front-mast nav>button:not(.theme-toggle):not(.watch-nav-btn) span,.front-mast nav a svg {display:none}
   .front-mast nav button[aria-label="Find a place"] {width:44px;min-height:44px;justify-content:center;margin-inline:0;border-radius:22px}
@@ -136,10 +138,15 @@
   .front-stories .story-place {font-size:14px}
   .front-stories .story-place svg {width:16px;flex:none}
   .front-stories small {font-size:10.5px}
-  .front-mast nav {gap:8px;font-size:13.5px}
-  .front-mast nav button[aria-label="Find a place"] {width:40px}
-  .front-mast .wordmark {font-size:24px;gap:5px}
-  .front-mast .wordmark img {width:25px}
+  .front-mast nav {gap:6px;font-size:13.5px}
+  .front-mast>div:has(.watch-nav-btn) nav {gap:4px;font-size:12.5px}
+  .front-mast>div:has(.watch-nav-btn) nav .watch-nav-btn {padding:0 8px;gap:4px;font-size:12.5px;min-height:38px}
+  .front-mast>div:has(.watch-nav-btn) nav button[aria-label="Find a place"] {width:34px}
+  .front-mast>div:has(.watch-nav-btn) nav .feedback-btn {min-width:30px;padding-inline:4px}
+  .front-mast>div:has(.watch-nav-btn) nav .theme-toggle {padding-inline:4px;gap:4px;font-size:12.5px}
+  .front-mast nav button[aria-label="Find a place"] {width:38px}
+  .front-mast .wordmark {font-size:23px;gap:5px}
+  .front-mast .wordmark img {width:24px}
   .front-copy h1 {font-size:clamp(30px,9.45vw,50px)}
   .front-crumbs>nav {font-size:13px;gap:5px;padding-top:14px}
   .front-topics a {font-size:14px;gap:5px}

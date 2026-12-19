@@ -89,8 +89,8 @@ function series(states: Record<string, number[]>, providers: Record<string, numb
         id: "residential-" + place + "-" + number, place, topic: "electricity-price",
         label: name + " residential price", scope: name + " · bundled residential service across " + state,
         unit: "¢/kWh", kind: "observed",
-        note: "Residential revenue divided by electricity sold, in nominal cents. Covers supply and delivery together across this provider’s state territory. The annual EIA records use the same utility number throughout. These prices cannot isolate data center effects.",
-        source: "US EIA · Form 861, sales to ultimate customers, utility " + number,
+        note: "Residential revenue divided by electricity sold, in nominal cents. Covers supply and delivery together across this provider’s state territory. Annual EIA records track this provider consistently across years. These prices cannot isolate data center effects.",
+        source: `US EIA · Form 861 residential sales (${name})`,
         url: "https://www.eia.gov/electricity/data/eia861/",
         points: history,
       });

@@ -172,7 +172,8 @@
   .page-links,.mast:not(.overview) .page-links {order:3;width:100%;height:40px;margin:0;justify-content:center;gap:32px;border-top:var(--mb-hairline)}
   .wordmark {height:53px}
   .folio {width:92%}
-  .impact-main .metric-controls:has(>label+label+label) {grid-template-columns:minmax(0,1fr) 85px}
+  .impact-main .metric-controls:has(>label+label+label) {grid-template-columns:minmax(0,1fr)}
+  .impact-main .metric-controls:has(>label+label+label) label {grid-column:1/-1}
   .big-reading strong {font-size:54px}
 }
 @media(max-width:380px){

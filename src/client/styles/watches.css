@@ -448,6 +448,16 @@
   flex-wrap: wrap;
 }
 @media (max-width: 540px) {
+  .watch-nav-btn {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .watch-nav-btn svg {
+    width: 15px;
+    height: 15px;
+  }
   .watch-panel .panel-bar {
     padding: 14px 10px 10px 16px;
   }
