@@ -418,7 +418,7 @@ export async function handleRequest(
       status: "ok",
       service: "cloudpost",
       environment: env.ENVIRONMENT ?? "production",
-      release: env.RELEASE ?? "3.0.0",
+      release: env.RELEASE ?? "3.1.0",
       censusGeneratedAt: summary.censusGeneratedAt,
       facilityCount: summary.totalFacilities,
       powerFacilityCount: summary.powerFacilityCount,
