@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Map as MapIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { classifyFacilityMwSplit, hasWaterFigure, computeFleetSummary } from "@shared/fleet";
 import { filterFacilityIndex, placeName } from "@shared/query";
 import type { FacilityIndexItem, ProjectMilestone } from "@shared/types";
@@ -96,22 +96,31 @@ export function Projects({sites, records, place, params, choose}: ExplorerProps 
   const counts = computeFleetSummary(selected);
   const datedCount = pre.filter(s=>dated.has(s.id)).length;
   const active = search || stage || era !== eras[0];
+  const secondaryCount = Number(Boolean(stage)) + Number(era !== eras[0]) + Number(params.has("basis"));
   const [open, setOpen] = useState(() => !!active || params.has("basis"));
+  const [filtersOpen, setFiltersOpen] = useState(() => secondaryCount > 0);
   return <details className="project-list" id="projects" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Explore the projects<small>{listings(selected.length)}</small><ChevronDown aria-hidden/></summary>
-    <div className="metric-controls">
-      <label>Find a site<input type="search" placeholder="Site or operator" value={search} onChange={e => setSearch(e.target.value)}/></label>
-      <label>Catalog stage<select value={stage} onChange={e=>choose({stage:e.target.value})}>
-        <option value="">All stages</option>
-        {LIFECYCLE_ORDER.map(s=><option value={s} key={s}>{LIFECYCLE_LABELS[s]} ({sites.filter(t => t.lifecycleStatus === s).length})</option>)}
-      </select></label>
-      <label>Date by<select value={basis} onChange={e=>choose({basis:e.target.value})}>
-        <option value="opened">Opening</option><option value="completed">Completion</option>
-      </select></label>
-      <label>Period<select value={era} onChange={e=>choose({era:e.target.value})}>
-        {eras.map(s=><option key={s}>{s}</option>)}
-      </select></label>
-      {active && <button type="button" className="clear-projects" onClick={()=>{setSearch("");choose({stage:null, era:null})}}>Clear</button>}
+    <div className="project-controls" data-filters-open={filtersOpen}>
+      <div className="metric-controls">
+        <label className="project-search-field">Find a site<input type="search" placeholder="Site or operator" value={search} onChange={e => setSearch(e.target.value)}/></label>
+        <button type="button" className="project-filter-toggle" aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((v) => !v)}>
+          <SlidersHorizontal size={15} aria-hidden/>
+          <span>Filters{secondaryCount ? ` (${secondaryCount})` : ""}</span>
+        </button>
+        <label className="project-secondary">Catalog stage<select value={stage} onChange={e=>choose({stage:e.target.value})}>
+          <option value="">All stages</option>
+          {LIFECYCLE_ORDER.map(s=><option value={s} key={s}>{LIFECYCLE_LABELS[s]} ({sites.filter(t => t.lifecycleStatus === s).length})</option>)}
+        </select></label>
+        <label className="project-secondary">Date by<select value={basis} onChange={e=>choose({basis:e.target.value})}>
+          <option value="opened">Opening</option><option value="completed">Completion</option>
+        </select></label>
+        <label className="project-secondary">Period<select value={era} onChange={e=>choose({era:e.target.value})}>
+          {eras.map(s=><option key={s}>{s}</option>)}
+        </select></label>
+        {active && <button type="button" className="clear-projects" onClick={()=>{setSearch("");choose({stage:null, era:null})}}>Clear</button>}
+      </div>
     </div>
     <p className="caution">{number(datedCount)} of {listings(pre.length)} have {basis==="opened"?"opening":"completion"} dates{era!==eras[0]?" before filtering by period":""}. {basis==="completed" && "Completion alone cannot establish operation."}</p>
     <div className="impact-totals">

@@ -13,6 +13,10 @@ export interface Env {
   FEEDBACK_LIMIT?: {limit: (input:{key:string})=>Promise<{success:boolean}>};
   FEEDBACK_MAIL?: SendEmail;
   FEEDBACK_TO?: string;
+  EMAIL?: SendEmail;
+  EMAIL_FROM?: string;
+  BETTER_AUTH_SECRET?: string;
+  ORIGIN?: string;
   EIA_API_KEY?: string;
   ENVIRONMENT?: string;
   RELEASE?: string;

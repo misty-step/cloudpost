@@ -141,8 +141,8 @@ try {
   assert.ok(await page.locator(".pledges details[open] .pledge-proof a").count() >= 2);
   await shot("commitment");
   await page.goBack();
-  await button("Find your county or state").click();
-  const picker = page.getByRole("dialog").getByRole("combobox");
+  await page.locator(".front-find input").click();
+  const picker = page.getByRole("combobox", { name: "Find your county or state" });
   await picker.fill("01001");
   await picker.press("Enter");
   await page.locator(".region-head").waitFor();
@@ -151,8 +151,9 @@ try {
   await page.locator(".state-list input").fill("Autauga");
   assert.equal(await page.locator(".state-list a").count(),1);
   await button("Find a place").click();
-  await picker.fill("West Des Moines");
-  await picker.press("Enter");
+  const popoverPicker = page.getByRole("combobox", { name: "Find county, state or US" });
+  await popoverPicker.fill("West Des Moines");
+  await popoverPicker.press("Enter");
   const bars = page.locator(".visual-story .story-bars button");
   await bars.first().waitFor();
   assert.ok(await bars.evaluateAll(nodes => nodes.every((node, i) => {

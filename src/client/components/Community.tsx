@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, Droplet, Globe2, Landmark, MapPinned, Search, UtilityPole, Waves, X, Zap } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, ChevronDown, Droplet, Landmark, UtilityPole, Waves, Zap } from "lucide-react";
 import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { EvidenceBook, FacilityIndexItem, ImpactTopic, StoryEdition } from "@shared/types";
-import { communityId, defaultTopic, findPlaces, listings, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
+import { communityId, defaultTopic, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
 import { About, Front, Shelf, featured } from "./Front";
 import { Breadcrumbs, Region } from "./Region";
@@ -17,6 +17,8 @@ import { SinceVisit } from "./SinceVisit";
 import { Horizon } from "./Horizon";
 import { Segment } from "./Segment";
 import { Locator } from "./Locator";
+import { PlaceSearch } from "./PlaceSearch";
+import { FollowButton } from "./WatchControls";
 import { LocalRecords, hasLocalRecords } from "./LocalRecords";
 import { useReading, Source } from "./Evidence";
 import { Stages, LocalFigures } from "./AreaEvidence";
@@ -45,56 +47,6 @@ const subjects = (Object.keys(sections) as (keyof typeof sections)[]).map(id=>{
   return {id, label:sections[id], icon:<Icon size={18} aria-hidden/>};
 });
 
-function PlacePicker({place, onPick, dialog}: {
-  place: string; onPick: (id: string) => void; dialog: RefObject<HTMLDialogElement | null>;
-}) {
-  const [text,setText] = useState("");
-  const [limit,setLimit] = useState(80);
-  const [cursor,setCursor] = useState(0);
-  const matches = useMemo(() => findPlaces(text), [text]);
-  const choices = useRef<HTMLDivElement>(null);
-  function search(next: string) {
-    setText(next);
-    setCursor(0);
-    setLimit(80);
-    choices.current?.scrollTo(0, 0);
-  }
-  const choose = (key:string) => { dialog.current?.close(); onPick(key); };
-  return <dialog className="place-picker" ref={dialog} aria-label="Choose a community"
-    onClose={()=>search("")} onClick={e=>{ if(e.target === dialog.current) dialog.current.close(); }}>
-    <div>
-      <div><Search size={18}/><input type="search" aria-label="Find county, state or US" placeholder="County, state or FIPS code"
-        value={text} onChange={e=>search(e.target.value)}
-        role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="places" aria-activedescendant={matches.length?"place-"+cursor:undefined}
-        onKeyDown={e=>{
-          if (!matches.length) return;
-          if(e.key==="Enter") { e.preventDefault(); choose(matches[cursor]); }
-          if (e.key==="ArrowDown" || e.key==="ArrowUp") {
-            e.preventDefault();
-            const n = Math.min(matches.length-1, Math.max(0, cursor + (e.key==="ArrowDown" ? 1 : -1)));
-            if (n>=limit) setLimit(limit+100);
-            setCursor(n);
-            requestAnimationFrame(()=>document.getElementById("place-"+n)?.scrollIntoView({block:"nearest"}));
-          }
-        }}/>
-        <button className="icon" onClick={()=>dialog.current?.close()} aria-label="Close"><X size={19}/></button></div>
-      <div className="choices" id="places" ref={choices} role="listbox" aria-label="Places">
-        {text && <div className="choice-count" role="status">{number(matches.length)} {matches.length===1?"match":"matches"}</div>}
-        {matches.slice(0,limit).map((k,i)=><div key={k}>
-          <button tabIndex={-1} role="option" id={"place-"+i} data-cursor={i===cursor} aria-selected={k===place} onClick={()=>choose(k)}>
-            {k==="US" ? <Globe2 size={17}/> : <MapPinned size={17}/>}
-            {placeName(k)}
-            <span>{localArea(k) && listings(localArea(k)!.sites.length)}</span>
-            {k===place?<Check size={17}/>:<ChevronRight size={15}/>}
-          </button>
-        </div>)}
-        {matches.length>limit && <button onClick={()=>setLimit(n=>n+100)}>Show more places ({number(matches.length-limit)})</button>}
-        {!matches.length && <p>Try a county name or state.</p>}
-      </div>
-    </div>
-  </dialog>;
-}
-
 const titles: Record<ImpactTopic, string> = {
   buildings:"When were data centers built?", water:"How much water do data centers use?", electricity:"How much power do data centers use?",
   "electricity-price":"What do households pay for electricity?", "water-price":"What do households pay for water?",
@@ -106,11 +58,8 @@ export function Community({ catalog, header, theme }: {
 }) {
   const about = useRef<HTMLDialogElement>(null);
   const openAbout = () => about.current?.showModal();
-  const dialog = useRef<HTMLDialogElement>(null);
-  function openPicker() {
-    dialog.current?.showModal();
-    dialog.current?.querySelector("input")?.focus();
-  }
+  const heroSearch = useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [params, setParams] = useState(()=>new URLSearchParams(location.search));
   const input = params.get("impact") ?? "";
   const place = communityId(input);
@@ -120,6 +69,16 @@ export function Community({ catalog, header, theme }: {
   const requested = params.get("topic") ?? "";
   const exploring = requested === "noise" || Object.hasOwn(topics, requested) ||
     ["period","metric","since","against","stage","era","basis"].some(k=>params.has(k));
+  const isHome = !archive && !exploring && place === "US";
+  function openPicker() {
+    if (isHome && heroSearch.current) {
+      heroSearch.current.scrollIntoView({ behavior: "smooth", block: "center" });
+      heroSearch.current.focus();
+      heroSearch.current.click();
+      return;
+    }
+    setPickerOpen(true);
+  }
   const regionUrl = (impact: string) => "/?" + new URLSearchParams({impact, ...(requested ? {topic:requested} : {})});
   const noise = requested === "noise";
   const topic = Object.hasOwn(topics,requested) ? requested as ImpactTopic : defaultTopic(place);
@@ -193,9 +152,9 @@ export function Community({ catalog, header, theme }: {
     {entries.length>0 && !params.get("status") && <Commitments sites={list} place={tracking} entries={entries} checked={edition?.run ? edition.day : null}/>}
   </Questions>;
   return <>
-    {header(place, openPicker, openAbout, !archive && !exploring && place==="US")}
+    {header(place, openPicker, openAbout, isHome)}
     <About dialog={about} data={data} edition={edition}/>
-    <PlacePicker place={place} onPick={changePlace} dialog={dialog}/>
+    <PlaceSearch variant="popover" open={pickerOpen} onClose={() => setPickerOpen(false)} place={place} onPick={changePlace}/>
     <main className="community" tabIndex={-1} ref={pane} onClick={e=>{
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/?impact="],a[href="/"]');
@@ -207,7 +166,7 @@ export function Community({ catalog, header, theme }: {
         {data && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
         {place==="US" ?
           <>
-            <Front sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/>
+            <Front sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker} searchRef={heroSearch}/>
             {questions}
             <Shelf data={data} edition={edition} params={params} update={change}/>
           </> : <>
@@ -254,6 +213,9 @@ export function Community({ catalog, header, theme }: {
               No listings in the atlas yet
               {state && <a href={mapUrl(state)}>See {placeName(state)} sites <ArrowUpRight size={15}/></a>}
             </div>}</div>
+            {place !== "US" && <div className="place-follow-row">
+              <FollowButton compact target={{ targetType: "place", targetId: place, label: placeName(place), placeId: place }}/>
+            </div>}
           </div>
           <Locator openPicker={openPicker} place={place} sites={list} theme={theme} changePlace={changePlace} topic={requested}/>
         </section>

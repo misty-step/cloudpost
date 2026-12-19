@@ -21,6 +21,16 @@ svg { flex-shrink: 0; vertical-align: middle }
 }
 .icon:hover, .pill:not(.primary):not([aria-pressed=true]):hover { background: var(--mb-canvas) }
 .primary:hover:not(:disabled) { background: var(--mb-accent-text) }
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px;
+  border-radius: var(--mb-pill-radius); font: 500 14px/1 var(--mb-sans); color: inherit;
+  white-space: nowrap; flex: none;
+}
+.theme-toggle:hover { color: var(--mb-accent-text) }
+.mast .theme-toggle { padding: 0 10px }
+@media (max-width: 540px) {
+  .theme-toggle { font-size: 13.5px; gap: 5px; padding: 0 4px }
+}
 .loading { margin: auto; text-align: center; font: 44px var(--mb-display) }
 .loading p { font: 16px var(--mb-sans) }
 .loading button { margin: auto; font-family: var(--mb-sans) }

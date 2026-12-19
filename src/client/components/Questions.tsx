@@ -10,6 +10,7 @@ import type { EvidenceBook, EvidenceEntry, ImpactResponse, ImpactSeries } from "
 import { number, topics } from "../lib/community";
 import { References, Source, asOf } from "./Evidence";
 import { Segment } from "./Segment";
+import { FollowButton } from "./WatchControls";
 import "../styles/questions.css";
 
 type Props = {
@@ -37,7 +38,11 @@ const year = (s:string) => Number(s.slice(-4));
 
 function amount(n:number,unit:string) {
   if (unit==="USD") return "$"+number(n);
-  if (unit==="million USD") return "$"+number(n)+" million";
+  if (unit==="million USD") {
+    return n >= 1000
+      ? "$"+number(Math.round(n / 10) / 100)+" billion"
+      : "$"+number(n)+" million";
+  }
   if (unit.startsWith("USD / ")) return "$"+n.toFixed(2)+unit.slice(3);
   if (unit==="¢/kWh") return n.toFixed(2)+"¢ / kWh";
   if (unit==="%") return number(n)+"%";
@@ -104,10 +109,15 @@ function Curve({row, benchmark, openTopic}: {
     row.scope;
   const caveat=price ? "Prices are in each year’s dollars. A change alone can’t show the effect of data centers." :
     payroll ? "This industry includes web hosting and data processing. It can’t isolate data center hires." : row.note;
+  const latest=selected===points.length-1;
+  const compared=Boolean(benchmark && ref.length>1);
   return <>
     <div className="q-readout" aria-live="polite" aria-atomic="true">
-      <strong>{amount(point.value,row.unit)}</strong>
-      <span>{point.period} · {kinds[row.kind]}</span>
+      <div className="q-headline">
+        <strong>{amount(point.value,row.unit)}</strong>
+        <time className="q-year" data-historical={!latest}>{point.period}</time>
+      </div>
+      <span>{latest ? "Latest available" : "Selected year"} · {kinds[row.kind]}</span>
       <p>{selected===0 ? "First year shown" : !delta ? "Unchanged since "+first.period :
         (delta>0?"Up ":"Down ")+(first.value>0 && row.unit!=="%" ?
           number(Math.round(Math.abs(delta/first.value)*1000)/10)+"%" :
@@ -116,7 +126,7 @@ function Curve({row, benchmark, openTopic}: {
     <div className="q-graphic">
       <div className="q-key"><span>{scope}</span>{benchmark && parallel &&
         <span>{placeName(benchmark.place)} · {amount(parallel.value,benchmark.unit)}</span>}</div>
-      <div className="q-axis" role="group" aria-label={row.label+" by year"}>
+      <div className="q-axis" data-compared={compared} role="group" aria-label={row.label+" by year"}>
         {observations.slice(0,-1).map(({y,value},i)=>{
           const next=observations[i+1];
           return next.y===y+1 && <i key={y} aria-hidden style={{left:x(y)+"%",width:(x(next.y)-x(y))+"%",
@@ -224,6 +234,13 @@ function StudyDetail({study,delivery,change,place}:{
     </div> : <h3>{first.title}</h3>}
     <div aria-live="polite"><Evidence record={point}/></div>
     <div className="q-links">
+      <FollowButton compact target={{
+        targetType: "deal",
+        targetId: study.id,
+        label: `${title[0]} · ${subjects[first.topic]} (${region})`,
+        placeId: first.place,
+        fingerprint: `deal:${statusOf(study)}:${rows.length}:${rows.map(r=>r.date).sort().at(-1)??""}`,
+      }}/>
       {!delivery && <button type="button" onClick={()=>change({view:"delivery",deal:study.id,case:null,pilot:null})}>
         Check for results <ArrowRight size={16} aria-hidden/>
       </button>}
@@ -270,14 +287,14 @@ function Register({list,state,status,place,all,apply}:{
       <p>{list.length?"Only independent findings settle a target. ":"No targets on file yet. "}
         <a href={"/?impact="+location+"&view=records&kind=lead"}>Explore research leads</a></p>
     </div>
-    {!!list.length && <div className="q-results" role="group" aria-label="Filter by target status">
-      <div className="q-stack" aria-hidden>{totals.map(({id,count})=>count>0 &&
-        <i key={id} data-status={id} style={{flexGrow:count}}/>)}</div>
+    {!!list.length && <div className="q-results" data-small={list.length<=5} role="group" aria-label="Filter by target status">
       {totals.map(({id,label,Icon,count})=>
         <button type="button" key={id} data-status={id} disabled={!count}
           aria-pressed={status===id} onClick={()=>apply(state,status===id?undefined:id)}>
           <strong><Icon size={17} aria-hidden/>{number(count)}</strong>{label}
         </button>)}
+      <div className="q-stack" aria-hidden>{totals.map(({id,count})=>count>0 &&
+        <i key={id} data-status={id} style={{flexGrow:count}}/>)}</div>
     </div>}
   </div>;
 }

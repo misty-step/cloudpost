@@ -75,6 +75,7 @@ function Bars({ main, comparison, period, choose }: {
   const top = 4 * Math.ceil(max / (4*step)) * step;
   const stride = Math.ceil(points.length / 9);
   const abbreviated = main.id.startsWith("bills-");
+  const activeIndex = points.findIndex(p => p.period === period);
   return <div className="impact-bars timeline-bars" role="group" aria-label={main.label + " by period"}>
     {[0, .25, .5, .75, 1].map(n => <div className="guide" key={n} style={{bottom: n*100+"%"}}>
       <span>{number(top*n)}</span></div>)}
@@ -83,15 +84,17 @@ function Bars({ main, comparison, period, choose }: {
       const description = date + " · " + number(value) + " " + main.unit +
         (other == null ? "" : " vs " + number(other) + " " + main.unit);
       const edge = i === 0 || i === points.length-1;
-      const tick = edge || (i % stride === 0 && i <= points.length-1-stride);
-      const small = points.length <= 5 || edge || (i % (2 * stride) === 0 && i <= points.length-1-2*stride);
-      return <button key={date} aria-pressed={period === date} title={description} aria-label={description}
-        tabIndex={period === date || (!period && i===0) ? 0 : -1}
+      const isActive = period === date;
+      const nearActive = activeIndex >= 0 && !isActive && Math.abs(i - activeIndex) === 1;
+      const tick = isActive || (!nearActive && (edge || (i % stride === 0 && i <= points.length-1-stride)));
+      const small = isActive || (!nearActive && (points.length <= 5 || edge || (i % (2 * stride) === 0 && i <= points.length-1-2*stride)));
+      return <button key={date} aria-pressed={isActive} title={description} aria-label={description}
+        tabIndex={isActive || (!period && i===0) ? 0 : -1}
         onClick={() => choose({period: date})} onKeyDown={move}>
         <span><i data-zero={value===0} style={{height: value / top * 100 + "%"}}/>
           {other != null && <i className="ref" style={{height: other / top * 100 + "%"}}/>}
         </span>
-        {tick && <small data-compact={small}>{abbreviated ? monthLabel(date) : date.replace(/^FY /,"")}</small>}
+        {tick && <small data-compact={small} data-active={isActive}>{abbreviated ? monthLabel(date) : date.replace(/^FY /,"")}</small>}
       </button>;
     })}
   </div>;
@@ -117,6 +120,14 @@ function SourceLine({series, period}: {series: ImpactSeries; period: string}) {
   </div>;
 }
 
+function formatHeadline(raw: number, unit: string): { value: string; unit: string } {
+  if (unit === "million USD") {
+    if (raw >= 1000) return { value: "$" + number(Math.round(raw / 10) / 100) + "B", unit: "USD" };
+    return { value: "$" + number(raw) + "M", unit: "USD" };
+  }
+  return { value: number(raw), unit };
+}
+
 function SingleReading({main, rows, choose}: {main: ImpactSeries; rows: ImpactSeries[]; choose: Choose}) {
   const items = rows.filter(s => s.place === main.place && s.id !== main.id);
   // Loudoun Water reports two mutually exclusive sources of daily supply.
@@ -135,10 +146,14 @@ function SingleReading({main, rows, choose}: {main: ImpactSeries; rows: ImpactSe
       </button>)}
     </div>}
     <SourceLine series={main} period={main.points[0].period}/>
-    {items.filter(s=>!showSupply || !supply.includes(s)).map(s => <button key={s.id} onClick={() => choose({metric:s.id, period:null, since:null})}>
-      <span>{s.label}<small>{kinds[s.kind]} · {s.points.at(-1)!.period}</small></span>
-      <b>{number(s.points.at(-1)!.value)} {s.unit}</b>
-    </button>)}
+    {items.filter(s=>!showSupply || !supply.includes(s)).map(s => {
+      const latest = s.points.at(-1)!;
+      const formatted = formatHeadline(latest.value, s.unit);
+      return <button key={s.id} onClick={() => choose({metric:s.id, period:null, since:null})}>
+        <span>{s.label}<small>{kinds[s.kind]} · {latest.period}</small></span>
+        <b>{formatted.value}{formatted.unit === "USD" ? "" : " " + formatted.unit}</b>
+      </button>;
+    })}
   </div>;
 }
 
@@ -162,7 +177,10 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
   const otherStart = ref?.points.find(p => p.period === data[0].period);
   const buildings = main.topic === "buildings";
   const total = buildings && !selection;
-  const value = number(total ? data.reduce((sum,p)=>sum+p.value,0) : current.value);
+  const rawValue = total ? data.reduce((sum,p)=>sum+p.value,0) : current.value;
+  const formatted = formatHeadline(rawValue, main.unit);
+  const value = formatted.value;
+  const displayUnit = formatted.unit;
   const delta = !buildings && main.kind !== "projection" && current !== data[0] && change(data[0].value, current.value);
   const Trend = current.value < data[0].value ? ArrowDownRight : current.value > data[0].value ? ArrowUpRight : ArrowRight;
   const studies = benchmarks(main,rows);
@@ -176,7 +194,7 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
     {(control || options.length > 0 || hasRange) && <div className="metric-controls" data-annual={buildings}>
       {control && <label>{main.topic === "electricity-price" ? "Provider or region" : "Measure"}<select value={main.id}
         onChange={e => choose({metric:e.target.value, since:null, period:null, against:null})}>
-        {rows.map(s => <option key={s.id} value={s.id}>{(s.place === place ? s.label : seriesName(s)).replace(" residential price","").replace(" used by data centers","")}</option>)}
+        {rows.map(s => <option key={s.id} value={s.id}>{main.topic === "electricity-price" && s.id === "residential-"+s.place ? placeName(s.place) : (s.place === place ? s.label : seriesName(s)).replace(" residential price","").replace(" used by data centers","")}</option>)}
       </select></label>}
       {!!options.length && <label>Compare with<select value={ref?.id ?? "off"}
         onChange={e => choose({against:e.target.value})}>
@@ -193,7 +211,12 @@ export function ImpactChart({rows, all, place, choose, params}: ExplorerProps & 
       <div className="big-reading" aria-live="polite" aria-atomic="true">
         <div className="reading-figure" data-compact={main.unit==="TWh" && value.length<=4}>
           <strong data-long={value.length > 6}>{value}</strong>
-          <span className="units">{main.unit}</span>
+          <span className="reading-meta">
+            <span className="units">{displayUnit}</span>
+            <span className="reading-year" aria-label={`Selected period ${total ? data[0].period + " to " + current.period : current.period}`}>
+              {total ? data[0].period+"–"+current.period : current.period}
+            </span>
+          </span>
         </div>
         <h3>{total ? "Dated completions" : main.label}</h3>
         <div className="reading-period">{kinds[main.kind]} · {total ? data[0].period+"–"+current.period : current.period}{buildings && current.period === "2026" ? " · partial 2026" : ""}</div>

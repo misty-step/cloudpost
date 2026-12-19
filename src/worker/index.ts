@@ -1,6 +1,8 @@
 import { filmResponse, filmSizes } from "./film.ts";
 import { submitFeedback } from "./feedback.ts";
 import { retryFeedbackMail } from "./feedback-mail.ts";
+import { authFor, signInStatus } from "./auth.ts";
+import { handleWatches, sendDueDigests } from "./watches.ts";
 import type {
   ExecutionContext,
   Fetcher,
@@ -361,6 +363,15 @@ export async function handleRequest(
   }
 
   if (path === "/api/feedback") return submitFeedback(request, env, runtimeOpts.waitUntil);
+  if (path.startsWith("/api/auth/")) {
+    if (!signInStatus(env).on) {
+      return jsonResponse({ error: "sign_in_unavailable", message: "Sign-in is not configured here." }, 503);
+    }
+    return authFor(request, env).handler(request);
+  }
+  if (path === "/api/watches" || path.startsWith("/api/watches/")) {
+    return handleWatches(request, env, path.slice("/api/watches".length));
+  }
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -420,6 +431,7 @@ export async function handleRequest(
       operationalMwTotal: summary.verifiedOperationalMwTotal,
       plannedMwTotal: summary.verifiedPlannedMwTotal,
       d1Bound: Boolean(env.DB),
+      signIn: signInStatus(env),
       timestamp: new Date().toISOString(),
     });
   }
@@ -695,7 +707,10 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
-    if (controller.cron === "0 * * * *") ctx.waitUntil(runScheduledIngest(env));
+    if (controller.cron === "0 * * * *") {
+      ctx.waitUntil(runScheduledIngest(env));
+      if (env.DB) ctx.waitUntil(sendDueDigests(env).then(() => {}));
+    }
     if (env.DB) ctx.waitUntil(importResearch(env.DB));
     ctx.waitUntil(retryFeedbackMail(env));
   },

@@ -1,5 +1,5 @@
 import type { EvidenceBook } from "../shared/types.ts";
-import { recordQuery, recordsCsv, validateBook } from "../shared/records.ts";
+import { reconcileBook, recordQuery, recordsCsv, validateBook } from "../shared/records.ts";
 
 const root="https://raw.githubusercontent.com/misty-step/cloudpost/codex/public-record/";
 const headers={"Access-Control-Allow-Origin":"*", "X-Content-Type-Options":"nosniff", "Cache-Control":"public, max-age=120"};
@@ -15,7 +15,7 @@ async function load(key:keyof typeof editions) {
       try {
         const response=await read(key+".json");
         if(!response.ok) return;
-        const data=validateBook(await response.json() as EvidenceBook);
+        const data=reconcileBook(validateBook(await response.json() as EvidenceBook));
         if(!data.run || (entry.data?.run && (entry.data.day>data.day || BigInt(entry.data.run)>BigInt(data.run)))) return;
         entry.data=data;
         updated=true;
@@ -27,8 +27,12 @@ async function load(key:keyof typeof editions) {
   return entry.data;
 }
 
+export function loadBook() {
+  return load("book");
+}
+
 export function searchResponse(book:EvidenceBook,params:URLSearchParams) {
-  const rows=recordQuery(book.records,params);
+  const rows=recordQuery(reconcileBook(book).records,params);
   if(params.get("format")==="csv") return new Response(recordsCsv(rows),{headers:{...headers,
     "Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="cloudpost.csv"'}});
   const offset=Math.max(0,parseInt(params.get("offset")??"",10)||0);

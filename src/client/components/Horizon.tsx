@@ -40,7 +40,7 @@ export function Horizon({openPicker, about, theme}: {
     <div className="horizon-colophon">
       <a href="/" className="horizon-home" aria-label="Cloudpost home">Cloudpost</a>
       <nav aria-label="Footer">
-        <button onClick={openPicker} aria-haspopup="dialog"><Search aria-hidden size={17}/> Find a county</button>
+        <button onClick={openPicker}><Search aria-hidden size={17}/> Find a county</button>
         <a href="/?map=1" aria-label="Explore the site map"><MapIcon aria-hidden size={17}/> Site map <ArrowUpRight aria-hidden size={14}/></a>
         <button onClick={about} aria-haspopup="dialog" aria-label="About Cloudpost"><Info aria-hidden size={17}/> About</button>
         <FeedbackButton/>

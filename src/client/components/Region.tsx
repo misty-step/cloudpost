@@ -5,6 +5,7 @@ import type { FacilityIndexItem } from "@shared/types";
 import { findPlaces, mapUrl, number } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
 import { Locator } from "./Locator";
+import { FollowButton } from "./WatchControls";
 import "../styles/region.css";
 
 export function Breadcrumbs({place, current}: {place:string; current:boolean}) {
@@ -64,12 +65,15 @@ export function Region({place, sites, theme, openPicker, changePlace}: {
       <div className="region-head">
         <div>
           <h1>{area?.name ?? placeName(place)}</h1>
-          {sites.length ? <a href={mapUrl(place)}>
-            {number(sites.length)} {sites.length===1?"site":"sites"} listed <ArrowUpRight size={18} aria-hidden/>
-          </a> : <>
-            <p>No sites listed yet. Projects may still exist here.</p>
-            {area && <a href={"/?impact="+area.state}>Explore {placeName(area.state)} <ArrowRight size={17} aria-hidden/></a>}
-          </>}
+          <div className="region-actions">
+            {sites.length ? <a href={mapUrl(place)}>
+              {number(sites.length)} {sites.length===1?"site":"sites"} listed <ArrowUpRight size={18} aria-hidden/>
+            </a> : <>
+              <p>No sites listed yet. Projects may still exist here.</p>
+              {area && <a href={"/?impact="+area.state}>Explore {placeName(area.state)} <ArrowRight size={17} aria-hidden/></a>}
+            </>}
+            <FollowButton compact target={{ targetType: "place", targetId: place, label: placeName(place), placeId: place }}/>
+          </div>
         </div>
         <Locator place={place} theme={theme} sites={sites} openPicker={openPicker} changePlace={changePlace}/>
       </div>

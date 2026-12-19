@@ -1,7 +1,16 @@
 import { expect, test } from "bun:test";
 import { register, studyIndex } from "../src/shared/register.ts";
 import type { EvidenceEntry } from "../src/shared/types.ts";
-import { validateBook, validEntry, recordQuery, recordsCsv } from "../src/shared/records.ts";
+import {
+  classifySourceMedium,
+  reconcileRecord,
+  recordQuery,
+  recordsCsv,
+  sourceArchiveNote,
+  sourceIssuer,
+  validateBook,
+  validEntry,
+} from "../src/shared/records.ts";
 
 const term:EvidenceEntry={id:"test",place:"19049",project:"Test project",topic:"jobs",medium:"government",
   date:"2020",kind:"contract",stage:"contracted",source:"State agency",locator:"Schedule 1",url:"https://example.gov/1",
@@ -81,4 +90,32 @@ test("agency exceptions are document-specific and determinations match scope, am
     expect(()=>release({...term,topic},{...result,topic,value:0})).toThrow();
     expect(release({...term,topic},{...result,topic,value:0,outcome:"missed"}).records).toHaveLength(2);
   }
+});
+
+test("source attribution separates reporting outlets from .gov archive hosts without weakening contracts",()=>{
+  const archivedNews:EvidenceEntry={
+    ...term,
+    id:"track-compass-noise",
+    kind:"reported",
+    stage:"progress",
+    medium:"government",
+    topic:"noise",
+    source:"Business Insider · County archive",
+    url:"https://www.pwcva.gov/assets/2024-09/Data-Center-Noise.pdf#page=2",
+    value:null,
+    unit:null,
+  };
+  const reconciled=reconcileRecord(archivedNews);
+  expect(reconciled.medium).toBe("news");
+  expect(sourceIssuer(reconciled.source)).toBe("Business Insider");
+  expect(sourceArchiveNote(reconciled.source)).toBe("County archive");
+
+  expect(classifySourceMedium("https://www.fox5dc.com/news/qts", "FOX 5 DC", "government")).toBe("news");
+  expect(classifySourceMedium("https://www.pecva.org/warrenton", "Piedmont Environmental Council", "government")).toBe("community");
+  expect(classifySourceMedium("https://www.federalregister.gov/documents/1", "Federal Register", "government")).toBe("government");
+  expect(classifySourceMedium("https://www.eia.gov/electricity/data/eia861/", "US EIA · Form 861", "government")).toBe("government");
+
+  // Contracted and observed government determinations stay government.
+  expect(reconcileRecord(term).medium).toBe("government");
+  expect(reconcileRecord(result).medium).toBe("government");
 });

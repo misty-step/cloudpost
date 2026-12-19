@@ -4,6 +4,8 @@ import type { ImpactResponse } from "@shared/types";
 import { billingSample, equipmentSource, fundShares, generalFundSource, months, richlandPlans } from "../lib/fieldStory";
 import { Source } from "./Evidence";
 import { Segment } from "./Segment";
+import { FollowButton } from "./WatchControls";
+import { placeName } from "@shared/query";
 import "../styles/fieldStory.css";
 
 type Props = { data: ImpactResponse; openTopic: (topic: string) => void };
@@ -17,9 +19,9 @@ function Explore({ topic, openTopic }: Pick<Props, "openTopic"> & { topic: Topic
   </button>;
 }
 
-function Story({ basis, claim, deck, limit, question, evidence, figure, topic, openTopic, children }:
+function Story({ place, basis, claim, deck, limit, question, evidence, figure, topic, openTopic, children }:
   Pick<Props, "openTopic"> & {
-    basis: string; claim: ReactNode; deck: string; limit: string; question: string;
+    place: string; basis: string; claim: ReactNode; deck: string; limit: string; question: string;
     evidence: ReactNode; figure: ReactNode; topic: Topic; children: ReactNode;
   }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,6 +38,7 @@ function Story({ basis, claim, deck, limit, question, evidence, figure, topic, o
               <CirclePlus size={17} aria-hidden />{question}
             </button>
             <Explore topic={topic} openTopic={openTopic} />
+            <FollowButton compact target={{ targetType: "place", targetId: place, label: placeName(place), placeId: place }}/>
           </div>
         </div>
         <div className="fs-graphic">{figure}</div>
@@ -91,7 +94,7 @@ function Loudoun({ data, openTopic }: Props) {
     <Source url={equipmentSource}>County budget · Computer equipment, page 4</Source>
     <Source url={generalFundSource}>County budget · General fund revenue, page 3</Source>
   </>;
-  return <Story topic="tax" openTopic={openTopic} basis={"County accounts · " + current.period}
+  return <Story place="loudoun" topic="tax" openTopic={openTopic} basis={"County accounts · " + current.period}
     claim={<>{share < 25 ? "Nearly" : "Just over"} <em>$1 in $4</em> came from taxing data&nbsp;center computers.</>}
     deck={"In fiscal " + year + ", that one tax brought in $" + (equipment / 1e6).toFixed(1) + " million for Loudoun County’s general fund. The county taxes land and buildings separately."}
     limit="This figure leaves out what the county spent serving those sites."
@@ -152,7 +155,7 @@ function PrinceWilliam({ data, openTopic }: Props) {
     e.currentTarget.parentElement?.querySelectorAll("button")[next].focus();
     choose(next);
   }
-  return <Story topic="water" openTopic={openTopic} basis="Sample of bills · 2025"
+  return <Story place="prince-william" topic="water" openTopic={openTopic} basis="Sample of bills · 2025"
     claim={<>June water bills showed <em>{ratio.toFixed(1)}×</em> January’s volume.</>}
     deck={"At 38 data center addresses, Prince William Water billed " + volumes[5].toFixed(1) + " million gallons in June and " + volumes[0].toFixed(1) + " million in January."}
     limit="These bills show how much water the utility supplied to a sample of sites. Some may have returned to the system."
@@ -203,7 +206,7 @@ function Richland({ data, openTopic }: Props) {
     { name: "Peak construction", count: current.peak, label: "Over " + number(current.peak) },
     { name: "Operations", count: current.jobs, label: operating },
   ];
-  return <Story topic="jobs" openTopic={openTopic} basis={"Company forecast · " + current.date}
+  return <Story place="richland" topic="jobs" openTopic={openTopic} basis={"Company forecast · " + current.date}
     claim={<>Meta {revised ? "plans" : "planned"} for <em>{revised ? "" : "over "}{number(current.jobs)} jobs</em> in operations.</>}
     deck={"The " + (revised ? "expanded plan calls" : "original plan called") + " for over " + number(current.peak) + " workers at peak construction. Those jobs are temporary."}
     limit="The forecasts don’t say how many local people have been hired."

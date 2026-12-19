@@ -1,25 +1,80 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Download, Search, X } from "lucide-react";
 import { placeName } from "@shared/query";
-import { kinds, media, subjects } from "@shared/records";
+import { kinds, media, reconcileRecord, sourceArchiveNote, sourceIssuer, subjects } from "@shared/records";
 import type { EvidenceBook, EvidenceEntry } from "@shared/types";
 import { number } from "../lib/community";
 import { References, Source } from "./Evidence";
 import "../styles/records.css";
 
-function RecordItem({r,solo}:{r:EvidenceEntry;solo:boolean}){
+const stageLabels: Record<string, string> = {
+  historical: "Past plan",
+  projected: "Projected",
+  contracted: "Contracted",
+  progress: "Interim report",
+  final: "Final determination",
+};
+
+function formatSlugFallback(value: string): string {
+  if (/^track-[a-f0-9]{10,}$/i.test(value)) return "Selected project";
+  return value.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function scopedFilterLabel(
+  key: string,
+  value: string,
+  sample: EvidenceEntry | undefined,
+  loading: boolean,
+): string {
+  switch (key) {
+    case "deal":
+      if (sample) return `Project: ${sample.project}`;
+      return loading ? "Project filter" : `Project: ${formatSlugFallback(value)}`;
+    case "site":
+      if (sample) return `Site: ${sample.project}`;
+      return loading ? "Site filter" : `Site: ${formatSlugFallback(value)}`;
+    case "pilot":
+      return sample ? `Award #${value}: ${sample.project}` : `Historical award #${value}`;
+    case "id":
+      if (sample) return `Record: ${sample.title}`;
+      return loading ? "Single record filter" : "Selected record";
+    case "stage":
+      return `Stage: ${stageLabels[value] ?? value}`;
+    case "outcome":
+      return `Outcome: ${value === "met" ? "Target met" : value === "missed" ? "Target missed" : value}`;
+    case "collection":
+      return `Collection: ${value === "leads" ? "Research leads" : value}`;
+    case "scope":
+      return value === "program" ? "Scope: Program-wide" : `Scope: ${value}`;
+    case "dataset":
+      return `Dataset: ${value}`;
+    default:
+      return `${key}: ${value}`;
+  }
+}
+
+function RecordItem({r: raw,solo}:{r:EvidenceEntry;solo:boolean}){
+  const r = reconcileRecord(raw);
   const place="/?impact="+encodeURIComponent(r.place);
+  const issuer = sourceIssuer(r.source);
+  const archive = sourceArchiveNote(r.source);
+  const projectHasIssuer = Boolean(issuer && r.project.toLowerCase().includes(issuer.toLowerCase()));
+  const subtitle = [
+    r.project !== r.title ? r.project : "",
+    issuer && !projectHasIssuer ? issuer : "",
+    placeName(r.place),
+  ].filter(Boolean).join(" · ");
   return <details className="record-item" open={solo||undefined}>
     <summary>
       <span>{media[r.medium]}<small>{r.date}</small></span>
-      <span>{r.title}<small>{r.project!==r.title && r.project+" · "}{placeName(r.place)}</small></span>
+      <span>{r.title}<small>{subtitle}</small></span>
       <span>{kinds[r.kind]}<small>{subjects[r.topic]}</small></span>
       <ChevronDown size={18} aria-hidden/>
     </summary>
     <div>
       {r.value!=null && <strong>{r.value.toLocaleString("en-US",{maximumFractionDigits:6})} {r.unit}</strong>}
       <p>{r.text}</p><p>{r.limit}</p>
-      <Source url={r.url}>{r.source} · {r.locator}</Source>
+      <Source url={r.url}>{archive ? `${issuer} (archived in ${archive})` : r.source} · {r.locator}</Source>
       <References links={r.references}/>
       {r.checked && <small>Source checked {r.checked}</small>}
       <nav>
@@ -34,6 +89,7 @@ function RecordItem({r,solo}:{r:EvidenceEntry;solo:boolean}){
 const size=15;
 const filters={subject:subjects,medium:media,kind:kinds};
 const labels={subject:"All topics",medium:"All sources",kind:"All evidence"};
+const scopedKeys=["deal","pilot","site","id","stage","outcome","collection","scope","dataset"] as const;
 export function Records({params,place,change}:{
   params:URLSearchParams;place:string;change:(values:Record<string,string|null>)=>void;
 }){
@@ -47,6 +103,9 @@ export function Records({params,place,change}:{
     const val=params.get(key);
     if(val) query.set(key==="subject"?"topic":key,val.slice(0,250));
   }
+  const activeScoped = scopedKeys
+    .map((key) => ({ key, value: params.get(key) }))
+    .filter((entry): entry is { key: (typeof scopedKeys)[number]; value: string } => Boolean(entry.value));
   const offset=Math.max(0,Math.min(50000,parseInt(params.get("offset")??"",10)||0));
   const base="/api/records?"+query;
   const url=base+"&offset="+offset+"&limit="+size;
@@ -70,6 +129,7 @@ export function Records({params,place,change}:{
     head.current?.scrollIntoView();
     head.current?.focus({preventScroll:true});
   }
+  const sampleRecord = result?.records[0];
   return <section className="record-room">
     <a className="room-back" href={"/?impact="+place}><ArrowLeft size={15}/> {placeName(place)} overview</a>
     <div className="room-head">
@@ -90,6 +150,17 @@ export function Records({params,place,change}:{
         </select>
       )}
     </div>
+    {activeScoped.length > 0 && <div className="room-active" role="region" aria-label="Active record filters">
+      {activeScoped.map(({ key, value }) => {
+        const chipLabel = scopedFilterLabel(key, value, sampleRecord, !result && !error);
+        return <button key={key} type="button" className="room-chip"
+          aria-label={`Remove filter: ${chipLabel}`}
+          onClick={() => filter({ [key]: null })}>
+          <span>{chipLabel}</span>
+          <X size={15} aria-hidden/>
+        </button>;
+      })}
+    </div>}
     <div className="room-facets" tabIndex={-1} ref={head}>
       <span role="status">{result ? number(result.total)+" "+(result.total===1?"record":"records")+" · "+result.day :
         error?"Records unavailable":"Searching…"}</span>

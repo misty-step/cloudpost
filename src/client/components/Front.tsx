@@ -10,6 +10,7 @@ import type { ResolvedTheme } from "../lib/types";
 import { billingSample, fundShares, richlandPlans } from "../lib/fieldStory";
 import { Locator } from "./Locator";
 import { Film } from "./Film";
+import { PlaceSearch } from "./PlaceSearch";
 import { Source } from "./Evidence";
 import "../styles/front.css";
 
@@ -49,19 +50,17 @@ function Preview({ place, data }: { place: string; data: ImpactResponse }) {
   </svg>;
 }
 
-export function Front({ sites, theme, openPicker, changePlace }: {
+export function Front({ sites, theme, openPicker, changePlace, searchRef }: {
   sites: FacilityIndexItem[]; theme: ResolvedTheme;
   openPicker: () => void; changePlace: (key: string) => void;
+  searchRef?: RefObject<HTMLInputElement | null>;
 }) {
   return <>
     <section className="front-band">
       <div className="front">
         <div className="front-copy">
           <h1>What do data centers bring to <em>your community?</em></h1>
-          <button className="front-find" onClick={openPicker} aria-haspopup="dialog">
-            <Search size={19} aria-hidden/>Find your county or state
-            <span><ArrowRight size={21} aria-hidden/></span>
-          </button>
+          <PlaceSearch variant="hero" place="US" onPick={changePlace} inputRef={searchRef}/>
           <Film openPicker={openPicker}/>
         </div>
         <Locator place="US" theme={theme} sites={sites} changePlace={changePlace} openPicker={openPicker} overview/>
