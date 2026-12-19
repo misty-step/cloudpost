@@ -338,6 +338,70 @@ describe("contextual Follow / Watch with Better Auth and D1", () => {
     expect(tooSoon.sent).toBe(0);
   });
 
+  test("passkey-only account can verify and link an email while keeping saved watches intact", async () => {
+    const site = createTestSite();
+    const reader = site.browser("p");
+    await reader.signIn("temp-setup@example.com");
+
+    // Simulate a passkey-only account (synthetic @passkey.invalid email, unverified).
+    site.sqlite
+      .query('UPDATE "user" SET email = ?, "emailVerified" = 0 WHERE email = ?')
+      .run("pk-device-1@passkey.invalid", "temp-setup@example.com");
+
+    const beforeSave = await reader.send("/api/watches", "POST", {
+      targetType: "place",
+      targetId: "loudoun",
+      label: "Loudoun County, VA",
+    });
+    expect(beforeSave.status).toBe(200);
+
+    // Unverified passkey account cannot turn on digests directly yet.
+    const blockedPref = await reader.send("/api/watches/preferences", "PUT", {
+      digestCadence: "weekly",
+    });
+    expect(blockedPref.status).toBe(400);
+
+    // Request verification link to attach a real email.
+    const reqLink = await reader.send("/api/watches/email", "POST", {
+      email: "resident@example.org",
+    });
+    expect(reqLink.status).toBe(200);
+    const mail = site.inbox.at(-1);
+    expect(mail?.to).toBe("resident@example.org");
+    const match = mail?.text?.match(/https:\/\/cloudpost\.test\/api\/watches\/verify-email\?token=[^\s]+/);
+    expect(match).toBeTruthy();
+
+    // Open single-use link to verify and link email.
+    const verifyUrl = new URL(match![0]);
+    const verified = await reader.send(verifyUrl.pathname + verifyUrl.search, "GET");
+    expect(verified.status).toBe(302);
+    expect(verified.headers.get("location")).toBe(ORIGIN + "/?watches=1&email=linked");
+
+    // Replay of the same token fails cleanly.
+    const replay = await reader.send(verifyUrl.pathname + verifyUrl.search, "GET");
+    expect(replay.status).toBe(302);
+    expect(replay.headers.get("location")).toBe(ORIGIN + "/?watches=1&email=error");
+
+    // Saved watches remain intact and change digests are unlocked.
+    const afterRes = await reader.send("/api/watches");
+    const after = (await afterRes.json()) as {
+      signedIn: boolean;
+      user: { email: string | null; emailVerified: boolean };
+      watches: { targetId: string }[];
+      preferences: { digestCadence: string };
+    };
+    expect(after.signedIn).toBe(true);
+    expect(after.user.email).toBe("resident@example.org");
+    expect(after.user.emailVerified).toBe(true);
+    expect(after.watches.map((w) => w.targetId)).toEqual(["loudoun"]);
+    expect(after.preferences.digestCadence).toBe("monthly");
+
+    const updatedPref = await reader.send("/api/watches/preferences", "PUT", {
+      digestCadence: "weekly",
+    });
+    expect(updatedPref.status).toBe(200);
+  });
+
   test("without BETTER_AUTH_SECRET, sign-in reports off gracefully and public endpoints remain healthy", async () => {
     const { db } = createMigratedD1();
     const env: Env = { DB: db };

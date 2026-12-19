@@ -35,6 +35,7 @@ import {
   deleteWatchApi,
   fetchWatchState,
   readPendingWatch,
+  requestEmailLinkVerification,
   requestMagicLink,
   saveWatchApi,
   signInWithPasskey,
@@ -147,6 +148,8 @@ export function WatchProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [activeTarget, setActiveTarget] = useState<WatchTarget | null>(null);
   const [email, setEmail] = useState("");
+  const [linkEmail, setLinkEmail] = useState("");
+  const [linkMailedTo, setLinkMailedTo] = useState<string | null>(null);
   const [desiredCadence, setDesiredCadence] = useState<DigestCadence>("monthly");
   const [mailedTo, setMailedTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -159,6 +162,7 @@ export function WatchProvider({ children }: { children: ReactNode }) {
     setError(initialError);
     setNotice(initialNotice);
     setMailedTo(null);
+    setLinkMailedTo(null);
     dialogRef.current?.showModal();
   }, []);
 
@@ -177,7 +181,31 @@ export function WatchProvider({ children }: { children: ReactNode }) {
 
         const params = new URLSearchParams(window.location.search);
         const followParam = params.get("follow");
+        const emailParam = params.get("email");
         const wantsManager = params.get("watches") === "1";
+
+        if (emailParam === "linked" || emailParam === "error" || emailParam === "exists") {
+          params.delete("email");
+          params.delete("watches");
+          const clean = params.toString();
+          window.history.replaceState(null, "", clean ? "/?" + clean : "/");
+          if (emailParam === "linked") {
+            openDialog(null, "Email verified. Your saved watches are intact and change digests are ready.");
+          } else if (emailParam === "exists") {
+            openDialog(
+              null,
+              "",
+              "That email already has a Cloudpost watch list. Open the verification link on the device with your passkey to combine them, or sign in with an email link.",
+            );
+          } else {
+            openDialog(
+              null,
+              "",
+              "That email verification link expired or was already used. Request a fresh link below.",
+            );
+          }
+          return;
+        }
 
         if (followParam === "error") {
           params.delete("follow");
@@ -342,6 +370,17 @@ export function WatchProvider({ children }: { children: ReactNode }) {
       await addDevicePasskey();
       await refresh();
       setNotice("Passkey added for one-tap sign-in on this device.");
+    });
+  }
+
+  async function handleLinkEmail(event: FormEvent) {
+    event.preventDefault();
+    const cleaned = linkEmail.trim();
+    if (!cleaned) return;
+    await runAction(async () => {
+      await requestEmailLinkVerification(cleaned);
+      setLinkMailedTo(cleaned);
+      setLinkEmail("");
     });
   }
 
@@ -604,10 +643,63 @@ export function WatchProvider({ children }: { children: ReactNode }) {
                       </div>
                     </>
                   ) : (
-                    <p className="watch-muted">
-                      This passkey account saves your watch list without an email address. To
-                      receive emailed change digests, sign out and sign in once with an email link.
-                    </p>
+                    state.signIn.email ? (
+                      linkMailedTo ? (
+                        <div className="watch-mailed watch-mailed-compact">
+                          <p role="status">
+                            <Mail size={18} aria-hidden />
+                            <span>
+                              Verification link sent to <strong>{linkMailedTo}</strong>. Open it
+                              within ten minutes to turn on digests and keep your saved watches.
+                            </span>
+                          </p>
+                          <button
+                            type="button"
+                            className="watch-text-btn"
+                            onClick={() => {
+                              setLinkMailedTo(null);
+                              setError("");
+                            }}
+                          >
+                            Use a different email address
+                          </button>
+                        </div>
+                      ) : (
+                        <form className="watch-form watch-link-form" onSubmit={handleLinkEmail}>
+                          <p className="watch-muted">
+                            This passkey saves your watches without an email address. Add an email
+                            below to receive change digests — all saved watches stay on this account.
+                          </p>
+                          <label className="watch-link-label" htmlFor="watch-link-email">
+                            Email address for digests
+                          </label>
+                          <div className="watch-link-row">
+                            <input
+                              id="watch-link-email"
+                              type="email"
+                              required
+                              autoComplete="email"
+                              placeholder="you@example.com"
+                              maxLength={254}
+                              value={linkEmail}
+                              disabled={busy}
+                              onChange={(e) => setLinkEmail(e.target.value)}
+                            />
+                            <button
+                              type="submit"
+                              className="pill primary"
+                              disabled={busy || !linkEmail.trim()}
+                            >
+                              {busy ? "Sending…" : "Verify email"}
+                            </button>
+                          </div>
+                        </form>
+                      )
+                    ) : (
+                      <p className="watch-muted">
+                        This passkey saves your watch list on this device without an email address.
+                      </p>
+                    )
                   )}
                 </section>
 

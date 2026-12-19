@@ -120,6 +120,21 @@ export async function updatePreferencesApi(
   return data.preferences;
 }
 
+export async function requestEmailLinkVerification(email: string): Promise<void> {
+  const response = await fetch("/api/watches/email", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const data = (await response.json().catch(() => null)) as {
+    message?: string;
+  } | null;
+  if (!response.ok) {
+    throw new Error(data?.message ?? "Could not send a verification link. Check the address and try again.");
+  }
+}
+
 export async function signOutApi(): Promise<void> {
   const response = await fetch("/api/watches/sign-out", {
     method: "POST",

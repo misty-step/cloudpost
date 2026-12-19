@@ -20,7 +20,41 @@ import { loadBook } from "./records.ts";
 const MAX_WATCHES_PER_USER = 100;
 const MAX_BODY_BYTES = 8192;
 const DEAL_TOKEN_RE = /^[a-z0-9][a-z0-9.:_-]{0,249}$/i;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_LINK_TTL_MS = 10 * 60_000;
+const EMAIL_LINK_RATE_WINDOW_MS = 10 * 60_000;
+const EMAIL_LINK_RATE_MAX = 3;
 const DEFAULT_EMAIL_FROM = "cloudpost@forms.mistystep.io";
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed || trimmed.length > 254 || !EMAIL_RE.test(trimmed)) return null;
+  if (trimmed.endsWith(".invalid")) return null;
+  return trimmed;
+}
+
+function redirectWatchStatus(origin: string, marker: "linked" | "error" | "exists"): Response {
+  const location = `${origin}/?watches=1&email=${marker}`;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: location,
+      "Cache-Control": "no-store",
+    },
+  });
+}
 
 interface WatchRow {
   id: string;
@@ -224,6 +258,108 @@ export async function handleWatches(request: Request, env: Env, subPath: string)
   const session = better ? await better.api.getSession({ headers: request.headers }) : null;
   const user = session?.user ?? null;
 
+  if (subPath === "/verify-email" && method === "GET") {
+    const origin = env.ORIGIN || new URL(request.url).origin;
+    if (!env.DB) return redirectWatchStatus(origin, "error");
+    const rawToken = new URL(request.url).searchParams.get("token")?.trim();
+    if (!rawToken || rawToken.length < 16 || rawToken.length > 256) {
+      return redirectWatchStatus(origin, "error");
+    }
+    const tokenHash = await sha256Hex(rawToken);
+    const identifier = `link-email:${tokenHash}`;
+    const record = await env.DB.prepare(
+      'SELECT id, value, "expiresAt" FROM "verification" WHERE identifier = ? LIMIT 1',
+    )
+      .bind(identifier)
+      .first<{ id: string; value: string; expiresAt: string }>();
+    if (!record) return redirectWatchStatus(origin, "error");
+
+    const deleted = await env.DB.prepare('DELETE FROM "verification" WHERE id = ?')
+      .bind(record.id)
+      .run();
+    if (!deleted.meta?.changes || Date.parse(record.expiresAt) <= Date.now()) {
+      return redirectWatchStatus(origin, "error");
+    }
+
+    let payload: { userId?: string; email?: string } | null = null;
+    try {
+      payload = JSON.parse(record.value) as { userId?: string; email?: string };
+    } catch {
+      payload = null;
+    }
+    const targetUserId = typeof payload?.userId === "string" ? payload.userId : "";
+    const targetEmail = normalizeEmail(payload?.email);
+    if (!targetUserId || !targetEmail) return redirectWatchStatus(origin, "error");
+
+    const passkeyUser = await env.DB.prepare('SELECT id, email FROM "user" WHERE id = ?')
+      .bind(targetUserId)
+      .first<{ id: string; email: string }>();
+    if (!passkeyUser || displayEmail(passkeyUser.email) !== null) {
+      return redirectWatchStatus(origin, "error");
+    }
+
+    const existingOwner = await env.DB.prepare(
+      'SELECT id FROM "user" WHERE LOWER(email) = LOWER(?) AND id != ? LIMIT 1',
+    )
+      .bind(targetEmail, targetUserId)
+      .first<{ id: string }>();
+    const nowIso = new Date().toISOString();
+
+    if (!existingOwner) {
+      await env.DB.prepare(
+        'UPDATE "user" SET email = ?, "emailVerified" = 1, "updatedAt" = ? WHERE id = ?',
+      )
+        .bind(targetEmail, nowIso, targetUserId)
+        .run();
+      await env.DB.prepare(
+        `INSERT INTO watch_preferences (user_id, digest_cadence, updated_at)
+         VALUES (?, 'monthly', CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id) DO UPDATE SET
+           digest_cadence = CASE
+             WHEN watch_preferences.digest_cadence = 'off' THEN 'monthly'
+             ELSE watch_preferences.digest_cadence
+           END,
+           updated_at = CURRENT_TIMESTAMP`,
+      )
+        .bind(targetUserId)
+        .run();
+      return redirectWatchStatus(origin, "linked");
+    }
+
+    if (user?.id !== targetUserId) {
+      return redirectWatchStatus(origin, "exists");
+    }
+
+    // Same authenticated browser session: merge passkey watches and credential into the verified email account.
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO watches (id, user_id, target_type, target_id, label, place_id, last_fingerprint, created_at)
+       SELECT id, ?, target_type, target_id, label, place_id, last_fingerprint, created_at
+       FROM watches
+       WHERE user_id = ?`,
+    )
+      .bind(existingOwner.id, targetUserId)
+      .run();
+    await env.DB.prepare('UPDATE "passkey" SET "userId" = ? WHERE "userId" = ?')
+      .bind(existingOwner.id, targetUserId)
+      .run();
+    await env.DB.prepare('UPDATE "session" SET "userId" = ? WHERE "userId" = ?')
+      .bind(existingOwner.id, targetUserId)
+      .run();
+    await env.DB.prepare(
+      'UPDATE "user" SET "emailVerified" = 1, "updatedAt" = ? WHERE id = ?',
+    )
+      .bind(nowIso, existingOwner.id)
+      .run();
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO watch_preferences (user_id, digest_cadence)
+       VALUES (?, 'monthly')`,
+    )
+      .bind(existingOwner.id)
+      .run();
+    await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(targetUserId).run();
+    return redirectWatchStatus(origin, "linked");
+  }
+
   if (subPath === "" && method === "GET") {
     if (!user || !env.DB) {
       const guest: WatchAccountState = {
@@ -397,6 +533,103 @@ export async function handleWatches(request: Request, env: Env, subPath: string)
 
     const preferences = await readPreferences(env.DB, user.id, emailVerified);
     return noStoreJson({ ok: true, preferences });
+  }
+
+  if (subPath === "/email" && method === "POST") {
+    if (emailVerified) {
+      return noStoreJson(
+        { error: "email_already_verified", message: "This account already has a verified email address." },
+        400,
+      );
+    }
+    const sender = env.EMAIL ?? env.FEEDBACK_MAIL;
+    if (!sender) {
+      return noStoreJson(
+        { error: "email_unavailable", message: "Email verification is not configured right now." },
+        503,
+      );
+    }
+    const body = await readJsonBody(request);
+    const targetEmail = normalizeEmail(body?.email);
+    if (!targetEmail) {
+      return noStoreJson(
+        { error: "invalid_email", message: "Enter a valid email address to verify." },
+        400,
+      );
+    }
+
+    const nowMs = Date.now();
+    const rateKey = `link-email:${user.id}`;
+    const rateRow = await env.DB.prepare(
+      'SELECT id, count, "lastRequest" FROM "rateLimit" WHERE key = ? LIMIT 1',
+    )
+      .bind(rateKey)
+      .first<{ id: string; count: number; lastRequest: number }>();
+    if (rateRow && nowMs - Number(rateRow.lastRequest) < EMAIL_LINK_RATE_WINDOW_MS) {
+      if (Number(rateRow.count) >= EMAIL_LINK_RATE_MAX) {
+        return noStoreJson(
+          { error: "rate_limited", message: "Too many verification emails requested. Wait a few minutes and try again." },
+          429,
+        );
+      }
+      await env.DB.prepare('UPDATE "rateLimit" SET count = count + 1, "lastRequest" = ? WHERE id = ?')
+        .bind(nowMs, rateRow.id)
+        .run();
+    } else if (rateRow) {
+      await env.DB.prepare('UPDATE "rateLimit" SET count = 1, "lastRequest" = ? WHERE id = ?')
+        .bind(nowMs, rateRow.id)
+        .run();
+    } else {
+      await env.DB.prepare(
+        'INSERT INTO "rateLimit" (id, key, count, "lastRequest") VALUES (?, ?, 1, ?)',
+      )
+        .bind(crypto.randomUUID(), rateKey, nowMs)
+        .run();
+    }
+
+    const rawBytes = new Uint8Array(32);
+    crypto.getRandomValues(rawBytes);
+    const rawToken = encodeBase64Url(rawBytes);
+    const tokenHash = await sha256Hex(rawToken);
+    const nowIso = new Date(nowMs).toISOString();
+    const expiresIso = new Date(nowMs + EMAIL_LINK_TTL_MS).toISOString();
+
+    await env.DB.prepare(
+      'INSERT INTO "verification" (id, identifier, value, "expiresAt", "createdAt", "updatedAt") VALUES (?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        crypto.randomUUID(),
+        `link-email:${tokenHash}`,
+        JSON.stringify({ userId: user.id, email: targetEmail }),
+        expiresIso,
+        nowIso,
+        nowIso,
+      )
+      .run();
+
+    const origin = env.ORIGIN || new URL(request.url).origin;
+    const verifyLink = `${origin}/api/watches/verify-email?token=${encodeURIComponent(rawToken)}`;
+    const from = env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
+    await sender.send({
+      from: { email: from, name: "Cloudpost" },
+      to: targetEmail,
+      subject: "Verify your email for Cloudpost digests",
+      text: [
+        "Open this link to attach your email address to your Cloudpost watch list and turn on calm change digests.",
+        "Your saved watches stay intact. The link works once and expires in ten minutes.",
+        "",
+        verifyLink,
+        "",
+        "If you didn't request this link, you can ignore this email.",
+      ].join("\n"),
+      html: [
+        "<p>Open this link to attach your email address to your Cloudpost watch list and turn on calm change digests. Your saved watches stay intact.</p>",
+        `<p><a href="${escapeHtml(verifyLink)}">Verify email for Cloudpost digests</a></p>`,
+        "<p>This link works once and expires in ten minutes. If you didn't request it, you can ignore this email.</p>",
+      ].join(""),
+    });
+
+    return noStoreJson({ ok: true });
   }
 
   return noStoreJson({ error: "not_found" }, 404);
