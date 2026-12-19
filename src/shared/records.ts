@@ -1,4 +1,4 @@
-import type { EvidenceBook, EvidenceEntry } from "./types.ts";
+import type { EvidenceBook, EvidenceEntry, Medium } from "./types.ts";
 import { localArea, placeName, STATE_NAMES } from "./query.ts";
 import { isSafeHttpUrl, isCalendarDate } from "./validate.ts";
 
@@ -98,4 +98,60 @@ export function recordsCsv(rows:EvidenceEntry[]) {
     const s=Array.isArray(v)?v.join(" "):String(v);
     return '"'+(/^\s*[=+\-@]/.test(s)?"'":"")+s.replaceAll('"','""')+'"';
   }).join(","))].join("\r\n")+"\r\n";
+}
+
+/** Primary outlet, agency, or organization named before any archive/document suffix. */
+export function sourceIssuer(source: string): string {
+  return source.split(" · ")[0].trim();
+}
+
+/** True when a source is a secondary archive copy of a non-government outlet (e.g. "Business Insider · County archive"). */
+export function sourceArchiveNote(source: string): string | null {
+  const parts = source.split(" · ").map(p => p.trim()).filter(Boolean);
+  return parts.length > 1 && /archive/i.test(parts[1]) ? parts[1] : null;
+}
+
+const GOV_ISSUER_RE = /^(u\.?s\.?\b|federal|state of|city of|town of|village of|county of|board of|office of|department of|bureau of|virginia|nevada|michigan|mississippi|arizona commerce|loudoun|prince william|saline township|doña ana|chesterton town|atlanta regional commission|indiana county|los angeles department|ohio epa|california state|louisiana economic)/i;
+const NEWS_ISSUER_RE = /\b(business insider|fox\s*\d+|oil city news|inkfreenews|oregon public broadcasting|public radio|public media|public broadcasting|express-news|hoodline|spotlight|journal-constitution|daily herald|free press|inside indiana business|data center frontier|data center dynamics|citizenportal|houston chronicle|wall street journal|new york times|washington post|reuters|bloomberg|associated press|times|tribune|gazette|chronicle|herald|news)\b/i;
+const COMPANY_ISSUER_RE = /^(meta|google|microsoft|amazon|compass|switch|equinix|digital realty|qts|vantage|oracle|xai|openai)\b/i;
+const UTILITY_ISSUER_RE = /\b(water works|water authority|utility|service board|electric cooperative)\b/i;
+const COMMUNITY_ISSUER_RE = /\b(coalition|alliance|citizens|protect\s+(?:our|wiscasset|prince)|stop\s+(?:ohio|project)|no desert data center|sue\s*data\s*centers|rural action|environmental council|clean wisconsin|potomac conservancy|naacp)\b/i;
+const RESEARCH_ISSUER_RE = /\b(university|berkeley lab|reporters committee|earthjustice|environmental law center|environmental advocates|akin gump|pierce atwood|technology council|climate solutions|institute|fact check)\b/i;
+
+/**
+ * Reconcile a source's reporting medium from the issuer first and host second,
+ * so a news clipping archived on a .gov site is attributed to News rather than Government.
+ */
+export function classifySourceMedium(url: string, source: string, fallback: Medium = "research"): Medium {
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase(); } catch { host = ""; }
+  const issuer = sourceIssuer(source);
+
+  if (host.includes("peeringdb")) return "registry";
+  if (NEWS_ISSUER_RE.test(issuer) && !GOV_ISSUER_RE.test(issuer)) return "news";
+  if (COMPANY_ISSUER_RE.test(issuer) || /atmeta\.com|datacenters\.google|sustainability\.fb\.com/.test(host)) return "company";
+  if (UTILITY_ISSUER_RE.test(issuer)) return "utility";
+  if (COMMUNITY_ISSUER_RE.test(issuer)) return "community";
+  if (RESEARCH_ISSUER_RE.test(issuer) || host.endsWith(".edu")) return "research";
+  if (host.endsWith(".gov") || host.endsWith(".mil") || GOV_ISSUER_RE.test(issuer)) return "government";
+  return fallback;
+}
+
+/**
+ * Normalize attribution on published evidence entries without weakening
+ * contract or final-determination validation invariants.
+ */
+export function reconcileRecord(entry: EvidenceEntry): EvidenceEntry {
+  if (entry.kind === "contract" || entry.kind === "observed" || entry.outcome !== undefined) {
+    return entry;
+  }
+  if (entry.medium !== "government") return entry;
+  const resolved = classifySourceMedium(entry.url, entry.source, entry.medium);
+  if (resolved === entry.medium) return entry;
+  const candidate: EvidenceEntry = { ...entry, medium: resolved };
+  return validEntry(candidate) ? candidate : entry;
+}
+
+export function reconcileBook(book: EvidenceBook): EvidenceBook {
+  return { ...book, records: book.records.map(reconcileRecord) };
 }

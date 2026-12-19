@@ -1,4 +1,5 @@
 import { Feedback } from "./components/Feedback";
+import { WatchProvider } from "./components/WatchControls";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -15,6 +16,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <React.StrictMode>
-    <Feedback><App /></Feedback>
+    <WatchProvider><Feedback><App /></Feedback></WatchProvider>
   </React.StrictMode>,
 );

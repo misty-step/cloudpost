@@ -138,9 +138,9 @@
   .big-reading strong[data-long=true] {font-size:40px}
   .big-reading .units {font-size:14px;grid-area:3/1}
   .change {font-size:13px;padding-top:6px;margin-top:8px}
-  .impact-bars {min-height:155px;margin:15px 9px 30px 38px}
-  .impact-bars small {font-size:9px}
-  .guide span {font-size:9px;right:calc(100% + 2px)}
+  .impact-bars {min-height:155px;margin:15px 9px 30px 44px}
+  .impact-bars small {font-size:11px}
+  .guide span {font-size:11px;right:calc(100% + 4px)}
   .impact-bars button>span {gap:1px}
   .plot-key,.community .plot-label button,.source-line {font-size:13px}
   .impact-single .source-line {font-size:16px}
@@ -150,9 +150,9 @@
   .source-line+.source-line {margin-top:14px}
   .metric-controls {gap:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .metric-controls label {font-size:13px}
-  .metric-controls :is(select,input) {width:100%;font-size:16px;padding:6px;max-width:100%}
+  .metric-controls :is(select,input) {width:100%;font-size:16px;padding:6px 8px;max-width:100%}
   .impact-main .metric-controls label:first-child,.impact-main .metric-controls label:has(+label+label)+label {max-width:none}
-  .impact-main .metric-controls label:has(+label+label),.metric-controls label:only-child {grid-column:1/-1}
+  .impact-main .metric-controls label:first-child,.metric-controls label:only-child {grid-column:1/-1}
   .project-history .metric-controls label:first-child {grid-column:1/-1}
   .related {display:grid;gap:0}
   .related a {font-size:15px;margin:0}

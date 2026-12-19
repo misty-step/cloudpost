@@ -28,10 +28,22 @@ function yearAxis(points: StoryPoint[]) {
 function amount(v: number, unit: string) {
   if (unit.startsWith("USD / ")) return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
   if (unit === "%") return number(v)+"%";
-  if (unit === "million USD") return "$"+number(v)+" million";
+  if (unit === "million USD") {
+    return v >= 1000
+      ? "$"+number(Math.round(v / 10) / 100)+" billion"
+      : "$"+number(v)+" million";
+  }
   if (unit === "¢/kWh") return v.toFixed(2)+"¢";
   if (unit === "FTEs") return number(v)+" full-time equivalents";
   return number(v)+" "+unit;
+}
+
+function cleanMillionHeadline(title: string): string {
+  return title.replace(/\$([\d,]+(?:\.\d+)?) million\b/g, (full, raw) => {
+    const n = Number(raw.replaceAll(",", ""));
+    if (!Number.isFinite(n) || n < 1000) return full;
+    return "$" + number(Math.round(n / 10) / 100) + " billion";
+  });
 }
 function matrix(value: number) {
   const scale = Math.max(.01,10**Math.ceil(Math.log10((value || 1)/100)));
@@ -140,7 +152,7 @@ function Reading({story,openTopic}:{story:VisualStory;openTopic:ReaderProps["ope
   const field = story.topic==="noise" ? "noise" : topics[story.topic].toLowerCase();
   return <article className="story-reading-grid" data-kind={story.kind} data-water={isWater(story)}>
     <div>
-      <h2>{story.title}</h2>
+      <h2>{cleanMillionHeadline(story.title)}</h2>
       <p className="story-scope">{story.scope}</p>
       <p>{story.summary}</p>
       <p className="story-limit">{story.limit}</p>

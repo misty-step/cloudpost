@@ -124,8 +124,8 @@
   .reading-figure .units {font-size:13px}
   .community .big-reading .change {margin:5px 0 0;font-size:13px}
   .community .plot-label .chart-switch > button,.community .chart-switch .mb-segment-ink > span {padding-inline:11px;font-size:13px}
-  .community .plot-area .timeline-bars {margin:14px 7px 31px 41px;min-height:154px}
-  .timeline-bars .guide span,.timeline-bars button small {font-size:10px}
+  .community .plot-area .timeline-bars {margin:14px 7px 31px 46px;min-height:154px}
+  .timeline-bars .guide span,.timeline-bars button small {font-size:11px}
   .community .benchmark-rows button {min-height:58px}
   .community .benchmark-rows button>.benchmark-track {height:21px}
   .community .benchmark-rows .benchmark-date {font-size:16px}
@@ -218,7 +218,15 @@
   .community .impact-site {gap:10px}
   .project-list .impact-site span+span {font-size:12px}
 }
+.project-filter-toggle {display:none}
 @media (max-width:700px) {
+  .project-controls .metric-controls {grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  .project-controls .project-search-field {grid-column:1}
+  .project-filter-toggle {display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border:1px solid var(--cp-stroke);border-radius:9px;background:var(--mb-surface);color:var(--mb-ink);font:500 14px var(--mb-sans);white-space:nowrap}
+  .project-filter-toggle[aria-expanded=true] {border-color:var(--mb-accent);color:var(--mb-accent-text);background:var(--cp-wash)}
+  .project-controls[data-filters-open=false] .project-secondary {display:none}
+  .project-controls[data-filters-open=true] .project-secondary {grid-column:1/-1}
+  .project-controls .clear-projects {grid-column:1/-1;justify-self:start}
   .community .project-head {display:none}
   .community .impact-totals {row-gap:16px}
   .impact-totals>span:nth-child(odd) {border:0}

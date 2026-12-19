@@ -20,8 +20,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "vars": {
+    "EMAIL_FROM": "cloudpost@forms.mistystep.io"
+  },
   "send_email": [
-    { "name": "FEEDBACK_MAIL", "allowed_sender_addresses": ["cloudpost@forms.mistystep.io"] }
+    { "name": "FEEDBACK_MAIL", "allowed_sender_addresses": ["cloudpost@forms.mistystep.io"], "remote": true },
+    { "name": "EMAIL", "remote": true }
   ],
   "ratelimits": [
     { "name": "FEEDBACK_LIMIT", "namespace_id": "713842", "simple": { "limit": 8, "period": 60 } }

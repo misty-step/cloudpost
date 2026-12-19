@@ -26,6 +26,22 @@ export function hasLocalRecords(data: ImpactResponse, place: string, topic: stri
   return !!data.local?.records.some(r=>matches(r,place,topic));
 }
 
+function formatLocalAmount(value: number, unit: string | undefined, kind: LocalFinding["kind"]) {
+  if (kind === "tariff") {
+    return { main: value.toLocaleString("en-US", { style: "currency", currency: "USD" }), unit: unit ?? "" };
+  }
+  if (unit === "million USD") {
+    if (value >= 1000) {
+      return { main: "$" + number(Math.round(value / 10) / 100) + "B", unit: "USD" };
+    }
+    return { main: "$" + number(value) + "M", unit: "USD" };
+  }
+  if (unit === "USD / year") {
+    return { main: "$" + number(value), unit: "per year" };
+  }
+  return { main: number(value), unit: unit ?? "" };
+}
+
 export function LocalRecords({data, place, topic, primary = false}: {
   data: ImpactResponse; place: string; topic: string; primary?: boolean;
 }) {
@@ -61,23 +77,33 @@ export function LocalRecords({data, place, topic, primary = false}: {
     {topic==="noise" && <p className="caution">A concern or rule alone cannot establish sound levels.</p>}
     {topic==="buildings" && visible.some(r=>r.kind==="registry") &&
       <p className="caution">Directory dates mark the creation of a listing. A site could have opened earlier or later.</p>}
-    {visible.map(r=><details className="local-entry" key={[r.url,r.place,r.title,r.date,r.topic,r.source].join("|")} data-kind={r.kind}>
-      <summary>
-        <span className="local-status"><span>{label(r.kind)}</span><time dateTime={r.date}>{r.kind==="reference"?"Checked ":""}{r.date}</time></span>
-        <span className="local-name">{titleFor(r)}<small>{broad ? placeName(r.place) : r.source}</small></span>
-        {r.value!=null && <span className="local-amount">{r.kind==="tariff" ? r.value.toLocaleString("en-US",{style:"currency",currency:"USD"}) :
-          (r.unit==="USD / year"?"$":"")+number(r.value)}<small>{r.unit}</small></span>}
-        <ChevronDown aria-hidden size={17}/>
-      </summary>
-      <div>
-        <p>{r.text}</p>
-        <div className="reading-links"><Source url={r.url}>{r.source}</Source>
-        {r.source.startsWith("M. J. Bommarito") && <Source url="https://creativecommons.org/licenses/by/4.0/">Adapted from the survey</Source>}
-        {r.site && <a href={siteUrl(r.site)}>Open listing</a>}
-        {broad && <a href={"/?impact="+r.place+"&topic="+topic}>{placeName(r.place)}</a>}</div>
-        <small>Last checked {r.checked}</small>
-      </div>
-    </details>)}
+    {visible.map(r=>{
+      const heading = titleFor(r);
+      const showDate = !heading.includes(r.date);
+      const formatted = r.value != null ? formatLocalAmount(r.value, r.unit, r.kind) : null;
+      return <details className="local-entry" key={[r.url,r.place,r.title,r.date,r.topic,r.source].join("|")} data-kind={r.kind}>
+        <summary>
+          <span className="local-name">
+            <span className="local-title">{heading}</span>
+            <small className="local-meta">
+              <span className="local-kind">{label(r.kind)}</span>
+              {showDate && <> · <time dateTime={r.date}>{r.kind==="reference"?"Checked ":""}{r.date}</time></>}
+              {" · "}{broad ? placeName(r.place) : r.source}
+            </small>
+          </span>
+          {formatted && <span className="local-amount">{formatted.main}{formatted.unit && <small>{formatted.unit}</small>}</span>}
+          <ChevronDown aria-hidden size={17}/>
+        </summary>
+        <div>
+          <p>{r.text}</p>
+          <div className="reading-links"><Source url={r.url}>{r.source}</Source>
+          {r.source.startsWith("M. J. Bommarito") && <Source url="https://creativecommons.org/licenses/by/4.0/">Adapted from the survey</Source>}
+          {r.site && <a href={siteUrl(r.site)}>Open listing</a>}
+          {broad && <a href={"/?impact="+r.place+"&topic="+topic}>{placeName(r.place)}</a>}</div>
+          <small>Last checked {r.checked}</small>
+        </div>
+      </details>;
+    })}
     {!selected.length && <p>No matches. <button className="reset-records" onClick={()=>{setTerm("");setKind("");}}>Clear filters</button></p>}
     {selected.length > limit && <button className="pill" onClick={()=>setLimit(limit+12)}>Show more ({number(selected.length-limit)})</button>}
   </>;

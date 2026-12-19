@@ -1,6 +1,8 @@
 import { FeedbackButton } from "./components/Feedback";
+import { ThemeControl } from "./components/ThemeControl";
+import { WatchNavButton } from "./components/WatchControls";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowLeft, Check, CircleDashed, Download, Layers, Link, Map as MapIcon, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { Activity, ArrowLeft, Check, Download, Layers, Link, Map as MapIcon, Plus, Search, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
 import { Segment } from "./components/Segment";
 import { Community } from "./components/Community";
@@ -25,10 +27,9 @@ type Panel = keyof typeof titles;
 const lensSort: Record<AnalyticalLens, SortKey> = {
   capacity: "planned_mw", water: "water_mgd", grid: "grid", activity: "updated",
 };
-const modes = { system: "light", light: "dark", dark: "system" } as const;
 const initial = readInitialUrlState();
 const page = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
-const communityPage = page.has("impact") || [...page.keys()].every(k => k === "theme" || k === "topic" || k.startsWith("utm_"));
+const communityPage = page.has("impact") || [...page.keys()].every(k => k === "theme" || k === "topic" || k === "watches" || k === "follow" || k.startsWith("utm_"));
 
 function CopyLink({ site = false }: { site?: boolean }) {
   const [status, setStatus] = useState<"Copied" | "Copy failed" | null>(null);
@@ -102,7 +103,6 @@ export function App() {
 function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
   const [mode, setMode] = useState(initial.theme);
   const theme = useAppearance(mode);
-  const Icon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
   return <Community catalog={sites} theme={theme} header={(place, open, about, home) => <header className="front-mast" data-home={home}>
     <div>
       <a className="wordmark" href="/" title="Cloudpost home">
@@ -111,10 +111,11 @@ function Overview({sites}: {sites: FacilitiesIndexApiResponse["facilities"]}) {
       <nav aria-label="Main">
         {!home && <button onClick={open} aria-label="Find a place"><Search aria-hidden size={17}/><span>Find a place</span></button>}
         <a href={mapUrl(place)}><MapIcon aria-hidden size={17}/>Site map</a>
+        <WatchNavButton/>
         <button onClick={about}>About</button>
         <FeedbackButton/>
         {!home && <CopyLink/>}
-        <button className="icon" aria-label={"Theme: "+mode+". Use "+modes[mode]+" theme"} onClick={()=>setMode(modes[mode])}><Icon size={18}/></button>
+        <ThemeControl mode={mode} resolved={theme} onChange={setMode}/>
       </nav>
     </div>
   </header>}/>;
@@ -142,8 +143,6 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
   const [expanded, setExpanded] = useState(false);
   const back = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
-  const ThemeIcon = mode === "system" ? CircleDashed : mode === "light" ? Sun : Moon;
-  const themeLabel = `Theme: ${mode}. Use ${modes[mode]} theme`;
 
   function select(id: string) {
     if (!selected && !panel) previousFocus.current = document.activeElement as HTMLElement | null;
@@ -189,7 +188,7 @@ function Atlas({data}: {data: FacilitiesIndexApiResponse}) {
         <button className="pill" aria-label="Filings and grid" onClick={() => setPanel("updates")}><Activity size={17}/>Filings<span> and grid</span></button>
         <FeedbackButton compact/>
         <button className="icon" title="Download sites" aria-label="Download sites" onClick={() => setPanel("exports")}><Download size={18}/></button>
-        <button className="icon" aria-label={themeLabel} title={themeLabel} onClick={() => setMode(modes[mode])}><ThemeIcon size={19}/></button>
+        <ThemeControl mode={mode} resolved={theme} onChange={setMode}/>
       </div>
     </header>
     <main className="workspace" data-expanded={expanded} data-reading={!!selected}>

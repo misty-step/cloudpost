@@ -47,10 +47,10 @@
 .mb .topic-strip button[aria-pressed=true] {color:var(--a)}
 .mb .topic-strip:not(.mb-tabs-live) button[aria-pressed=true] {box-shadow:inset 0 -3px var(--mb-accent)}
 .mb .topic-strip .mb-tabs-bar {height:3px}
-.choices button {display:flex;align-items:center;gap:12px;padding:8px 5px;min-height:49px}
+.choices button {display:flex;align-items:center;gap:12px;padding:8px 8px;min-height:49px;border-radius:8px}
 .choices button svg {color:var(--muted)}
-.choices button>span {margin-left:auto;color:var(--muted);font:12px var(--mb-mono);white-space:nowrap}
-.choices button:is(:hover,[aria-selected=true]),.place-picker:has(input:focus) [data-cursor=true] {color:var(--a);background:var(--cp-wash)}
+.choices button>.choice-meta {margin-left:auto;color:var(--mb-muted);font:400 13px var(--mb-mono);white-space:nowrap}
+.choices button:is(:hover,[aria-selected=true]),.front-search:has(input:focus) [data-cursor=true],.place-popover:has(input:focus) [data-cursor=true] {color:var(--a);background:var(--cp-wash)}
 .choices button[aria-selected=true] svg {color:var(--a)}
 @media(max-width:1100px) {
   .mb .topic-strip button {gap:5px;font-size:14px}
@@ -86,8 +86,8 @@
   .local-counts button {margin-left:5vw;padding-left:5vw}
   .mb .topic-strip button {font-size:13px;flex-direction:column;line-height:1.15;gap:4px;min-height:59px;padding:5px 0}
   .mb .topic-strip svg {height:17px;width:17px}
-  .choices button {font-size:14px;gap:7px}
-  .choices button>span {font-size:11px}
+  .choices button {font-size:15px;gap:8px}
+  .choices button>.choice-meta {font-size:13px}
 }
 @media(max-width:540px) {
   .area-heading[data-national=true] {display:flow-root;padding-top:16px}

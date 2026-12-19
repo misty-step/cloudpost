@@ -1,18 +1,12 @@
 import { createHash } from "node:crypto";
 import type { EvidenceEntry, FacilityRecord, FacilitySource, ImpactResponse, Medium, RecordKind, StoryEdition } from "../src/shared/types.ts";
 import { communities } from "../src/shared/query.ts";
-import { validEntry } from "../src/shared/records.ts";
+import { classifySourceMedium, validEntry } from "../src/shared/records.ts";
 
 const key=(...parts:unknown[])=>createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0,20);
 const kinds:Record<string,Medium>={registry_census:"registry",operator_disclosure:"company",public_reporting:"news",utility_iso_record:"utility"};
 function medium(url:string,source:string):Medium {
-  const host=new URL(url).hostname;
-  if(host.endsWith(".gov")) return "government";
-  if(host.includes("peeringdb")) return "registry";
-  if(/^(Meta|Google|Microsoft|Amazon|Compass)/.test(source)||/atmeta\.com|datacenters\.google/.test(host)) return "company";
-  if(/utility|water works|authority|service board/i.test(source)) return "utility";
-  if(/news|insider|times|tribune/i.test(source)) return "news";
-  return "research";
+  return classifySourceMedium(url, source, "research");
 }
 const clean=(s:string)=>s.replace(/\s+/g," ").trim();
 export function buildIndex(impact:ImpactResponse,sites:FacilityRecord[],edition:StoryEdition) {
@@ -82,8 +76,11 @@ export function buildIndex(impact:ImpactResponse,sites:FacilityRecord[],edition:
   for(const f of sites){
     const place=locations.get(f.id);
     const base={place:place??f.state,project:f.name,...(place?{site:f.id}:{}),value:null,unit:null};
-    const ref=(s:FacilitySource)=>({source:clean(s.publisher),url:s.url,medium:kinds[s.kind]??"government" as Medium,
-      locator:clean(s.title),date:s.date});
+    const ref=(s:FacilitySource)=>{
+      const source=clean(s.publisher);
+      return {source,url:s.url,medium:kinds[s.kind]??classifySourceMedium(s.url,source,"government"),
+        locator:clean(s.title),date:s.date};
+    };
     for(const s of f.sources){
       add({...base,...ref(s),id:"source-"+key(f.id,s.id,s.url),topic:"buildings",kind:"context",
         title:clean(s.title),text:clean(f.name+" · "+f.city+", "+f.state),

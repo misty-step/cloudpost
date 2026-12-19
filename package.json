@@ -22,6 +22,8 @@
     "capture": "bun run scripts/capture-ui.ts"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.31",
+    "better-auth": "^1.7.31",
     "lucide-react": "^0.511.0",
     "maplibre-gl": "^5.5.0",
     "react": "^19.1.0",
