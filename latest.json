@@ -1,11 +1,11 @@
 {
-  "day": "2026-12-19",
-  "run": "50475575182",
+  "day": "2026-12-20",
+  "run": "50612634283",
   "counts": {
     "writtenAdapters": 0,
     "reusedAdapters": 6,
     "adapterChecks": 2259,
-    "unsupportedAdapters": 8,
+    "unsupportedAdapters": 9,
     "bulkTargets": 2151,
     "bulkRechecked": 15,
     "bulkChecked": 2151,
@@ -16,18 +16,18 @@
     "bulkRows": 7881,
     "bulkFailures": 0,
     "individualSupplemented": 0,
-    "individualTargets": 60,
-    "individualSearched": 60,
-    "individualRead": 59,
-    "individualDocuments": 82,
+    "individualTargets": 67,
+    "individualSearched": 67,
+    "individualRead": 67,
+    "individualDocuments": 80,
     "individualLeads": 1,
-    "individualRetries": 1,
-    "gapSearches": 66,
+    "individualRetries": 0,
+    "gapSearches": 69,
     "benchmarks": 73,
     "benchmarkCandidates": 0,
     "benchmarkFailures": 0,
-    "discoveryFailures": 0,
-    "verified": 47,
+    "discoveryFailures": 1,
+    "verified": 45,
     "rejected": 0,
     "published": 0,
     "review": 20,
@@ -37,14 +37,14 @@
     "water": 114,
     "power": 386,
     "both": 48,
-    "assigned": 104,
-    "searched": 104,
-    "documents": 137,
-    "withFigures": 69,
+    "assigned": 105,
+    "searched": 105,
+    "documents": 139,
+    "withFigures": 73,
     "inventory": 89,
     "matched": 89,
     "differences": 0,
-    "filings": 33,
+    "filings": 32,
     "liveFeeds": 3
   },
   "ratings": [
@@ -2050,7 +2050,5 @@
     "im3-va-ntt-va8": "44700 GIGABIT PLZ",
     "im3-va-sentinel-ashburn-building-2": "44525 LOW LATENCY LN"
   },
-  "retry": [
-    "peeringdb-9738-globenet-boca-raton-cls"
-  ]
+  "retry": []
 }
