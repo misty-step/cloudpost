@@ -1,8 +1,8 @@
 {
-  "run": "50601193091",
-  "day": "2026-12-20",
-  "localDay": "2026-12-20",
-  "annualDay": "2026-12-19",
+  "run": "50702413538",
+  "day": "2026-12-21",
+  "localDay": "2026-12-21",
+  "annualDay": "2026-12-20",
   "checked": 444,
   "stories": 984,
   "local": 220,
@@ -15,14 +15,8 @@
   "revised": 2,
   "reported": 3,
   "recorded": 0,
-  "pendingWeb": 5,
+  "pendingWeb": 0,
   "newOrChanged": 0,
-  "pending": [
-    "13217",
-    "16055",
-    "17031",
-    "17037",
-    "18105"
-  ],
+  "pending": [],
   "changed": []
 }
