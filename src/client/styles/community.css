@@ -1,13 +1,10 @@
-.page-links, .topic-strip, .local-counts, .metric-controls, .plot-label, .related,
+.topic-strip, .local-counts, .metric-controls, .plot-label, .related,
 .place-picker>div>div:first-child, .impact-site, .impact-single button {display:flex;align-items:center}
-.page-links {height:100%;margin-left:38px;gap:26px;font-weight:500}
-.page-links a,.local-counts a,.locator,.related a,.impact-site,.area-heading h1 button {text-decoration:none}
-.page-links a {display:flex;align-items:center;height:100%;border-block:2px solid transparent}
-.page-links a[aria-current] {color:var(--mb-accent-text);border-bottom-color:currentColor}
+.local-counts a,.locator,.related a,.impact-site,.area-heading h1 button {text-decoration:none}
 .community,.place-picker {--a:var(--mb-accent-text);--muted:var(--mb-muted);--border:var(--mb-hairline);--line:var(--mb-line);--ink:var(--mb-ink)}
 .community {overflow-y:auto;scrollbar-gutter:stable;flex:1;line-height:1.45;font-size:16px}
 .community :is(h1,h2,h3,p) {text-wrap:pretty}
-.community button:hover,.community a:hover,.page-links a:hover {color:var(--mb-accent-text)}
+.community button:hover,.community a:hover {color:var(--mb-accent-text)}
 .folio {width:min(92%,1190px);margin:auto;padding-bottom:60px}
 .reading-period,.event-meta,.plot-unit, .impact-site>span+span, .event-row time,.change,.guide,.impact-bars small,.impact-single b,.impact-totals b {font:400 12px/1.4 var(--mb-mono);font-variant-numeric:tabular-nums}
 .community h2 {font-size:clamp(38px,4.2vw,62px);letter-spacing:-.023em;line-height:1.11}
@@ -111,14 +108,12 @@
 .event-row div>a {font-size:14px;color:var(--muted)}
 @media(max-width:980px){
   .metric-controls select {max-width:310px}
-  .page-links {margin-left:22px;gap:14px}
   .impact-spread {grid-template-columns:minmax(200px,1fr) minmax(0,2fr)}
   .impact-bars small {font-size:10px}
   .big-reading strong {font-size:72px}
   .big-reading strong[data-long=true] {font-size:46px}
 }
 @media(max-width:800px){
-  .page-links {font-size:14px;gap:13px;margin-left:15px}
   .impact-main>h2 {margin:22px 0 12px}
 }
 @media(max-width:700px){
@@ -168,8 +163,6 @@
   .impact-site small {font-size:12px}
 }
 @media(max-width:525px){
-  .mast {height:auto;min-height:57px;flex-wrap:wrap}
-  .page-links,.mast:not(.overview) .page-links {order:3;width:100%;height:40px;margin:0;justify-content:center;gap:32px;border-top:var(--mb-hairline)}
   .wordmark {height:53px}
   .folio {width:92%}
   .impact-main .metric-controls:has(>label+label+label) {grid-template-columns:minmax(0,1fr)}

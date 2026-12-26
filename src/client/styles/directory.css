@@ -1,8 +1,8 @@
 .mast .wordmark {font-size:36px;gap:8px;letter-spacing:-.03em}
 .mast .wordmark img {width:43px;height:auto}
 .mast .wordmark:hover {color:var(--mb-accent-text)}
-.mast .page-links {gap:28px;margin-left:clamp(24px,4.2vw,68px)}
-.mast .page-links a {color:var(--mb-muted);border-bottom-width:3px}
+.mast .page-links {display:flex;align-items:center;height:100%;gap:28px;margin-left:clamp(24px,4.2vw,68px);font-weight:500}
+.mast .page-links a {display:flex;align-items:center;height:100%;text-decoration:none;color:var(--mb-muted);border-block:2px solid transparent;border-bottom-width:3px}
 .mast .page-links a:is(:hover,[aria-current]) {color:var(--mb-accent-text)}
 .mast .page-links a[aria-current] {border-bottom-color:currentColor}
 .mast .utilities .pill {font-size:14px;min-height:42px}
@@ -86,7 +86,7 @@ dialog::backdrop {background:rgb(6 24 49 / 42%);backdrop-filter:blur(3px)}
 }
 @media(max-width:685px) {
   .mast {height:auto;min-height:57px;flex-wrap:wrap}
-  .mast .page-links,.mast:not(.overview) .page-links {order:3;width:100%;height:40px;margin:0;justify-content:center;gap:32px;border-top:var(--mb-hairline)}
+  .mast .page-links {order:3;width:100%;height:40px;margin:0;justify-content:center;gap:32px;border-top:var(--mb-hairline)}
   .mast .wordmark {height:53px}
 }
 @media(max-width:390px) {
