@@ -56,6 +56,13 @@ try {
     ]);
     assert.ok(geography.ok());
     const canvas = await page.waitForSelector(".atlas-map canvas");
+    const links = await page.locator(".mast .page-links a").evaluateAll(nodes => nodes.map(node => {
+      const { left, right } = node.getBoundingClientRect();
+      return { left, right, decoration: getComputedStyle(node).textDecorationLine };
+    }));
+    assert.equal(links.length, 2);
+    assert.ok(links[1].left > links[0].right, "Map navigation links need space between them");
+    assert.ok(links.every(link => link.decoration === "none"), "Map navigation should have no text underlines");
     for (const name of ["Water", "Grid", "Updates", "Power"]) await button(name).click();
     await button("Filters").click();
     await page.getByRole("combobox", {name:"Water figures"}).selectOption("yes");
