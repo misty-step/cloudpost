@@ -31,6 +31,39 @@ describe("Stull (2011) wet-bulb calculation", () => {
     expect(computeWetBulbC(20, 120)).toBeNull();
   });
 
+  test("clamps Stull (2011) 100% RH and low-temp overshoots so wet-bulb never exceeds dry-bulb", () => {
+    // Regression: Stull (2011) previously yielded 35.1°C at 35.0°C / 100% RH
+    expect(computeWetBulbC(35.0, 100)).toBe(35.0);
+    expect(computeWetBulbC(40.0, 100)).toBe(40.0);
+    expect(computeWetBulbC(50.0, 100)).toBe(50.0);
+    expect(computeWetBulbC(35.0, 105)).toBe(35.0);
+    expect(computeWetBulbC(35.06, 100)).toBeLessThanOrEqual(35.06);
+    expect(computeWetBulbC(-20, 0)).toBe(-20);
+    expect(Object.is(computeWetBulbC(0, 100), -0)).toBe(false);
+
+    // Physical invariant Tw <= T across 0–100% RH (plus 105% sensor ceiling) and thermal regimes
+    for (let tempC = -20; tempC <= 55; tempC += 1) {
+      for (let rh = 0; rh <= 105; rh++) {
+        const wb = computeWetBulbC(tempC, rh);
+        expect(wb).not.toBeNull();
+        expect(wb as number).toBeLessThanOrEqual(tempC);
+      }
+    }
+  });
+
+  test("maps computed wet-bulb temperatures cleanly across thermal regimes", () => {
+    // Sub-zero & cool free-economizer regime (< 13°C)
+    expect(classifyThermalRegime(computeWetBulbC(-10, 40))).toBe("free_economizer");
+    expect(classifyThermalRegime(computeWetBulbC(12, 100))).toBe("free_economizer");
+    // Mild & hot-arid adiabatic-assist regime (13–20°C)
+    expect(classifyThermalRegime(computeWetBulbC(20, 50))).toBe("adiabatic_assist");
+    expect(classifyThermalRegime(computeWetBulbC(35, 15))).toBe("adiabatic_assist");
+    expect(classifyThermalRegime(computeWetBulbC(20, 100))).toBe("adiabatic_assist");
+    // Heat-dome peak chiller/evap regime (> 20°C)
+    expect(classifyThermalRegime(computeWetBulbC(35, 100))).toBe("peak_chiller_evap");
+    expect(classifyThermalRegime(computeWetBulbC(30, 80))).toBe("peak_chiller_evap");
+  });
+
   test("converts Celsius to Fahrenheit accurately", () => {
     expect(celsiusToFahrenheit(0)).toBe(32);
     expect(celsiusToFahrenheit(20)).toBe(68);

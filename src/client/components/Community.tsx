@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, ChevronDown, Droplet, Landmark, UtilityPole, Waves, Zap } from "lucide-react";
-import { filterFacilityIndex, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
+import { localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
-import type { EvidenceBook, FacilityIndexItem, ImpactTopic, StoryEdition } from "@shared/types";
-import { communityId, defaultTopic, mapUrl, number, readCommunity, relevantSeries, topics } from "../lib/community";
+import type { EvidenceBook, FacilitiesIndexApiResponse, FacilitiesSummaryApiResponse, ImpactResponse, ImpactTopic, StoryEdition } from "@shared/types";
+import { getJson } from "../lib/api";
+import { communityId, defaultTopic, mapUrl, number, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
 import { About, Front, Shelf, featured } from "./Front";
 import { Breadcrumbs, Region } from "./Region";
@@ -16,28 +17,48 @@ import { Commitments } from "./Commitments";
 import { SinceVisit } from "./SinceVisit";
 import { Horizon } from "./Horizon";
 import { Segment } from "./Segment";
-import { Locator } from "./Locator";
+import { Locator, type LocatorSite } from "./Locator";
 import { PlaceSearch } from "./PlaceSearch";
 import { FollowButton } from "./WatchControls";
 import { LocalRecords, hasLocalRecords } from "./LocalRecords";
-import { useReading, Source } from "./Evidence";
+import { Source } from "./Evidence";
 import { Stages, LocalFigures } from "./AreaEvidence";
 import { ImpactChart } from "./ImpactChart";
 import { Projects, ProjectHistory } from "./Projects";
 import "../styles/community.css";
 import "../styles/overview.css";
 
-async function readBook(_: boolean,signal: AbortSignal):Promise<EvidenceBook> {
-  const response=await fetch("/api/records?view=book",{signal});
-  if (!response.ok) throw Error("Database unavailable");
-  return response.json();
+// Navigation keeps completed readings for this page only. Never display a
+// previous place's response while a new request is in flight or unavailable.
+function useReadingAt<T>(url: string | null) {
+  const [cache, setCache] = useState(() => new Map<string, T>());
+  const [failed, setFailed] = useState<string | null>(null);
+  const data = url ? cache.get(url) : undefined;
+  useEffect(() => {
+    if (!url || data !== undefined) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setFailed(null);
+    getJson<T>(url, signal).then(result => {
+      if (!signal.aborted) setCache(previous => new Map(previous).set(url, result));
+    }).catch(() => {
+      if (!signal.aborted) setFailed(url);
+    });
+    return () => controller.abort();
+  }, [url, data, cache]);
+  const refresh = () => {
+    if (!url) return;
+    setFailed(null);
+    setCache(previous => {
+      const next = new Map(previous);
+      next.delete(url);
+      return next;
+    });
+  };
+  return { data: data ?? null, loading: !!url && data === undefined && failed !== url, refresh };
 }
 
-async function readStories(_: boolean, signal: AbortSignal): Promise<StoryEdition> {
-  const response = await fetch("/api/stories",{signal});
-  if (!response.ok) throw new Error("Stories unavailable");
-  return response.json();
-}
+const emptySites: FacilitiesIndexApiResponse["facilities"] = [];
 
 const icons = { buildings: Building2, water: Droplet, electricity: Zap, "electricity-price": UtilityPole,
   "water-price": Waves, jobs: BriefcaseBusiness, tax: Landmark, noise: Activity };
@@ -53,8 +74,8 @@ const titles: Record<ImpactTopic, string> = {
   jobs:"What do we know about jobs?", tax:"What do the tax records show?",
 };
 
-export function Community({ catalog, header, theme }: {
-  catalog: FacilityIndexItem[]; theme: ResolvedTheme; header: (place: string, open: () => void, about: () => void, home: boolean) => React.ReactNode;
+export function Community({ header, theme }: {
+  theme: ResolvedTheme; header: (place: string, open: () => void, about: () => void, home: boolean) => React.ReactNode;
 }) {
   const about = useRef<HTMLDialogElement>(null);
   const openAbout = () => about.current?.showModal();
@@ -65,11 +86,15 @@ export function Community({ catalog, header, theme }: {
   const place = communityId(input);
   const area = localArea(place);
   const state = area?.state;
-  const archive=params.get("view")==="records";
+  const archive = params.get("view") === "records";
   const requested = params.get("topic") ?? "";
   const exploring = requested === "noise" || Object.hasOwn(topics, requested) ||
     ["period","metric","since","against","stage","era","basis"].some(k=>params.has(k));
   const isHome = !archive && !exploring && place === "US";
+  const wantsLibrary = params.has("library");
+  const needsBook = ["promises", "delivery"].includes(params.get("view") ?? "") ||
+    params.has("case") || params.has("pilot");
+
   function openPicker() {
     if (isHome && heroSearch.current) {
       heroSearch.current.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -82,25 +107,50 @@ export function Community({ catalog, header, theme }: {
   const regionUrl = (impact: string) => "/?" + new URLSearchParams({impact, ...(requested ? {topic:requested} : {})});
   const noise = requested === "noise";
   const topic = Object.hasOwn(topics,requested) ? requested as ImpactTopic : defaultTopic(place);
-  const list = useMemo(() => filterFacilityIndex(catalog, placeParams(place)).items, [catalog,place]);
-  const {data, loading, refresh} = useReading(readCommunity);
-  const {data:edition,loading:publishing,refresh:reloadStories} = useReading(readStories);
-  const {data:book,loading:checking,refresh:retryBook} = useReading(readBook);
+
+  const summary = useReadingAt<FacilitiesSummaryApiResponse>(isHome ? "/api/facilities?view=summary" : null);
+  const summaryPins = useMemo(() => summary.data?.pins.map<LocatorSite>(
+    ([state, lng, lat]) => ({state, coordinates:[lng, lat]}),
+  ), [summary.data]);
+  const siteParams = placeParams(place);
+  siteParams.set("view", "index");
+  siteParams.set("omit", "regions");
+  const needsSites = !isHome && !archive;
+  const sites = useReadingAt<FacilitiesIndexApiResponse>(needsSites ? "/api/facilities?" + siteParams : null);
+  const list = sites.data?.facilities ?? emptySites;
+  const sitesUnavailable = needsSites && !sites.data;
+  const siteStatus = sitesUnavailable && <p role="status" className="local-unavailable">
+    {sites.loading ? "Loading sites…" : <>Site listings unavailable. <button onClick={sites.refresh}>Retry</button></>}
+  </p>;
+
+  const impactParams = new URLSearchParams({place:archive ? "US" : place});
+  if (isHome || archive) impactParams.set("scope", "home");
+  const against = params.get("against");
+  if (exploring && against && against !== "off") impactParams.set("against", against);
+  const {data, loading, refresh} = useReadingAt<ImpactResponse>("/api/impact?" + impactParams);
+  const library = isHome && wantsLibrary;
+  const storyUrl = library ? "/api/stories" : place === "US"
+    ? "/api/stories?scope=home" : "/api/stories?place=" + encodeURIComponent(place);
+  const {data:edition, loading:publishing, refresh:reloadStories} = useReadingAt<StoryEdition>(storyUrl);
+  const {data:book, loading:checking, refresh:retryBook} = useReadingAt<EvidenceBook>(
+    needsBook && !archive && !exploring ? "/api/records?view=book" : null,
+  );
+
   const stories = edition?.stories.filter(s=>s.place===place) ?? [];
   const selected = params.get("story");
   const guide = featured(place) && (!selected || (!publishing && !stories.some(s=>s.id===selected)));
-  const selectedState=params.get("jurisdiction")??"";
-  const tracking=place==="US" && ["delivery","promises"].includes(params.get("view")??"") &&
+  const selectedState = params.get("jurisdiction") ?? "";
+  const tracking = place==="US" && ["delivery","promises"].includes(params.get("view")??"") &&
     Object.hasOwn(STATE_NAMES,selectedState) ? selectedState : place;
   const entries = edition?.commitments.filter(c=>tracking==="US" || c.place===tracking || localArea(c.place)?.state===tracking) ?? [];
   const pane = useRef<HTMLElement>(null);
   const moving = useRef(false);
-  const focusView=useRef(params.has("view")||params.has("case"));
+  const focusView = useRef(params.has("view")||params.has("case"));
   const rows = relevantSeries(data?.series ?? [], place, topic);
   const navigate = (next: URLSearchParams, push = true) => {
     if (push) {
       moving.current = true;
-      focusView.current=next.has("view")||next.has("case");
+      focusView.current = next.has("view")||next.has("case");
       window.history.replaceState({scroll:pane.current?.scrollTop}, "");
       window.history.pushState(null, "", next.size ? "/?" + next : "/");
     } else window.history.replaceState(null, "", "/?" + next);
@@ -117,7 +167,7 @@ export function Community({ catalog, header, theme }: {
   const choose = (values:Record<string,string|null>)=>change(values,!exploring);
   const changePlace = (key:string) => {
     if (key !== place) {
-      const view=params.get("view");
+      const view = params.get("view");
       navigate(new URLSearchParams({impact:key, ...(requested ? {topic:requested} : {}),...(view ? {view} : {})}));
     }
   };
@@ -146,7 +196,7 @@ export function Community({ catalog, header, theme }: {
     find:null,subject:null,library:null,view:null,deal:null,case:null,baseline:null});
   const power = list.filter(hasPowerFigure).length;
   const water = list.filter(hasWaterFigure).length;
-  const questions=data && <Questions place={place} key={"questions-"+place} data={data} book={book} params={params} change={change}
+  const questions = data && <Questions place={place} key={"questions-"+place} data={data} book={book} params={params} change={change}
     checking={checking} retry={retryBook} openTopic={viewTopic}
     openRecords={()=>navigate(new URLSearchParams({impact:tracking,view:"records"}))}>
     {entries.length>0 && !params.get("status") && <Commitments sites={list} place={tracking} entries={entries} checked={edition?.run ? edition.day : null}/>}
@@ -163,21 +213,23 @@ export function Community({ catalog, header, theme }: {
       navigate(new URLSearchParams(link.search));
     }}>
       {archive ? <Records key={place} place={place} params={params} change={change}/> : !exploring ? <>
-        {data && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
+        {data && !sitesUnavailable && (!isHome || data.visit) && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
         {place==="US" ?
           <>
-            <Front sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker} searchRef={heroSearch}/>
+            <Front sites={summaryPins ?? emptySites} pinsStatus={summaryPins ? undefined : summary.loading ? "Loading sites…" : "Site listings unavailable"} theme={theme} changePlace={changePlace} openPicker={openPicker} searchRef={heroSearch}/>
+            {!summary.loading && !summary.data && <p className="local-unavailable">Site listings unavailable. <button onClick={summary.refresh}>Retry</button></p>}
             {questions}
-            <Shelf data={data} edition={edition} params={params} update={change}/>
+            <Shelf data={data} edition={edition} params={params} update={change} loadingLibrary={library && publishing}/>
           </> : <>
             <Breadcrumbs place={place} current={guide}/>
+            {guide && data && siteStatus}
             {guide && (loading || data) ?
               data && <FieldStory key={place} place={place} data={data} openTopic={viewTopic}/> :
-              <Region key={place} place={place} sites={list} theme={theme} changePlace={changePlace} openPicker={openPicker}/>}
+              <Region key={place} place={place} sites={list} siteStatus={siteStatus} theme={theme} changePlace={changePlace} openPicker={openPicker}/>}
           </>}
         {place!=="US" && !selected && questions}
         {area && !guide && <>
-          {data && !publishing && !stories.some(s=>s.kind!=="context" && s.kind!=="inventory") &&
+          {data && !sitesUnavailable && !publishing && !stories.some(s=>s.kind!=="context" && s.kind!=="inventory") &&
             <LocalLead key={place} data={data} sites={list} place={place} openTopic={viewTopic}/>}
           {featured(place) && <a className="guide-link" href={"/?impact="+place}>Read the featured story <ArrowUpRight size={16}/></a>}
         </>}
@@ -209,7 +261,7 @@ export function Community({ catalog, header, theme }: {
               </a>
               <button onClick={()=>viewTopic("electricity")}><strong>{number(power)}</strong>With power data</button>
               <button onClick={()=>viewTopic("water")}><strong>{number(water)}</strong>With water data</button>
-            </> : <div className="no-sites">
+            </> : sitesUnavailable ? siteStatus : <div className="no-sites">
               No listings in the atlas yet
               {state && <a href={mapUrl(state)}>See {placeName(state)} sites <ArrowUpRight size={15}/></a>}
             </div>}</div>
@@ -217,7 +269,7 @@ export function Community({ catalog, header, theme }: {
               <FollowButton compact target={{ targetType: "place", targetId: place, label: placeName(place), placeId: place }}/>
             </div>}
           </div>
-          <Locator openPicker={openPicker} place={place} sites={list} theme={theme} changePlace={changePlace} topic={requested}/>
+          <Locator openPicker={openPicker} place={place} sites={list} theme={theme} changePlace={changePlace} pinsStatus={sitesUnavailable ? sites.loading ? "Loading sites…" : "Site listings unavailable" : undefined} topic={requested}/>
         </section>
       </div>
       <div className="subjects">
@@ -225,7 +277,7 @@ export function Community({ catalog, header, theme }: {
           value={activeTopic} onChange={viewTopic}/>
       </div>
       <div className="folio">
-        {data ? <>
+        {sitesUnavailable ? null : data ? <>
           {primary && <LocalRecords key={"records-"+place+"-"+activeTopic} data={data} place={place} topic={activeTopic} primary/>}
           {noise ? (localNoise ? <ProjectHistory key={place} records={data.milestones} sites={list} noise/> :
             !records && <p className="impact-empty">No documented cases here yet. Sound levels remain unknown. <a href="/?impact=loudoun&topic=noise">See a Loudoun case</a></p>) :

@@ -1,3 +1,4 @@
+import { snapshot } from "../shared/visit.ts";
 import { filmResponse, filmSizes } from "./film.ts";
 import { submitFeedback } from "./feedback.ts";
 import { retryFeedbackMail } from "./feedback-mail.ts";
@@ -12,6 +13,7 @@ import type {
   CampusFootprintProps,
   FacilitiesApiResponse,
   FacilitiesIndexApiResponse,
+  FacilitiesSummaryApiResponse,
   FacilityDetailApiResponse,
   FacilityIndexItem,
   FacilityRecord,
@@ -22,7 +24,6 @@ import type {
   TelemetrySummaryApiResponse,
 } from "../shared/types.ts";
 import {
-  ALL_FACILITIES,
   ALL_FOOTPRINTS,
   ALL_INDEX_ITEMS,
   FLEET_SUMMARY,
@@ -41,8 +42,8 @@ export { filterFacilityIndex } from "../shared/query.ts";
 import { ALL_PULSE_STREAMS, fetchLivePulseFeed } from "./pulse.ts";
 import { localEdition } from "./local.ts";
 import { handleRecords } from "./records.ts";
-import { storyEdition } from "./stories.ts";
-import { communityReport, liveCommunity } from "./impact.ts";
+import { scopeStoryEdition, storyEdition } from "./stories.ts";
+import { communityReport, liveCommunity, normalizeImpactPlace, scopeImpactResponse } from "./impact.ts";
 import { importResearch, liveResearch } from "./research.ts";
 import { fetchRegulatoryFeed } from "./regulatory.ts";
 import {
@@ -381,14 +382,38 @@ export async function handleRequest(
   }
 
   if (["/api/records","/api/records.sqlite","/api/coverage","/api/pilot"].includes(path)) return handleRecords(url,!!env.DB);
-  if (path === "/api/stories") return jsonResponse(await storyEdition(!!env.DB));
   if (path === "/api/local-evidence") {
     const local = await localEdition(!!env.DB);
     return local ? jsonResponse(local) : jsonResponse({error:"no_local_snapshot"}, 503);
   }
-  if (path === "/api/impact") {
+  if (path === "/api/stories" || path === "/api/impact") {
+    const scope = url.searchParams.get("scope")?.trim().toLowerCase();
+    const rawPlace = url.searchParams.get("place");
+    const place = rawPlace === null ? "US" : normalizeImpactPlace(rawPlace);
+    if (!place) return jsonResponse({error:"invalid_place"}, 400);
+    if ((scope && scope !== "home" && scope !== "place") || (scope === "home" && place !== "US")) {
+      return jsonResponse({error:"invalid_scope"}, 400);
+    }
+    if (path === "/api/stories") {
+      const edition = await storyEdition(!!env.DB);
+      return jsonResponse(scopeStoryEdition(edition, { scope: scope === "home" ? "home" : "place", place }));
+    }
+
     const [impact, local] = await Promise.all([env.DB ? liveCommunity() : communityReport(), localEdition(!!env.DB)]);
-    return jsonResponse(local ? {...impact, local:{day:local.day, records:local.records}} : impact);
+    const full = local ? { ...impact, local: { day: local.day, records: local.records } } : impact;
+    if (!scope && rawPlace === null) return jsonResponse(full);
+    if (scope === "home") {
+      // Preserve the same change notices as the full response without sending
+      // every site, milestone and local record to every returning reader.
+      const {indexItems} = resolveDatasetContext(runtimeOpts);
+      const research = env.DB && !runtimeOpts.dataset ? await liveResearch(env.DB) : undefined;
+      const sites = research ? indexItems.map(site => research.index.get(site.id) ?? site) : indexItems;
+      return jsonResponse({...scopeImpactResponse(full, place, "home"), visit:snapshot(place, full, sites)});
+    }
+    const stateSiteIds = place.length === 2 && place !== "US"
+      ? new Set(resolveDatasetContext(runtimeOpts).indexItems.filter(item => item.state === place).map(item => item.id))
+      : undefined;
+    return jsonResponse(scopeImpactResponse(full, place, "place", stateSiteIds, url.searchParams.get("against")));
   }
   const ctx = resolveDatasetContext(runtimeOpts);
   const research = env.DB && !runtimeOpts.dataset && (path === "/api/research" || path === "/api/health" || path.startsWith("/api/facilities"))
@@ -481,11 +506,11 @@ export async function handleRequest(
 
     const viewParam = url.searchParams.get("view")?.trim().toLowerCase() ?? "";
     const fullParam = isTruthyParam(url.searchParams.get("full"));
-    if (viewParam && viewParam !== "index" && viewParam !== "legacy") {
+    if (viewParam && viewParam !== "index" && viewParam !== "legacy" && viewParam !== "summary") {
       return jsonResponse(
         {
           error: "invalid_view",
-          message: `Unsupported view "${viewParam}"; expected index or legacy`,
+          message: `Unsupported view "${viewParam}"; expected index, summary, or legacy`,
         },
         400,
       );
@@ -518,10 +543,23 @@ export async function handleRequest(
         ? ctx.baseSummary
         : computeFleetSummary(filteredItems, ctx.baseSummary.censusGeneratedAt);
 
+    if (viewParam === "summary") {
+      const summaryPayload: FacilitiesSummaryApiResponse = {
+        summary,
+        pins: filteredItems.map((item) => [
+          item.state,
+          Math.round(item.coordinates[0] * 1000) / 1000,
+          Math.round(item.coordinates[1] * 1000) / 1000,
+        ]),
+      };
+      return jsonResponse(summaryPayload);
+    }
+
+    const omitRegions = url.searchParams.get("omit")?.trim().toLowerCase() === "regions";
     const indexPayload: FacilitiesIndexApiResponse = {
       facilities: filteredItems,
       summary,
-      isoRegions: ctx.isoRegions,
+      isoRegions: omitRegions ? { type: "FeatureCollection", features: [] } : ctx.isoRegions,
     };
     return jsonResponse(indexPayload);
   }
@@ -629,8 +667,7 @@ export async function runScheduledIngest(
 }> {
   const ranAt = new Date().toISOString();
   const refreshOpts: TelemetryFetchOptions = { ...opts, refresh: true };
-  const itemsForTelemetry: TelemetryFacilityLike[] =
-    ALL_INDEX_ITEMS.length > 0 ? ALL_INDEX_ITEMS : ALL_FACILITIES;
+  const itemsForTelemetry: TelemetryFacilityLike[] = ALL_INDEX_ITEMS;
 
   const [gridSettled, pulseSettled, telemetrySettled] = await Promise.allSettled([
     fetchLiveGridFeed(env, refreshOpts),

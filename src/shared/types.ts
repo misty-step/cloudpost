@@ -418,6 +418,13 @@ export interface FacilitiesIndexApiResponse {
   >;
 }
 
+export type FacilitySummaryPin = [state: string, lng: number, lat: number];
+
+export interface FacilitiesSummaryApiResponse {
+  summary: FleetSummaryMetadata;
+  pins: FacilitySummaryPin[];
+}
+
 export interface FacilityDetailApiResponse {
   facility: FacilityRecord;
   footprints: GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProps>;
@@ -487,6 +494,9 @@ export interface ImpactResponse {
   series: ImpactSeries[];
   milestones: ProjectMilestone[];
   refreshed: string | null;
+  scope?: "home" | "place";
+  /** National overview only. Computed before removing site and local details. */
+  visit?: import("./visit.ts").Visit;
 }
 
 export interface CommunityArea {
@@ -506,6 +516,8 @@ export interface StoryEdition {
   places: string[];
   stories: import("./storyEngine.ts").VisualStory[];
   commitments: import("./commitmentEngine.ts").Commitment[];
+  scope?: "home" | "place";
+  localStoryCount?: number;
 }
 
 // Every assertion stays attached to the document and scope that supports it.

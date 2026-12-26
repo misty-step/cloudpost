@@ -117,6 +117,7 @@ Apply local schema changes with
 | `./scripts/check doctor` | Check tools and design tokens |
 | `./scripts/check fast` | Check types, tests, catalog and production build |
 | `./scripts/check verify` | Also check upstream availability, CLI and local HTTP responses |
+| `bun scripts/check-loading.ts` | Check first paint with delayed APIs, on-demand dossiers and map continuity at 1440px and 390px against the built Worker on port 8788 |
 | `bun run capture --size 390x844 --theme dark` | Exercise the running Worker on port 8788 in headless Chromium |
 | `bun run research` | Print the scheduled sites, missing figures and discovery states |
 | `bun run backfill` | Compare all water gaps without publishing using the [research dependencies](docs/research.md) |
@@ -160,6 +161,13 @@ on the facilities endpoint for a point-in-boundary selection.
 GET requests return JSON by default. The public [health endpoint](https://cloudpost.mistystep.io/api/health)
 includes the inventory date and release. Use `/api/facilities` for the index,
 `/api/facilities/:id` for a site and `/data/footprints-us.geojson` for outlines.
+For an overview, `/api/facilities?view=summary` returns fleet totals and pins
+with coordinates rounded to three decimals. Use the index for exact locations.
+The homepage requests `/api/impact?place=US&scope=home` and
+`/api/stories?scope=home` for previews. Their omitted records and milestones
+say nothing about the availability of evidence. Use `?place=loudoun` on
+either endpoint for a local view, or omit parameters for the complete data.
+
 Use `format=csv` or `format=geojson` to export. Filters include `q`, `state`,
 `iso`, `tier`, `status`, `window`, `cooling`, `bbox`, `minMw`, `hasPower`,
 `hasWater`, `undisclosedWater`, `contested`, `verifiedOnly` and `proposalsOnly`.

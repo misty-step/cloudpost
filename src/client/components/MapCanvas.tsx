@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ChevronUp, Info, Maximize, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { CampusFootprintProps, FacilitiesIndexApiResponse, FacilityIndexItem } from "@shared/types";
 import { localArea } from "@shared/query";
 import { hasPowerFigure } from "@shared/fleet";
@@ -29,6 +30,14 @@ type Footprints = GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProp
 const EMPTY: Footprints = { type: "FeatureCollection", features: [] };
 const PARCEL_ZOOM = 12;
 const STREET_ZOOM = 7;
+const USGS_TOPO_TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
+const COUNT_EXPR: maplibregl.ExpressionSpecification = ["get", "point_count"];
+const FOOTPRINT_ACTIVE: maplibregl.ExpressionSpecification = ["boolean", ["feature-state", "selected"], false];
+const BASEMAP_LAYERS: Record<BasemapMode, string> = {
+  vector: "tiles-vector",
+  satellite: "tiles-satellite",
+  usgs: "tiles-usgs",
+};
 
 const keyFor = {
   capacity: {
@@ -100,8 +109,27 @@ function Credit({ name, url }: { name: string; url: string }) {
   return isSafeHttpUrl(url) ? <a href={url} target="_blank" rel="noopener noreferrer">{name}</a> : name;
 }
 
-function mapStyle(
-  { basemap, theme, lens, isoRegions, selected }: MapProps,
+function radiusExpr(compact: boolean): maplibregl.ExpressionSpecification {
+  const groupSize: maplibregl.ExpressionSpecification = compact
+    ? ["step", COUNT_EXPR, 9, 10, 11, 50, 13, 100, 15, 300, 17]
+    : ["step", COUNT_EXPR, 11, 10, 14, 50, 17, 100, 20, 300, 23];
+  return ["case", ["has", "point_count"], groupSize, 4];
+}
+
+function highlightRadiusExpr(compact: boolean, detailZoom: number): maplibregl.ExpressionSpecification {
+  return ["step", ["zoom"], ["+", radiusExpr(compact), 1.5], detailZoom, 8.5];
+}
+
+function dotRadiusExpr(compact: boolean, detailZoom: number): maplibregl.ExpressionSpecification {
+  return ["step", ["zoom"], radiusExpr(compact), detailZoom, 7];
+}
+
+function labelSizeExpr(compact: boolean): number | maplibregl.ExpressionSpecification {
+  return compact ? 11 : ["step", COUNT_EXPR, 12, 50, 13, 100, 14];
+}
+
+function createMapStyle(
+  { basemap, theme, lens, isoRegions, selected }: Pick<MapProps, "basemap" | "theme" | "lens" | "isoRegions" | "selected">,
   { paper, ink, muted, accent, selection }: ReturnType<typeof mapColors>,
   sites: ReturnType<typeof points>,
   outlines: Footprints,
@@ -112,17 +140,6 @@ function mapStyle(
   // Large campuses can span several miles. At phone width their full outline
   // and individual pins need to appear before the usual street-level cutoff.
   const detailZoom = selected ? 9 : PARCEL_ZOOM;
-  const tile = {
-    vector: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
-    satellite: ESRI_WORLD_IMAGERY_TILES,
-    usgs: USGS_IMAGERY_TILES,
-  }[basemap];
-  const count: maplibregl.ExpressionSpecification = ["get", "point_count"];
-  const groupSize: maplibregl.ExpressionSpecification = compact
-    ? ["step", count, 9, 10, 11, 50, 13, 100, 15, 300, 17]
-    : ["step", count, 11, 10, 14, 50, 17, 100, 20, 300, 23];
-  const radius: maplibregl.ExpressionSpecification = ["case", ["has", "point_count"], groupSize, 4];
-  const active: maplibregl.ExpressionSpecification = ["==", ["get", "facilityId"], selected?.id ?? ""];
   const printOnly = streets ? STREET_ZOOM : 1;
   const gridOnly = lens === "grid" ? "visible" : "none";
 
@@ -132,9 +149,11 @@ function mapStyle(
       geography: { type: "geojson", data: "/data/us-map.geojson" },
       // The National Map has gaps above z16. Magnify the last available tile
       // at street zoom while traced parcel geometry continues to resolve.
-      detail: { type: "raster", tiles: [tile], tileSize: 256, maxzoom: basemap === "satellite" ? 18 : 16 },
+      "detail-vector": { type: "raster", tiles: [USGS_TOPO_TILES], tileSize: 256, maxzoom: 16 },
+      "detail-satellite": { type: "raster", tiles: [ESRI_WORLD_IMAGERY_TILES], tileSize: 256, maxzoom: 18 },
+      "detail-usgs": { type: "raster", tiles: [USGS_IMAGERY_TILES], tileSize: 256, maxzoom: 16 },
       regions: { type: "geojson", data: isoRegions },
-      footprints: { type: "geojson", data: outlines },
+      footprints: { type: "geojson", data: outlines, promoteId: "facilityId" },
       sites: {
         type: "geojson", data: sites, cluster: true, clusterRadius: compact ? 42 : 64, clusterMaxZoom: detailZoom - 1,
         clusterProperties: { matches: ["+", ["get", "matches"]] },
@@ -144,44 +163,51 @@ function mapStyle(
       { id: "paper", type: "fill", source: "geography", maxzoom: printOnly, paint: { "fill-color": paper } },
       { id: "borders", type: "line", source: "geography", maxzoom: printOnly,
         paint: { "line-color": ink, "line-width": 1, "line-opacity": 0.32 } },
-      { id: "tiles", type: "raster", source: "detail", minzoom: printOnly,
+      { id: "tiles-vector", type: "raster", source: "detail-vector", minzoom: STREET_ZOOM,
+        layout: { visibility: basemap === "vector" ? "visible" : "none" },
         paint: {
-          "raster-opacity": streets ? 0.85 : 1,
-          "raster-saturation": streets ? -0.65 : -0.12,
+          "raster-opacity": 0.85,
+          "raster-saturation": -0.65,
           "raster-brightness-min": darkTopo ? 0.91 : 0,
           "raster-brightness-max": darkTopo ? 0.07 : 1,
         } },
+      { id: "tiles-satellite", type: "raster", source: "detail-satellite", minzoom: 1,
+        layout: { visibility: basemap === "satellite" ? "visible" : "none" },
+        paint: { "raster-opacity": 1, "raster-saturation": -0.12 } },
+      { id: "tiles-usgs", type: "raster", source: "detail-usgs", minzoom: 1,
+        layout: { visibility: basemap === "usgs" ? "visible" : "none" },
+        paint: { "raster-opacity": 1, "raster-saturation": -0.12 } },
       { id: "states", type: "symbol", source: "geography", maxzoom: printOnly,
         filter: ["has", "state"],
         layout: { "text-field": ["get", "state"], "text-font": ["IBM Plex Mono"], "text-size": compact ? 10 : 11,
           "text-letter-spacing": 0.16, "text-padding": 10 },
         paint: { "text-color": ink, "text-opacity": 0.74 } },
-      { id: "cities", type: "symbol", source: "geography", minzoom: 2.8, maxzoom: printOnly,
+      { id: "cities", type: "symbol", source: "geography", minzoom: 2.8, maxzoom: STREET_ZOOM,
         filter: ["all", ["has", "city"], ["<=", ["get", "rank"], ["step", ["zoom"], 0, 3, 1, 4, 2, 5, 4, 6, 7]]],
-        layout: { "text-field": ["get", "city"], "text-font": ["IBM Plex Sans"], "text-size": 12,
+        layout: { visibility: streets ? "visible" : "none", "text-field": ["get", "city"], "text-font": ["IBM Plex Sans"], "text-size": 12,
           "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.8,
           "symbol-sort-key": ["get", "rank"], "text-padding": 3 },
         paint: { "text-color": ink, "text-halo-color": paper, "text-halo-width": 2 } },
       { id: "grid-lines", type: "line", source: "regions", layout: { visibility: gridOnly },
         paint: { "line-color": accent, "line-dasharray": [4, 2], "line-width": 1.2, "line-opacity": 0.42 } },
       { id: "lots", type: "fill", source: "footprints", minzoom: detailZoom,
-        paint: { "fill-color": ["case", active, accent, ink], "fill-opacity": ["case", active, 0.22, 0.12] } },
+        paint: { "fill-color": ["case", FOOTPRINT_ACTIVE, accent, ink], "fill-opacity": ["case", FOOTPRINT_ACTIVE, 0.22, 0.12] } },
       { id: "lot-edge", type: "line", source: "footprints", minzoom: detailZoom,
-        paint: { "line-color": ["case", active, accent, ink], "line-width": ["case", active, 2, 1] } },
+        paint: { "line-color": ["case", FOOTPRINT_ACTIVE, accent, ink], "line-width": ["case", FOOTPRINT_ACTIVE, 2, 1] } },
       { id: "highlight", type: "circle", source: "sites", filter: [">", ["get", "matches"], 0],
         paint: {
-          "circle-radius": ["step", ["zoom"], ["+", radius, 1.5], detailZoom, 8.5],
+          "circle-radius": highlightRadiusExpr(compact, detailZoom),
           "circle-color": accent, "circle-stroke-color": accent, "circle-stroke-width": 1.25,
         } },
       { id: "dots", type: "circle", source: "sites",
         paint: {
-          "circle-radius": ["step", ["zoom"], radius, detailZoom, 7],
+          "circle-radius": dotRadiusExpr(compact, detailZoom),
           "circle-color": ["case", [">", ["get", "matches"], 0], accent, muted],
           "circle-stroke-color": paper, "circle-stroke-width": 1.5,
         } },
       { id: "labels", type: "symbol", source: "sites", filter: ["has", "point_count"],
-        layout: { "text-field": ["to-string", count], "text-font": ["IBM Plex Mono"], "text-allow-overlap": true,
-          "text-size": compact ? 11 : ["step", count, 12, 50, 13, 100, 14], "text-padding": compact ? 7 : 10 },
+        layout: { "text-field": ["to-string", COUNT_EXPR], "text-font": ["IBM Plex Mono"], "text-allow-overlap": true,
+          "text-size": labelSizeExpr(compact), "text-padding": compact ? 7 : 10 },
         paint: { "text-color": paper } },
       { id: "selected", type: "circle", source: "sites", filter: ["==", ["get", "id"], selected?.id ?? ""],
         paint: { "circle-radius": 13, "circle-opacity": 0, "circle-stroke-color": selection, "circle-stroke-width": 2.5 } },
@@ -235,10 +261,24 @@ function hits(map: maplibregl.Map, point: maplibregl.Point, margin = 0) {
   return [...new Map(features.map(f => [f.properties.id ?? f.properties.facilityId ?? f.properties.cluster_id, f])).values()];
 }
 
+interface AppliedMapState {
+  sites: ReturnType<typeof points>;
+  isoRegions: FacilitiesIndexApiResponse["isoRegions"];
+  filteredOutlines: Footprints;
+  selectedId: string | null;
+  detailZoom: number;
+  lens: AnalyticalLens;
+  theme: ResolvedTheme;
+  basemap: BasemapMode;
+  compact: boolean;
+}
+
 export function MapCanvas(props: MapProps) {
   const { facilities, filtered, selected, basemap, theme, lens, isoRegions } = props;
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const styleReady = useRef(false);
+  const appliedRef = useRef<AppliedMapState | null>(null);
   const firstView = useRef(true);
   const previous = useRef<maplibregl.CameraOptions | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -251,6 +291,14 @@ export function MapCanvas(props: MapProps) {
   const sites = useMemo(() => points(facilities, lens), [facilities, lens]);
   const count = useMemo(() => sites.features.reduce((n, f) => n + Number(f.properties?.matches), 0), [sites]);
   const byId = useMemo(() => new Map(facilities.map(f => [f.id, f])), [facilities]);
+  const filteredOutlines = useMemo(
+    () => !filtered || outlines === EMPTY
+      ? outlines
+      : { ...outlines, features: outlines.features.filter(f => byId.has(f.properties.facilityId)) },
+    [filtered, outlines, byId],
+  );
+  const selectedId = selected?.id ?? null;
+  const detailZoom = selectedId ? 9 : PARCEL_ZOOM;
 
   const select = useEffectEvent((id: string) => props.onSelect(id));
   const moved = useEffectEvent((map: maplibregl.Map) => {
@@ -268,6 +316,107 @@ export function MapCanvas(props: MapProps) {
     byId.get(feature.properties.id ?? feature.properties.facilityId));
   const groupLabel = useEffectEvent((total: number, matches: number) =>
     total + " sites · " + matches + " " + keyFor[lens].count);
+
+  const syncMapState = useEffectEvent((map: maplibregl.Map, forceFeatureState = false) => {
+    const applied = appliedRef.current;
+    if (!applied || !styleReady.current) return;
+
+    if (applied.sites !== sites) {
+      map.getSource<maplibregl.GeoJSONSource>("sites")?.setData(sites);
+      applied.sites = sites;
+    }
+
+    if (applied.isoRegions !== isoRegions) {
+      map.getSource<maplibregl.GeoJSONSource>("regions")?.setData(isoRegions);
+      applied.isoRegions = isoRegions;
+    }
+
+    let footprintsUpdated = false;
+    if (applied.filteredOutlines !== filteredOutlines) {
+      map.getSource<maplibregl.GeoJSONSource>("footprints")?.setData(filteredOutlines);
+      applied.filteredOutlines = filteredOutlines;
+      footprintsUpdated = true;
+    }
+
+    if (applied.selectedId !== selectedId || forceFeatureState || footprintsUpdated) {
+      if (applied.selectedId && applied.selectedId !== selectedId) {
+        map.removeFeatureState({ source: "footprints", id: applied.selectedId }, "selected");
+      }
+      if (selectedId) {
+        map.setFeatureState({ source: "footprints", id: selectedId }, { selected: true });
+      }
+      if (applied.selectedId !== selectedId) {
+        map.setFilter("selected", ["==", ["get", "id"], selectedId ?? ""]);
+        applied.selectedId = selectedId;
+      }
+    }
+
+    if (applied.lens !== lens) {
+      map.setLayoutProperty("grid-lines", "visibility", lens === "grid" ? "visible" : "none");
+      applied.lens = lens;
+    }
+
+    if (applied.theme !== theme || applied.basemap !== basemap) {
+      const { paper, ink, muted, accent, selection } = mapColors(map.getContainer(), theme);
+      const streets = basemap === "vector";
+      const darkTopo = streets && theme === "dark";
+      const printOnly = streets ? STREET_ZOOM : 1;
+
+      if (applied.theme !== theme) {
+        map.setPaintProperty("paper", "fill-color", paper);
+        map.setPaintProperty("borders", "line-color", ink);
+        map.setPaintProperty("states", "text-color", ink);
+        map.setPaintProperty("cities", "text-color", ink);
+        map.setPaintProperty("cities", "text-halo-color", paper);
+        map.setPaintProperty("grid-lines", "line-color", accent);
+        map.setPaintProperty("lots", "fill-color", ["case", FOOTPRINT_ACTIVE, accent, ink]);
+        map.setPaintProperty("lot-edge", "line-color", ["case", FOOTPRINT_ACTIVE, accent, ink]);
+        map.setPaintProperty("highlight", "circle-color", accent);
+        map.setPaintProperty("highlight", "circle-stroke-color", accent);
+        map.setPaintProperty("dots", "circle-color", ["case", [">", ["get", "matches"], 0], accent, muted]);
+        map.setPaintProperty("dots", "circle-stroke-color", paper);
+        map.setPaintProperty("labels", "text-color", paper);
+        map.setPaintProperty("selected", "circle-stroke-color", selection);
+      }
+
+      if (applied.basemap !== basemap) {
+        setMapNotice("");
+        map.setLayerZoomRange("paper", 0, printOnly);
+        map.setLayerZoomRange("borders", 0, printOnly);
+        map.setLayerZoomRange("states", 0, printOnly);
+        map.setLayoutProperty("cities", "visibility", streets ? "visible" : "none");
+        for (const [mode, layerId] of Object.entries(BASEMAP_LAYERS)) {
+          map.setLayoutProperty(layerId, "visibility", mode === basemap ? "visible" : "none");
+        }
+      }
+
+      map.setPaintProperty("tiles-vector", "raster-brightness-min", darkTopo ? 0.91 : 0);
+      map.setPaintProperty("tiles-vector", "raster-brightness-max", darkTopo ? 0.07 : 1);
+      applied.theme = theme;
+      applied.basemap = basemap;
+    }
+
+    if (applied.detailZoom !== detailZoom || applied.compact !== compact) {
+      if (applied.detailZoom !== detailZoom) {
+        map.setLayerZoomRange("lots", detailZoom, 24);
+        map.setLayerZoomRange("lot-edge", detailZoom, 24);
+      }
+      if (applied.compact !== compact) {
+        map.setLayoutProperty("states", "text-size", compact ? 10 : 11);
+        map.setLayoutProperty("labels", "text-size", labelSizeExpr(compact));
+        map.setLayoutProperty("labels", "text-padding", compact ? 7 : 10);
+      }
+      map.setPaintProperty("highlight", "circle-radius", highlightRadiusExpr(compact, detailZoom));
+      map.setPaintProperty("dots", "circle-radius", dotRadiusExpr(compact, detailZoom));
+      map.getSource<maplibregl.GeoJSONSource>("sites")?.setClusterOptions({
+        cluster: true,
+        clusterRadius: compact ? 42 : 64,
+        clusterMaxZoom: detailZoom - 1,
+      });
+      applied.detailZoom = detailZoom;
+      applied.compact = compact;
+    }
+  });
 
   useEffect(() => {
     if (!nearby.length && !credits && !keyOpen) return;
@@ -293,10 +442,30 @@ export function MapCanvas(props: MapProps) {
   }, [nearby, credits, keyOpen]);
 
   useEffect(() => {
+    const el = container.current!;
+    const initialStyle = createMapStyle(
+      { basemap, theme, lens, isoRegions, selected },
+      mapColors(el, theme),
+      sites,
+      filteredOutlines,
+      compact,
+    );
+    appliedRef.current = {
+      sites,
+      isoRegions,
+      filteredOutlines,
+      selectedId,
+      detailZoom,
+      lens,
+      theme,
+      basemap,
+      compact,
+    };
+
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({
-        container: container.current!, attributionControl: false, renderWorldCopies: false,
+        container: el, style: initialStyle, attributionControl: false, renderWorldCopies: false,
         minZoom: 1, maxZoom: 19, dragRotate: false, touchPitch: false, fadeDuration: 130,
       });
     } catch {
@@ -304,6 +473,7 @@ export function MapCanvas(props: MapProps) {
       return;
     }
     mapRef.current = map;
+    styleReady.current = false;
     map.touchZoomRotate.disableRotation();
     const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "site-tip" });
     function clear() {
@@ -311,9 +481,16 @@ export function MapCanvas(props: MapProps) {
       map.getCanvas().style.cursor = "";
       setNearby([]);
     }
+    map.on("style.load", () => {
+      styleReady.current = true;
+      syncMapState(map, true);
+    });
     map.on("error", e => {
-      if ("sourceId" in e && e.sourceId === "detail") setMapNotice("Some map tiles are unavailable");
-      else console.error(e.error);
+      if ("sourceId" in e && typeof e.sourceId === "string" && e.sourceId.startsWith("detail-")) {
+        setMapNotice("Some map tiles are unavailable");
+      } else {
+        console.error(e.error);
+      }
     });
     map.on("movestart", () => {
       clear();
@@ -358,9 +535,11 @@ export function MapCanvas(props: MapProps) {
       map.resize();
       setCompact(map.getContainer().clientWidth < 800);
     });
-    observer.observe(container.current!);
+    observer.observe(el);
     return () => {
       observer.disconnect();
+      styleReady.current = false;
+      appliedRef.current = null;
       map.remove();
       mapRef.current = null;
       firstView.current = true;
@@ -370,12 +549,9 @@ export function MapCanvas(props: MapProps) {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    setMapNotice("");
-    const filteredOutlines = !filtered || outlines === EMPTY ? outlines :
-      { ...outlines, features: outlines.features.filter(f => byId.has(f.properties.facilityId)) };
-    map.setStyle(mapStyle(props, mapColors(map.getContainer(), theme), sites, filteredOutlines, compact));
-  }, [sites, byId, basemap, theme, lens, isoRegions, selected, filtered, outlines, compact]);
+    if (!map || !styleReady.current) return;
+    syncMapState(map);
+  }, [sites, isoRegions, filteredOutlines, selectedId, detailZoom, lens, theme, basemap, compact]);
 
   useEffect(() => {
     const map = mapRef.current;

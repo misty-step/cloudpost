@@ -1,9 +1,10 @@
 import type {
   ActivityWindow, CampusFootprintProps, FacilitiesIndexApiResponse,
-  FacilityDetailApiResponse, LiveGridFeed, LivePulseFeed, PulseStream,
+  FacilityDetailApiResponse,
+  LiveGridFeed, LivePulseFeed, PulseStream,
 } from "@shared/types";
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
     signal,

@@ -1,3 +1,4 @@
+import { dailyPicks, stories } from "@shared/featured";
 import type { VisualStory } from "@shared/storyEngine";
 import { StoryPrint } from "./VisualStory";
 import { Segment } from "./Segment";
@@ -5,20 +6,15 @@ import { number, topics } from "../lib/community";
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronDown, Search, X } from "lucide-react";
 import { useMemo, useState, type RefObject } from "react";
 import { localArea, placeName, STATE_NAMES } from "@shared/query";
-import type { FacilityIndexItem, ImpactResponse, StoryEdition } from "@shared/types";
+import type { ImpactResponse, StoryEdition } from "@shared/types";
 import type { ResolvedTheme } from "../lib/types";
 import { billingSample, fundShares, richlandPlans } from "../lib/fieldStory";
-import { Locator } from "./Locator";
+import { Locator, type LocatorSite } from "./Locator";
 import { Film } from "./Film";
 import { PlaceSearch } from "./PlaceSearch";
 import { Source } from "./Evidence";
 import "../styles/front.css";
 
-const stories = [
-  { place: "loudoun", topic:"tax", question: "How much do data centers pay in taxes?", credit: "County accounts · FY 2025" },
-  { place: "prince-william", topic:"water", question: "How much more water did sites buy in June?", credit: "Sample of bills · 2025" },
-  { place: "richland", topic:"jobs", question: "How many jobs could last after construction?", credit: "Company forecast · July 2026" },
-];
 export const featured = (place: string) => stories.some(s => s.place === place);
 
 function Preview({ place, data }: { place: string; data: ImpactResponse }) {
@@ -50,8 +46,8 @@ function Preview({ place, data }: { place: string; data: ImpactResponse }) {
   </svg>;
 }
 
-export function Front({ sites, theme, openPicker, changePlace, searchRef }: {
-  sites: FacilityIndexItem[]; theme: ResolvedTheme;
+export function Front({ sites, pinsStatus, theme, openPicker, changePlace, searchRef }: {
+  sites: ReadonlyArray<LocatorSite>; pinsStatus?: string; theme: ResolvedTheme;
   openPicker: () => void; changePlace: (key: string) => void;
   searchRef?: RefObject<HTMLInputElement | null>;
 }) {
@@ -63,7 +59,7 @@ export function Front({ sites, theme, openPicker, changePlace, searchRef }: {
           <PlaceSearch variant="hero" place="US" onPick={changePlace} inputRef={searchRef}/>
           <Film openPicker={openPicker}/>
         </div>
-        <Locator place="US" theme={theme} sites={sites} changePlace={changePlace} openPicker={openPicker} overview/>
+        <Locator place="US" pinsStatus={pinsStatus} theme={theme} sites={sites} changePlace={changePlace} openPicker={openPicker} overview/>
       </div>
     </section>
   </>;
@@ -85,14 +81,11 @@ function cards(edition: StoryEdition | null): Card[] {
   }));
   const guides = stories.map(s=>({...s,id:s.place}));
   if (!edition) return guides;
-  // Show a small, varied sample from the day's actual records. Prefer
-  // a time series or comparison to three different views of a single bill.
-  const day = Math.floor(Date.parse(edition.day)/86400000);
-  const local = other.filter(c=>!c.context);
-  const start = day % (local.length || 1);
-  const rotated = [...local.slice(start),...local.slice(0,start)];
-  const picks: Card[] = [guides[day%guides.length]];
-  for (const c of [...rotated.filter(c=>c.detail!.points.length>1),...rotated,...guides]) {
+  const {lead, picks: daily} = dailyPicks(edition);
+  const picks: Card[] = [guides.find(c => c.place === lead.place)!];
+  const highlights = edition.scope === "home" ? edition.stories : daily;
+  const candidates = [...highlights.map(s => other.find(c => c.id === s.id)!), ...guides];
+  for (const c of candidates) {
     if (picks.length===3) break;
     if (!picks.some(p=>p.place===c.place || p.topic===c.topic)) picks.push(c);
   }
@@ -100,9 +93,9 @@ function cards(edition: StoryEdition | null): Card[] {
     .sort((a,b)=>placeName(a.place).localeCompare(placeName(b.place)))];
 }
 
-export function Shelf({data, edition, params, update}: {
+export function Shelf({data, edition, params, update, loadingLibrary = false}: {
   data:ImpactResponse|null; edition:StoryEdition|null; params:URLSearchParams;
-  update:(values:Record<string,string|null>)=>void;
+  update:(values:Record<string,string|null>)=>void; loadingLibrary?:boolean;
 }) {
   const all = useMemo(()=>cards(edition),[edition]);
   const query=params.get("find") ?? "";
@@ -118,18 +111,19 @@ export function Shelf({data, edition, params, update}: {
       labels[c.topic as keyof typeof labels],c.question,c.detail?.scope,c.detail?.summary].join(" ").toLowerCase();
     return terms.every(t=>name.includes(t));
   });
-  const visible=expanded?matches.slice(0,limit):all.slice(0,3);
+  const visible=expanded ? (edition ? matches.slice(0,limit) : []) : all.slice(0,3);
   const filter = (change:Record<string,string|null>)=>{setLimit(9);update(change);};
   return <section className="front-stories" data-open={expanded} aria-labelledby="shelf-title">
     <header>
       <h2 id="shelf-title">Local stories</h2>
-      {edition && <button aria-expanded={expanded} className="shelf-browse"
+      {(edition || expanded) && <button aria-expanded={expanded} className="shelf-browse"
         onClick={()=>filter({library:expanded?null:"local",subject:null,find:null})}>
         {expanded ? <><X size={17}/>Close collection</> :
-          <><BookOpen size={18}/>Browse {number(all.filter(c=>!c.context).length)} stories <ChevronDown size={15}/></>}
+          <><BookOpen size={18}/>Browse {number(edition?.localStoryCount ?? all.filter(c=>!c.context).length)} stories <ChevronDown size={15}/></>}
       </button>}
     </header>
-    {expanded && <>
+    {loadingLibrary && <p role="status">Loading stories…</p>}
+    {expanded && edition && <>
       <aside className="shelf-filters">
         <Segment label="Story scope" value={context?"context":"local"} options={[
           {id:"local",label:"Local stories"}, {id:"context",label:"Wider trends"}]}
@@ -142,7 +136,8 @@ export function Shelf({data, edition, params, update}: {
             <option key={key} value={key}>{label}</option>)}
         </select>
       </aside>
-      <p className="shelf-count" role="status">{number(matches.length)} {matches.length===1?"match":"matches"}
+      <p className="shelf-count" role="status">
+        {number(matches.length)} {matches.length===1?"match":"matches"}
         {context ? " · Payroll and utility trends cover more than data centers." : ""}
         {edition?.run ? " · Updated "+edition.day : " · Saved records"}</p>
     </>}
@@ -155,7 +150,7 @@ export function Shelf({data, edition, params, update}: {
       <span className="story-place">{placeName(c.place)} <ArrowRight size={20} aria-hidden/></span>
       <small>{c.credit}</small>
     </a>)}</div>
-    {expanded && (matches.length>limit ? <button className="pill shelf-more" onClick={()=>setLimit(n=>n+9)}>Show more stories <ChevronDown size={16}/></button> :
+    {expanded && edition && (matches.length>limit ? <button className="pill shelf-more" onClick={()=>setLimit(n=>n+9)}>Show more stories <ChevronDown size={16}/></button> :
       !matches.length && <button className="pill" onClick={()=>filter({find:null,subject:null})}>Clear filters</button>)}
   </section>;
 }

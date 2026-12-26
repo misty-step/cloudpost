@@ -11,7 +11,8 @@ import states from "../lib/states.json";
 // Draw points from the live index, including co-located sites, without jitter.
 type State = keyof typeof states;
 const rad = Math.PI / 180;
-function plot(sites: FacilityIndexItem[]) {
+export type LocatorSite = Pick<FacilityIndexItem, "state" | "coordinates">;
+function plot(sites: ReadonlyArray<LocatorSite>) {
   const pins = new Map<State, string[]>();
   for (const site of sites) {
     const state = site.state as State;
@@ -37,12 +38,12 @@ function stateFrame(state: State) {
 
 const codes = (Object.keys(states) as State[]).sort((a,b)=>STATE_NAMES[a].localeCompare(STATE_NAMES[b]));
 type LocatorProps = {
-  place: string; theme: ResolvedTheme; sites: FacilityIndexItem[];
-  openPicker: () => void; changePlace: (key: string)=>void; topic?: string; overview?: boolean;
+  place: string; theme: ResolvedTheme; sites: ReadonlyArray<LocatorSite>;
+  openPicker: () => void; changePlace: (key: string)=>void; topic?: string; overview?: boolean; pinsStatus?: string;
 };
 
 // Fixed halftone paper. Changing the subject never changes the scene.
-export function Locator({place, theme, sites, changePlace, topic, openPicker, overview}: LocatorProps) {
+export function Locator({place, theme, sites, changePlace, topic, openPicker, overview, pinsStatus}: LocatorProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<ReturnType<typeof mountField> | null>(null);
@@ -92,7 +93,7 @@ export function Locator({place, theme, sites, changePlace, topic, openPicker, ov
     if (e.type === "pointerdown") field.current?.poke(x, y);
     else field.current?.pointer(x, y);
   }
-  const describe = (key: State)=>STATE_NAMES[key]+" · "+listings(pins?.get(key)?.length ?? 0);
+  const describe = (key: State)=>pinsStatus ? STATE_NAMES[key] : STATE_NAMES[key]+" · "+listings(pins?.get(key)?.length ?? 0);
   return <div className="locator" ref={box} data-national={nation}
     onPointerMove={touch} onPointerDown={touch} onPointerLeave={() => field.current?.leave()}
     onPointerCancel={() => field.current?.leave()}>
@@ -120,7 +121,7 @@ export function Locator({place, theme, sites, changePlace, topic, openPicker, ov
         </a>)}
         {codes.map(key=><path key={key} className="pinprint" aria-hidden d={pins?.get(key)?.join("")}/>)}
       </svg>
-      {overview ? <div className="front-key">{hovered ? describe(hovered) : number(sites.length)+" sites listed across the US"}</div> :
+      {overview ? <div className="front-key">{hovered ? describe(hovered) : sites.length ? number(sites.length)+" sites listed across the US" : "Explore a state"}</div> :
       <button className="map-caption" onClick={openPicker} onPointerEnter={()=>setHovered(undefined)} onFocus={()=>setHovered(undefined)}>
         {hovered ? describe(hovered) : "Explore a state"} <ArrowUpRight size={14}/>
       </button>}
