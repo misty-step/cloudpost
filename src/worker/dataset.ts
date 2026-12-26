@@ -8,9 +8,9 @@ import type { CampusFootprintProps } from "../shared/types.ts";
 export { recordToIndexItem } from "../data/recordToIndexItem.ts";
 
 export {
-  ALL_FACILITIES, ALL_FOOTPRINTS, ALL_INDEX_ITEMS, ISO_REGIONS, FLEET_SUMMARY,
+  ALL_FOOTPRINTS, ALL_INDEX_ITEMS, ISO_REGIONS, FLEET_SUMMARY,
   getFacilityRecordById, getFootprintsForFacility,
-} from "../data/index.ts";
+} from "../data/catalog.ts";
 
 export function countFootprintsByFacility(
   footprints: GeoJSON.FeatureCollection<GeoJSON.Polygon, CampusFootprintProps>,

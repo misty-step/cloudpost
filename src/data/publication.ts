@@ -1,5 +1,5 @@
 import { addEvidence, type SiteEvidence } from "./evidence.ts";
-import { getFacilityRecordById } from "./index.ts";
+import { getFacilityRecordById } from "./catalog.ts";
 import type { FacilityRecord } from "../shared/types.ts";
 import { isCalendarDate, isSafeHttpUrl } from "../shared/validate.ts";
 

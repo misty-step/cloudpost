@@ -35,7 +35,9 @@
     </script>
   </head>
   <body class="mb-feedback">
-    <div id="root"></div>
-    <script type="module" src="/src/client/main.tsx"></script>
+    <div id="root">
+      <main class="loading" role="status"><img width="32" alt="" src="/mark.svg"/>Cloudpost<p>Loading…</p></main>
+    </div>
+    <script type="module" src="/src/client/start.ts"></script>
   </body>
 </html>

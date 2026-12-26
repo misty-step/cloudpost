@@ -56,8 +56,8 @@ function Counties({state, sites}: {state: string; sites: FacilityIndexItem[]}) {
   </section>;
 }
 
-export function Region({place, sites, theme, openPicker, changePlace}: {
-  place:string; sites:FacilityIndexItem[]; theme:ResolvedTheme; openPicker:()=>void; changePlace:(place:string)=>void;
+export function Region({place, sites, siteStatus, theme, openPicker, changePlace}: {
+  place:string; sites:FacilityIndexItem[]; siteStatus?:React.ReactNode; theme:ResolvedTheme; openPicker:()=>void; changePlace:(place:string)=>void;
 }) {
   const area = localArea(place);
   return <>
@@ -68,7 +68,7 @@ export function Region({place, sites, theme, openPicker, changePlace}: {
           <div className="region-actions">
             {sites.length ? <a href={mapUrl(place)}>
               {number(sites.length)} {sites.length===1?"site":"sites"} listed <ArrowUpRight size={18} aria-hidden/>
-            </a> : <>
+            </a> : siteStatus || <>
               <p>No sites listed yet. Projects may still exist here.</p>
               {area && <a href={"/?impact="+area.state}>Explore {placeName(area.state)} <ArrowRight size={17} aria-hidden/></a>}
             </>}
@@ -78,6 +78,6 @@ export function Region({place, sites, theme, openPicker, changePlace}: {
         <Locator place={place} theme={theme} sites={sites} openPicker={openPicker} changePlace={changePlace}/>
       </div>
     </div>
-    {!area && <Counties key={place} state={place} sites={sites}/>}
+    {!area && !siteStatus && <Counties key={place} state={place} sites={sites}/>}
   </>;
 }

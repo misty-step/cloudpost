@@ -1,5 +1,5 @@
 import { communities, localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
-import type { ImpactTopic, ImpactSeries, ImpactResponse, ProjectMilestone } from "@shared/types";
+import type { ImpactTopic, ImpactSeries, ProjectMilestone } from "@shared/types";
 
 export const topics = {
   buildings: "Buildings", water: "Water use", electricity: "Power use",
@@ -84,10 +84,4 @@ export function defaultTopic(place: string): ImpactTopic {
     case "US": return "electricity";
     default: return "electricity-price";
   }
-}
-
-export async function readCommunity(_: boolean, signal: AbortSignal): Promise<ImpactResponse> {
-  const response = await fetch("/api/impact", {signal});
-  if (!response.ok) throw new Error("Community evidence unavailable");
-  return response.json();
 }

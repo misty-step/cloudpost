@@ -1,5 +1,6 @@
-import { ALL_FACILITIES } from "../data/index.ts";
+import { dailyPicks } from "../shared/featured.ts";
 import { buildEdition, decodeStories } from "../shared/edition.ts";
+import { localArea } from "../shared/query.ts";
 import type { StoryEdition } from "../shared/types.ts";
 import { communityReport } from "./impact.ts";
 import { localEdition } from "./local.ts";
@@ -24,7 +25,32 @@ export async function storyEdition(live: boolean): Promise<StoryEdition> {
   const local = await localEdition(false);
   const data = communityReport();
   if (local) data.local = {day:local.day,records:local.records};
+  const { ALL_FACILITIES } = await import("../data/index.ts");
   const edition = buildEdition(data,ALL_FACILITIES,null);
   if (live && !previous) previous = edition;
+  return edition;
+}
+
+export function scopeStoryEdition(
+  edition: StoryEdition,
+  opts: { scope?: "home" | "place"; place?: string },
+): StoryEdition {
+  if (opts.scope === "home") {
+    const {picks, localStoryCount} = dailyPicks(edition);
+    return { ...edition, stories: picks, scope: "home", localStoryCount };
+  }
+
+  if (opts.place && opts.place !== "US") {
+    const place = opts.place;
+    return {
+      ...edition,
+      stories: edition.stories.filter(s => s.place === place),
+      commitments: edition.commitments.filter(
+        c => c.place === place || localArea(c.place)?.state === place,
+      ),
+      scope: "place",
+    };
+  }
+
   return edition;
 }

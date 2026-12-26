@@ -11,6 +11,9 @@ export function celsiusToFahrenheit(tempC: number): number {
 /**
  * Stull (2011) empirical wet-bulb temperature approximation from dry-bulb
  * temperature (°C) and relative humidity (%).
+ *
+ * Clamped to never exceed dry-bulb temperature (Tw <= T), correcting Stull's
+ * positive bias near 100% RH and in sub-zero dry air.
  */
 export function computeWetBulbC(
   tempC: number | null | undefined,
@@ -43,7 +46,11 @@ export function computeWetBulbC(
   if (!Number.isFinite(tw)) {
     return null;
   }
-  return round1(tw);
+
+  // Rounding alone can overshoot a dry-bulb reading with finer precision.
+  const rounded = round1(tw);
+  const bounded = rounded > t ? Math.floor(t * 10) / 10 : rounded;
+  return bounded === 0 ? 0 : bounded;
 }
 
 export function classifyThermalRegime(

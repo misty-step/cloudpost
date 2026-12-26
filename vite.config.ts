@@ -14,12 +14,23 @@ export default defineConfig({
     outDir: "dist/client",
     emptyOutDir: true,
     sourcemap: true,
-    chunkSizeWarningLimit: 1100,
+    // start.ts imports the renderer directly. Vite also generates modulepreload
+    // links for dynamic imports unless their dependency list excludes it.
+    modulePreload: {
+      resolveDependencies: (_, deps) => deps.filter(file => !file.includes("/react-dom-")),
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          maplibre: ["maplibre-gl"],
-          react: ["react", "react-dom"],
+        manualChunks(id) {
+          if (id.includes("/node_modules/react-dom/") || id.includes("/node_modules/scheduler/")) {
+            return "react-dom";
+          }
+          // Keep the CommonJS interop helper with React. Putting it in the
+          // renderer creates a cycle that can fail if React evaluates first.
+          if (id.includes("/node_modules/react/") || id.includes("commonjsHelpers.js")) return "react";
+          if (id.includes("/node_modules/maplibre-gl/")) {
+            return "maplibre";
+          }
         },
       },
     },

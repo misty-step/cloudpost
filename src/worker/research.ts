@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { FacilityRecord, RatingScope } from "../shared/types.ts";
 import { isCalendarDate } from "../shared/validate.ts";
-import { getFacilityRecordById } from "../data/index.ts";
+import { getFacilityRecordById } from "../data/catalog.ts";
 import { recordToIndexItem } from "../data/recordToIndexItem.ts";
 
 import { applyFindings, publish, type Ambiguity, type Finding } from "../data/publication.ts";
