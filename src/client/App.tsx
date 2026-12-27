@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Map as MapIcon, Search } from "lucide-react";
 import { FeedbackButton } from "./components/Feedback";
 import { ThemeControl } from "./components/ThemeControl";
@@ -6,9 +6,9 @@ import { WatchNavButton } from "./components/WatchControls";
 import { CopyLink, useAppearance } from "./lib/appearance";
 import { mapUrl } from "./lib/community";
 import { useRoute } from "./lib/navigation";
-import { readInitialUrlState } from "./lib/urlState";
+import { fetchFacilitiesIndex } from "./lib/api";
+import { readInitialUrlState, type ParsedUrlState } from "./lib/urlState";
 
-const Atlas = lazy(() => import("./components/Atlas").then(m => ({ default: m.Atlas })));
 const Community = lazy(() => import("./components/Community").then(m => ({ default: m.Community })));
 
 function RouteFallback() {
@@ -20,12 +20,42 @@ function RouteFallback() {
 
 export function App() {
   const route = useRoute();
-  if (route.atlas) {
-    return <Suspense fallback={<RouteFallback/>}>
-      <Atlas key={route.entry} initial={route.atlas} />
-    </Suspense>;
-  }
+  if (route.atlas) return <AtlasRoute key={route.entry} initial={route.atlas} />;
   return <Overview route={route} />;
+}
+
+function AtlasRoute({ initial }: { initial: ParsedUrlState }) {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [workspace, setWorkspace] = useState<React.ReactElement>();
+
+  useEffect(() => {
+    document.title = "Site map · Cloudpost";
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Start all three transfers on entry. The directory can open while
+    // MapLibre is still downloading, with its own Suspense boundary.
+    const index = fetchFacilitiesIndex(signal);
+    void import("./components/MapCanvas").catch(() => {});
+    Promise.all([import("./components/Atlas"), index])
+      .then(([{ Atlas }, data]) => {
+        if (!signal.aborted) setWorkspace(<Atlas initial={initial} data={data} />);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [attempt, initial]);
+
+  return workspace ?? <main className="loading" role="status">
+    <img width="32" alt="" src="/mark.svg"/>Cloudpost
+    {failed
+      ? <><p>Couldn’t load the site index.</p><button className="pill primary" onClick={() => {
+        setFailed(false);
+        setAttempt(n => n + 1);
+      }}>Try again</button><FeedbackButton/></>
+      : <p>Loading the atlas…</p>}
+  </main>;
 }
 
 function Overview({route}: {route: ReturnType<typeof useRoute>}) {

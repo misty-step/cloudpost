@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { Activity, ArrowLeft, Check, Download, Layers, Plus, X } from "lucide-react";
 import type { FacilitiesIndexApiResponse } from "@shared/types";
 import { areaOf, filterFacilityIndex } from "@shared/query";
-import { fetchFacilitiesIndex } from "../lib/api";
 import { CopyLink, useAppearance } from "../lib/appearance";
 import { BASEMAP_OPTIONS, DEFAULT_FILTERS, LENS_OPTIONS } from "../lib/constants";
 import { buildFacilityExportUrl, filterFacilities, filterParams, hasActiveFilters, sortSites } from "../lib/filters";
@@ -15,8 +14,7 @@ import { FeedbackButton } from "./Feedback";
 import { Segment } from "./Segment";
 import { ThemeControl } from "./ThemeControl";
 
-const loadMap = () => import("./MapCanvas").then(m => ({ default: m.MapCanvas }));
-const MapCanvas = lazy(loadMap);
+const MapCanvas = lazy(() => import("./MapCanvas").then(m => ({ default: m.MapCanvas })));
 const ComparisonModal = lazy(() => import("./ComparisonModal").then(m => ({ default: m.ComparisonModal })));
 const LivePulseModal = lazy(() => import("./LivePulseModal").then(m => ({ default: m.LivePulseModal })));
 
@@ -49,34 +47,7 @@ function Dialog({ panel, children, close }: { panel: Panel; children: ReactNode;
   </dialog>;
 }
 
-export function Atlas({ initial }: { initial: ParsedUrlState }) {
-  const [data, setData] = useState<FacilitiesIndexApiResponse>();
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    document.title = "Site map · Cloudpost";
-    // Start the map chunk alongside the index. React.lazy handles import errors.
-    void loadMap().catch(() => {});
-    const controller = new AbortController();
-    fetchFacilitiesIndex(controller.signal).then(setData).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
-    });
-    return () => controller.abort();
-  }, []);
-
-  if (!data) {
-    return <main className="loading" role="status">
-      <img width="32" alt="" src="/mark.svg"/>Cloudpost
-      {failed
-        ? <><p>Couldn’t load the site index.</p><button className="pill primary" onClick={() => location.reload()}>Try again</button><FeedbackButton/></>
-        : <p>Loading the atlas…</p>}
-    </main>;
-  }
-
-  return <AtlasWorkspace data={data} initial={initial} />;
-}
-
-function AtlasWorkspace({ data, initial }: { data: FacilitiesIndexApiResponse; initial: ParsedUrlState }) {
+export function Atlas({ data, initial }: { data: FacilitiesIndexApiResponse; initial: ParsedUrlState }) {
   const [mode, setMode] = useState(initial.theme);
   const theme = useAppearance(mode);
   const [view, setView] = useState(initial.view);

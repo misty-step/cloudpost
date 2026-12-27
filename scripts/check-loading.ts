@@ -60,10 +60,24 @@ try {
     });
     assert.ok(sizes.json > 0 && sizes.json < 500_000);
 
-    const [geography] = await Promise.all([
-      page.waitForResponse("**/data/us-map.geojson"),
-      page.goto(new URL("/?map=1", base).href),
-    ]);
+    // Hold the atlas chunk. Neither the index nor MapLibre may wait on it.
+    let releaseAtlas!: () => void;
+    const pending = new Promise<void>(resolve => { releaseAtlas = resolve; });
+    await page.route("**/assets/Atlas-*.js", async route => {
+      await pending;
+      await route.continue();
+    }, {times:1});
+    try {
+      await Promise.all([
+        page.waitForRequest("**/assets/Atlas-*.js"),
+        page.waitForRequest("**/assets/maplibre-*.js"),
+        page.waitForRequest("**/api/facilities?view=index"),
+        page.goto(new URL("/?map=1", base).href, { waitUntil: "domcontentloaded" }),
+      ]);
+    } finally {
+      releaseAtlas();
+    }
+    const geography = await page.waitForResponse("**/data/us-map.geojson");
     assert.ok(geography.ok());
     const canvas = await page.waitForSelector(".atlas-map canvas");
     const links = await page.locator(".mast .page-links a").evaluateAll(nodes => nodes.map(node => {
@@ -127,7 +141,13 @@ try {
     await page.getByRole("link", {name:"Search source records"}).click();
     await page.locator(".record-room").waitFor();
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    assert.equal(documents, 2);
+    // An HTML fallback in place of JSON must allow an in-place retry.
+    await page.route("**/api/facilities?view=index", route =>
+      route.fulfill({ contentType:"text/html", body:"<html></html>" }), {times:1});
+    await page.getByRole("link", {name:"Site map", exact:true}).click();
+    await button("Try again").click();
+    await results.waitFor();
+    assert.equal(documents, 2, "Retry replaced the document");
     assert.deepEqual(errors, []);
     console.log(width, "px passed, decoded homepage bytes", sizes);
     await page.close();
