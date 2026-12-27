@@ -1,8 +1,8 @@
 # Nightly research
 
 [GitHub Actions](https://github.com/misty-step/cloudpost/actions/workflows/research.yml)
-runs daily at 10:17 UTC on hosted Linux. Trigger an extra run from main with
-`gh workflow run research.yml --ref main`. The job needs no Mac, personal login
+runs daily at 10:17 UTC on hosted Linux. Trigger an extra run on the default branch with
+`gh workflow run research.yml`. The job needs no Mac, personal login
 session or Cloudflare deployment key. Cloudflare checks for a new receipt every ten minutes.
 
 [The latest run](https://cloudpost.mistystep.io/api/research) shows new
@@ -83,7 +83,7 @@ dependencies pinned in the workflow and run
 
 ## Research every missing site
 
-Run `gh workflow run site-sweep.yml --ref main` to start an individual sweep.
+Run `gh workflow run site-sweep.yml` to start an individual sweep.
 GitHub Actions pins one inventory and distributes its missing IDs across
 16 runners. In Loudoun County, the nightly job also checks
 [public address points](https://logis.loudoun.gov/metadata/Address.html)
@@ -97,7 +97,7 @@ Completion starts the publication workflow. It verifies the originating
 repository, branch and workflow, checks retrieved documents against the
 search logs and keeps original cases even if a site was covered meanwhile.
 Within the retention period use
-`gh workflow run research.yml --ref main -f sweep=RUN_ID` to reassess the
+`gh workflow run research.yml -f sweep=RUN_ID` to reassess the
 partitions and retry up to 180 sites without readable documents. Up to 80
 outstanding IDs return each night in addition to the normal rotation.
 
@@ -263,7 +263,7 @@ full search of all listed places using a combined query. Reuse successful
 leads from a previous full search by adding `-f resume=RUN_ID`.
 
 ```sh
-gh workflow run local-discovery.yml --ref main -f full=true
+gh workflow run local-discovery.yml -f full=true
 ```
 
 The search step resolves eligible domains against the
@@ -322,7 +322,7 @@ for each area's record counts, supplemental web-search status and the
 number of years with published federal payroll observations in the baseline.
 The `beyondDirectory` counts exclude PeeringDB directory events. A match can
 be a projection or a reported policy concern. A missing record is a gap.
-Run `gh workflow run local.yml --ref main -f discovery=RUN_ID` to recheck
+Run `gh workflow run local.yml -f discovery=RUN_ID` to recheck
 publications with a completed discovery run. New source families with other
 formats still need a compatible reader.
 
@@ -333,7 +333,7 @@ reads the latest validated local and annual editions and the public facility
 records. It checks every community with listings, including overlapping city
 and county pages. A failed research run can leave older evidence in place.
 Check the reporting periods and the dates of both inputs. Use
-`gh workflow run stories.yml --ref main` to rebuild from those sources.
+`gh workflow run stories.yml` to rebuild from those sources.
 
 The [story builder](../src/shared/storyEngine.ts) compares like units and
 periods, ranks the candidates and selects up to three different topics per
@@ -359,7 +359,7 @@ separates local stories, wider context, commitments and pending web searches.
 ## Public records
 
 [Public records](../.github/workflows/records.yml) runs at 11:41 UTC on
-GitHub Actions. Run it on demand with `gh workflow run records.yml --ref main`.
+GitHub Actions. Run it on demand with `gh workflow run records.yml`.
 The verification job has read access. It reads the local, annual, field note
 and site releases, checks identities against the catalog, runs the source
 adapters, joins the evidence and verifies SQLite integrity. A separate job
