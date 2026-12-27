@@ -1,11 +1,11 @@
 {
-  "day": "2026-12-26",
-  "run": "51933874577",
+  "day": "2026-12-27",
+  "run": "52094076160",
   "counts": {
     "writtenAdapters": 0,
     "reusedAdapters": 6,
     "adapterChecks": 2259,
-    "unsupportedAdapters": 9,
+    "unsupportedAdapters": 7,
     "bulkTargets": 2151,
     "bulkRechecked": 15,
     "bulkChecked": 2151,
@@ -16,13 +16,13 @@
     "bulkRows": 7880,
     "bulkFailures": 0,
     "individualSupplemented": 0,
-    "individualTargets": 65,
-    "individualSearched": 65,
+    "individualTargets": 66,
+    "individualSearched": 66,
     "individualRead": 65,
-    "individualDocuments": 80,
+    "individualDocuments": 83,
     "individualLeads": 0,
-    "individualRetries": 0,
-    "gapSearches": 72,
+    "individualRetries": 1,
+    "gapSearches": 68,
     "benchmarks": 73,
     "benchmarkCandidates": 0,
     "benchmarkFailures": 0,
@@ -37,10 +37,10 @@
     "water": 114,
     "power": 386,
     "both": 48,
-    "assigned": 108,
-    "searched": 108,
-    "documents": 134,
-    "withFigures": 76,
+    "assigned": 97,
+    "searched": 97,
+    "documents": 133,
+    "withFigures": 73,
     "inventory": 89,
     "matched": 89,
     "differences": 0,
@@ -2050,5 +2050,7 @@
     "im3-va-ntt-va8": "44700 GIGABIT PLZ",
     "im3-va-sentinel-ashburn-building-2": "44525 LOW LATENCY LN"
   },
-  "retry": []
+  "retry": [
+    "im3-wa-centeris-sh2-build-to-suit"
+  ]
 }
