@@ -1,0 +1,5 @@
+id = "atlas-parity"
+trigger = "release"
+action = "On the release preview compare a filtered site list, CSV and GeoJSON by ID. Open a site, return to its row, then follow a project to Source records and clear its filter. Run scripts/check-loading.ts in Chrome at both widths."
+fence = "Use public reads and reversible filters only. Keep reported and proposed MW outside verified totals. Leave mail, watches, publication jobs and production data untouched."
+proof = "Attach the revision, query, matching row counts and ID differences, the two Chrome captures and any reload, lost position or attribution mismatch."

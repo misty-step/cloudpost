@@ -9,7 +9,7 @@ usage() {
 Usage: ./scripts/check <command>
 
 Commands:
-  doctor   Verify toolchain, dependencies, core repository files, and DESIGN.md/tokens.css parity
+  doctor   Verify toolchain, dependencies, core repository files, and intent/design/DESIGN.md/tokens.css parity
   fast     Run TypeScript typecheck, Bun unit/integration tests, static data validation, and Vite build (<120s)
   verify   Run fast checks + live network data verification + CLI smoke + local wrangler dev HTTP smoke (<300s)
 EOF
@@ -38,7 +38,7 @@ cmd_doctor() {
     vite.config.ts
     wrangler.jsonc
     SPEC.md
-    DESIGN.md
+    intent/design/DESIGN.md
     AGENTS.md
     README.md
     migrations/0001_live_observatory.sql

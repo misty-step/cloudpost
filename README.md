@@ -177,3 +177,20 @@ field names and [the query implementation](src/shared/query.ts) for formats.
 
 Use `/api/grid/live`, `/api/pulse/live?window=7d`, `/api/telemetry/summary`
 and `/api/telemetry/live?facilityId=meta-richland-parish-hyperion` for observations.
+
+## Overmind checks
+
+Numbered [domain promises](intent/) use permanent file-stem/number IDs.
+The [design contract](intent/design/DESIGN.md) travels separately.
+[Standing orders](automations/) select the shared packs and complement
+the existing publication workflows. The [visitor walks](automations/simulacra/)
+separate the visitor's task from observer checks. Assigned coverage alone
+does not establish that the walks passed.
+
+For the foundations Live Feel probe use `.q-tabs button:nth-of-type(2)`
+on the deployed HTTPS root and `.lenses button:nth-of-type(2)` on
+`/?map=1`. Also try `.front-mast a[href*="map"]` from the root.
+Check cold and warm timings, concurrent transfers, immutable hashed assets,
+feedback under 100 ms and zero reloads or scroll drift. Run
+`CHROME_PATH=/usr/bin/google-chrome bun scripts/check-loading.ts` against
+the local production build to check the inner scrolling panes and Back.

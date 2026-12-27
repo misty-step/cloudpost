@@ -64,6 +64,17 @@ plain-language labels. Select a state and a result to narrow the same list.
 Keep research leads one step away and label them before a reader expands a
 record. The ten initial awards are historical references.
 
+## Marmalade reference
+
+Use the Cloudflare favorite in [Marmalade](https://marmalade.mistystep.io/)
+(`overmind look ref-cloudflare`) to judge the quiet space around the opening
+question and how one saturated accent draws the eye. Here that accent is
+cobalt and the field is geographic. At 390 × 844 check the search, film
+and state outlines together. At 1440 × 900 check the reading order across
+the two columns. A replacement visual direction can change that treatment
+while preserving the meaning of counts, the visible limits of evidence,
+keyboard access and the reader's place.
+
 ## Tokens
 
 The following is Manaburn’s stylesheet, vendored alongside its fonts and
