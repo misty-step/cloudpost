@@ -200,3 +200,6 @@ Check cold and warm timings, concurrent transfers, immutable hashed assets,
 feedback under 100 ms and zero reloads or scroll drift. Run
 `CHROME_PATH=/usr/bin/google-chrome bun scripts/check-loading.ts` against
 the local production build to check the inner scrolling panes and Back.
+
+[Production Live Feel results for 3ae452a](docs/live-feel-2026-12-27.md)
+include the Chrome commands and timings for all five runs.
