@@ -3,6 +3,7 @@ import { Activity, ArrowUpRight, BriefcaseBusiness, Building2, ChevronDown, Drop
 import { localArea, placeName, placeParams, STATE_NAMES } from "@shared/query";
 import { hasPowerFigure, hasWaterFigure } from "@shared/fleet";
 import type { EvidenceBook, FacilitiesIndexApiResponse, FacilitiesSummaryApiResponse, ImpactResponse, ImpactTopic, StoryEdition } from "@shared/types";
+import type { useRoute } from "../lib/navigation";
 import { getJson } from "../lib/api";
 import { communityId, defaultTopic, mapUrl, number, relevantSeries, topics } from "../lib/community";
 import type { ResolvedTheme } from "../lib/types";
@@ -74,14 +75,15 @@ const titles: Record<ImpactTopic, string> = {
   jobs:"What do we know about jobs?", tax:"What do the tax records show?",
 };
 
-export function Community({ header, theme }: {
+export function Community({ header, theme, route }: {
+  route: ReturnType<typeof useRoute>;
   theme: ResolvedTheme; header: (place: string, open: () => void, about: () => void, home: boolean) => React.ReactNode;
 }) {
   const about = useRef<HTMLDialogElement>(null);
   const openAbout = () => about.current?.showModal();
   const heroSearch = useRef<HTMLInputElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [params, setParams] = useState(()=>new URLSearchParams(location.search));
+  const {params, navigate, action, scroll} = route;
   const input = params.get("impact") ?? "";
   const place = communityId(input);
   const area = localArea(place);
@@ -144,18 +146,9 @@ export function Community({ header, theme }: {
     Object.hasOwn(STATE_NAMES,selectedState) ? selectedState : place;
   const entries = edition?.commitments.filter(c=>tracking==="US" || c.place===tracking || localArea(c.place)?.state===tracking) ?? [];
   const pane = useRef<HTMLElement>(null);
-  const moving = useRef(false);
-  const focusView = useRef(params.has("view")||params.has("case"));
+  const focusView = useRef(false);
+  const restore = useRef<number | undefined>(undefined);
   const rows = relevantSeries(data?.series ?? [], place, topic);
-  const navigate = (next: URLSearchParams, push = true) => {
-    if (push) {
-      moving.current = true;
-      focusView.current = next.has("view")||next.has("case");
-      window.history.replaceState({scroll:pane.current?.scrollTop}, "");
-      window.history.pushState(null, "", next.size ? "/?" + next : "/");
-    } else window.history.replaceState(null, "", "/?" + next);
-    setParams(next);
-  };
   const change = (values: Record<string, string | null>, push=false) => {
     const next = new URLSearchParams(params);
     next.set("impact",place);
@@ -171,18 +164,23 @@ export function Community({ header, theme }: {
       navigate(new URLSearchParams({impact:key, ...(requested ? {topic:requested} : {}),...(view ? {view} : {})}));
     }
   };
-  useEffect(()=>{
-    const back = () => { moving.current = true; setParams(new URLSearchParams(location.search)); };
-    window.addEventListener("popstate",back);
-    return () => window.removeEventListener("popstate",back);
-  },[]);
   useLayoutEffect(()=>{
     document.title = placeName(place) + " · Cloudpost";
-    if (!moving.current) return;
-    moving.current = false;
+    focusView.current = action !== "replace" && scroll === undefined && (params.has("view") || params.has("case"));
+    restore.current = scroll;
+    if (action === "replace" || action === "initial") return;
     pane.current?.focus({preventScroll:true});
-    pane.current?.scrollTo(0,window.history.state?.scroll ?? 0);
-  },[place,params]);
+    pane.current?.scrollTo(0, scroll ?? 0);
+  },[place,params,action,scroll]);
+  // Back can mount a short loading state before the previous reading arrives.
+  useLayoutEffect(()=>{
+    const target = restore.current;
+    if (target === undefined || !pane.current) return;
+    pane.current.scrollTop = target;
+    if (pane.current.scrollTop === target || !(loading || checking || publishing || sites.loading)) {
+      restore.current = undefined;
+    }
+  },[params,loading,checking,publishing,sites.loading]);
   useEffect(()=>{
     if (!focusView.current || !data || checking) return;
     focusView.current=false;
@@ -205,13 +203,7 @@ export function Community({ header, theme }: {
     {header(place, openPicker, openAbout, isHome)}
     <About dialog={about} data={data} edition={edition}/>
     <PlaceSearch variant="popover" open={pickerOpen} onClose={() => setPickerOpen(false)} place={place} onPick={changePlace}/>
-    <main className="community" tabIndex={-1} ref={pane} onClick={e=>{
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/?impact="],a[href="/"]');
-      if (!link || link.target || link.hasAttribute("download")) return;
-      e.preventDefault();
-      navigate(new URLSearchParams(link.search));
-    }}>
+    <main className="community" tabIndex={-1} ref={pane}>
       {archive ? <Records key={place} place={place} params={params} change={change}/> : !exploring ? <>
         {data && !sitesUnavailable && (!isHome || data.visit) && <SinceVisit data={data} place={place} sites={list} openTopic={viewTopic}/>}
         {place==="US" ?

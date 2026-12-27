@@ -127,6 +127,7 @@ try {
   await page.goBack();
   await front.locator('a[href="/?impact=prince-william"]').click();
   const months = page.locator(".fs-months button");
+  await months.first().waitFor(); // The scoped county response arrives after navigation.
   assert.equal(await months.count(), 12);
   await months.nth(5).focus();
   await page.keyboard.press("Home");

@@ -15,7 +15,8 @@ import { FeedbackButton } from "./Feedback";
 import { Segment } from "./Segment";
 import { ThemeControl } from "./ThemeControl";
 
-const MapCanvas = lazy(() => import("./MapCanvas").then(m => ({ default: m.MapCanvas })));
+const loadMap = () => import("./MapCanvas").then(m => ({ default: m.MapCanvas }));
+const MapCanvas = lazy(loadMap);
 const ComparisonModal = lazy(() => import("./ComparisonModal").then(m => ({ default: m.ComparisonModal })));
 const LivePulseModal = lazy(() => import("./LivePulseModal").then(m => ({ default: m.LivePulseModal })));
 
@@ -53,6 +54,9 @@ export function Atlas({ initial }: { initial: ParsedUrlState }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    document.title = "Site map · Cloudpost";
+    // Start the map chunk alongside the index. React.lazy handles import errors.
+    void loadMap().catch(() => {});
     const controller = new AbortController();
     fetchFacilitiesIndex(controller.signal).then(setData).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
