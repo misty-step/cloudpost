@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   discover:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,10 +32,13 @@ jobs:
         if: inputs.resume
         env:
           GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PRIOR: ${{ inputs.resume }}
         run: |
           [[ "$PRIOR" =~ ^[0-9]{1,14}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRIOR" | jq -e '.path == ".github/workflows/local-discovery.yml" and .event == "workflow_dispatch" and .head_branch == "main" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRIOR" | jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$DEFAULT_BRANCH" '
+            .path == ".github/workflows/local-discovery.yml" and .event == "workflow_dispatch" and
+            .head_repository.full_name == $repo and .head_branch == $branch and .conclusion == "success"'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: inputs.resume
         with:
