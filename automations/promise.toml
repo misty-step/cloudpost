@@ -1,0 +1,5 @@
+id = "promise"
+trigger = "promise"
+action = "On a Cloudpost intent change on master, read the supplied diff, matching visitor walks, SPEC.md and relevant evidence rules in docs/research.md. Check each affected ID against the product. Join an existing repair for that ID or reconcile the smallest confirmed gap. Leave working behavior alone."
+fence = "Preserve every existing route, test, export, citation and D1 record. Do not edit intent or visitor walks, run publication, send mail or change live accounts."
+proof = "Tie the changed IDs and revision to the matching independent walks and test results. For an interaction change include Chrome evidence at 1440 and 390 pixels and the deployed HTTPS Live Feel result. Distinguish assignments from observed outcomes."

@@ -1,5 +1,7 @@
 # Evidence Clarity Polish and Contextual County & Commitment Follows
 
+Polish the four concrete usability frictions surfaced by independent readers on Cloudpost and give returning residents, reporters, and civic officials an effortless way to follow open data-center commitments for updates—while keeping all reading 100% anonymous.
+
 1. **100% anonymous reading stays sacred:** Visitors never hit a sign-in prompt or heavy account chrome just to browse counties, commitments, charts, or source records.
 2. **Visible active project filter in Source records:** Whenever a reader arrives at Source records scoped to a specific commitment or deal, display that active filter clearly as a removable filter pill instead of showing dropdowns that all say "All" next to a single record.
 3. **Consistent source attribution:** Reconcile primary government records versus secondary news attributions so a record never displays conflicting source badges or labels.
