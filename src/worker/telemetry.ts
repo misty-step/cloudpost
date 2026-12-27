@@ -209,7 +209,9 @@ export async function fetchStationWeather(
         thermalRegime: latest?.thermalRegime ?? "unavailable",
         sourceUrl,
         status: "degraded",
-        error: "Latest NOAA observation is missing temperature or relative humidity",
+        error: latest
+          ? "Recent NOAA observations lack a usable temperature and humidity pair"
+          : "NOAA returned no observations",
       };
     }
 
@@ -257,6 +259,7 @@ interface UsgsFeatureProperties {
   monitoring_location_name?: string;
   site_name?: string;
   statistic_id?: string;
+  qualifier?: string[] | null;
   time?: string;
   value?: string | number | null;
 }
@@ -301,7 +304,8 @@ function parseUsgsFeatureToHydrology(
 
   const rawVal = props.value;
   const parsedVal =
-    rawVal === null || rawVal === undefined || rawVal === "" ? Number.NaN : Number(rawVal);
+    typeof rawVal === "number" || (typeof rawVal === "string" && rawVal.trim())
+      ? Number(rawVal) : Number.NaN;
   const observedAt = typeof props.time === "string" ? props.time : null;
   const siteName =
     props.monitoring_location_name ??
@@ -310,9 +314,15 @@ function parseUsgsFeatureToHydrology(
     null;
 
   if (!Number.isFinite(parsedVal)) {
+    const flags = Array.isArray(props.qualifier) ? props.qualifier : [];
+    const reasons = [];
+    if (flags.includes("ICE")) reasons.push("ice");
+    if (flags.includes("EQUIP")) reasons.push("equipment problems");
     return buildDegradedHydrology(
       siteId,
-      `USGS-${siteId} returned non-numeric discharge value`,
+      reasons.length
+        ? `USGS flagged ${reasons.join(" and ")}`
+        : `USGS-${siteId} returned no numeric discharge value`,
       { siteName, observedAt },
     );
   }
@@ -386,12 +396,31 @@ export async function fetchBasinHydrology(
   }
 }
 
-async function fetchBatchedBasinHydrology(
+export async function fetchBatchedBasinHydrology(
   siteIds: string[],
   opts: TelemetryFetchOptions = {},
 ): Promise<Record<string, LiveBasinHydrology>> {
+  // Keep the summary to one request and let verification check the whole list.
+  const readings: Record<string, LiveBasinHydrology> = {};
+  for (let i = 0; i < siteIds.length; i += SUMMARY_MAX_USGS_GAUGES) {
+    const batch = siteIds.slice(i, i + SUMMARY_MAX_USGS_GAUGES);
+    const results = await fetchGaugeBatch(batch, opts);
+    Object.assign(readings, results);
+    if (results[batch[0]].error?.includes("HTTP 429")) {
+      for (const id of siteIds.slice(i + batch.length)) {
+        readings[id] = buildDegradedHydrology(id, "Skipped after USGS returned HTTP 429");
+      }
+      break;
+    }
+  }
+  return readings;
+}
+
+async function fetchGaugeBatch(
+  siteIds: string[],
+  opts: TelemetryFetchOptions,
+): Promise<Record<string, LiveBasinHydrology>> {
   const gauges: Record<string, LiveBasinHydrology> = {};
-  if (siteIds.length === 0) return gauges;
 
   const uncached: string[] = [];
   if (!opts.refresh) {

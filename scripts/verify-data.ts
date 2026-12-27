@@ -11,13 +11,14 @@ import {
 } from "../src/data/index.ts";
 import type { FacilityRecord, IsoRegion } from "../src/shared/types.ts";
 import {
+  isSafeHttpUrl,
   validateFacilities,
   validateFacilityIndex,
   validateFootprints,
   validateIsoRegions,
 } from "../src/shared/validate.ts";
 import { fetchRegulatoryFeed } from "../src/worker/regulatory.ts";
-import { fetchBasinHydrology, fetchStationWeather } from "../src/worker/telemetry.ts";
+import { fetchBatchedBasinHydrology, fetchStationWeather } from "../src/worker/telemetry.ts";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
@@ -45,16 +46,27 @@ const LEGACY_ZONE_KINDS = new Set([
 interface UrlCheckOutcome {
   url: string;
   status: number | null;
-  category: "ok" | "bot_guarded" | "broken";
+  category: "ok" | "bot_guarded" | "broken" | "unavailable";
   detail?: string;
 }
 
-async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOutcome> {
+function httpOutcome(url: string, status: number): UrlCheckOutcome {
+  if (status >= 200 && status < 300) return { url, status, category: "ok" };
+  const category = status === 403 || status === 429 ? "bot_guarded"
+    : status === 404 || status === 410 ? "broken" : "unavailable";
+  return { url, status, category, detail: `HTTP ${status}` };
+}
+
+export async function checkSingleUrl(
+  url: string, timeoutMs = 8000,
+  fetchFn: (url: string, init: RequestInit) => Promise<Response> = fetch,
+): Promise<UrlCheckOutcome> {
+  if (!isSafeHttpUrl(url)) return { url, status: null, category: "broken", detail: "Invalid URL" };
   const attempt = async (method: "HEAD" | "GET"): Promise<Response> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      return await fetch(url, {
+      return await fetchFn(url, {
         method,
         redirect: "follow",
         headers: {
@@ -69,36 +81,13 @@ async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOu
   };
 
   try {
-    let res: Response;
-    try {
-      res = await attempt("HEAD");
-      // Some municipal document systems return a 404 for HEAD on a valid PDF.
-      if ([400, 403, 404, 405, 406].includes(res.status)) {
-        await res.body?.cancel();
-        res = await attempt("GET");
-      }
-    } catch {
-      res = await attempt("GET");
-    }
-    const status = res.status;
+    // A publisher may reject HEAD even with a 404 or 503 on a working page.
+    const head = await attempt("HEAD").catch(() => null);
+    await head?.body?.cancel();
+    if (head && (head.ok || head.status === 429)) return httpOutcome(url, head.status);
+    const res = await attempt("GET");
     await res.body?.cancel();
-    if (status >= 200 && status < 400) {
-      return { url, status, category: "ok" };
-    }
-    if (status === 403 || status === 429) {
-      return {
-        url,
-        status,
-        category: "bot_guarded",
-        detail: `HTTP ${status}`,
-      };
-    }
-    return {
-      url,
-      status,
-      category: "broken",
-      detail: `HTTP ${status}`,
-    };
+    return httpOutcome(url, res.status);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Network error";
     if (msg.includes("TooManyRedirects")) {
@@ -106,7 +95,7 @@ async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOu
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const manual = await fetch(url, {
+          const manual = await fetchFn(url, {
             method: "GET",
             redirect: "manual",
             headers: { "User-Agent": BROWSER_UA },
@@ -126,15 +115,52 @@ async function checkSingleUrl(url: string, timeoutMs = 8000): Promise<UrlCheckOu
           clearTimeout(timer);
         }
       } catch {
-        // Fall through to broken report.
+        // Keep the original error below.
       }
     }
     return {
       url,
       status: null,
-      category: "broken",
-      detail: msg,
+      category: "unavailable",
+      detail: err instanceof Error && err.name === "AbortError" ? `Timeout after ${timeoutMs}ms` : msg,
     };
+  }
+}
+
+// Some publishers reset the connection or return 404 to Bun but serve the
+// same URL in Chrome. Only a direct success can clear the original failure.
+async function retryInBrowser(results: UrlCheckOutcome[]) {
+  const pending = results.filter(r =>
+    (r.category === "unavailable" && r.status === null) || r.status === 404 || r.status === 410,
+  );
+  const executablePath = process.env.CHROME_PATH || Bun.which("google-chrome") || Bun.which("chromium");
+  if (!pending.length || !executablePath) return;
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ executablePath });
+  try {
+    await mapPool(pending, 6, async result => {
+      const page = await browser.newPage({ javaScriptEnabled: false, acceptDownloads: false });
+      try {
+        await page.route("**/*", route => {
+          const req = route.request();
+          return req.isNavigationRequest() && req.frame() === page.mainFrame() && isSafeHttpUrl(req.url())
+            ? route.continue() : route.abort();
+        });
+        const response = await page.goto(result.url, { waitUntil: "commit", timeout: 8000 });
+        if (response?.ok() && !response.request().redirectedFrom()) {
+          result.status = response.status();
+          result.category = "ok";
+          delete result.detail;
+          console.log(`  - Chrome HTTP ${result.status} ${result.url}`);
+        }
+      } catch {
+        // A second transport error leaves the original failure in the report.
+      } finally {
+        await page.close();
+      }
+    });
+  } finally {
+    await browser.close();
   }
 }
 
@@ -293,12 +319,11 @@ async function main(): Promise<void> {
     `NOAA NWS curated stations: ${weatherResults.length - weatherFailures.length}/${weatherResults.length} live, ${weatherResults.filter(w => w.status === "stale").length} stale, ${weatherResults.filter(w => w.status === "degraded").length} unavailable`,
   );
   for (const w of weatherFailures) {
-    console.error(`  - NOAA ${w.stationId} ${w.status}: ${w.error ?? w.observedAt}`);
+    console.error(`  - NOAA ${w.stationId} ${w.status}: ${[w.observedAt, w.error].filter(Boolean).join(" · ")}`);
   }
 
-  const gaugeResults = await mapPool(uniqueGauges, 6, (id) =>
-    fetchBasinHydrology(id, { refresh: true, timeoutMs: 8000 }),
-  );
+  const gauges = await fetchBatchedBasinHydrology(uniqueGauges, { refresh: true, timeoutMs: 8000 });
+  const gaugeResults = uniqueGauges.map(id => gauges[id]);
   const gaugeRateLimited = gaugeResults.filter(
     (g) => g.status !== "live" && g.error?.includes("HTTP 429"),
   );
@@ -310,7 +335,7 @@ async function main(): Promise<void> {
     `USGS curated gauges: ${gaugeLiveCount}/${gaugeResults.length} live, ${gaugeRateLimited.length} rate-limited (HTTP 429), ${gaugeFailures.filter(g => g.status === "stale").length} stale, ${gaugeFailures.filter(g => g.status === "degraded").length} unavailable`,
   );
   for (const g of gaugeFailures) {
-    console.error(`  - USGS ${g.siteId} ${g.status}: ${g.error ?? g.observedAt}`);
+    console.error(`  - USGS ${g.siteId} ${g.status}: ${[g.observedAt, g.error].filter(Boolean).join(" · ")}`);
   }
 
   const regFeed = await fetchRegulatoryFeed({ refresh: true, timeoutMs: 8000 });
@@ -319,12 +344,19 @@ async function main(): Promise<void> {
   );
 
   const urlResults = await mapPool(uniqueUrls, 10, (url) => checkSingleUrl(url, 8000));
+  await retryInBrowser(urlResults).catch(err => {
+    console.warn("Chrome retry failed. Keeping unresolved link failures.", err.message);
+  });
+  const unavailableUrls = urlResults.filter(r => r.category === "unavailable");
   const okUrls = urlResults.filter((r) => r.category === "ok");
   const guardedUrls = urlResults.filter((r) => r.category === "bot_guarded");
   const brokenUrls = urlResults.filter((r) => r.category === "broken");
   console.log(
-    `Provenance & permit URLs (${uniqueUrls.length} unique curated): ${okUrls.length} OK (2xx/3xx), ${guardedUrls.length} bot-guarded (403/429), ${brokenUrls.length} broken`,
+    `Provenance & permit URLs (${uniqueUrls.length} unique curated): ${okUrls.length} OK (2xx), ${guardedUrls.length} bot-guarded (403/429), ${brokenUrls.length} broken, ${unavailableUrls.length} unavailable`,
   );
+  for (const b of unavailableUrls) {
+    console.error(`  - UNAVAILABLE [${b.detail}] ${b.url}`);
+  }
   for (const b of brokenUrls) {
     console.error(`  - BROKEN [${b.detail ?? "error"}] ${b.url}`);
   }
@@ -333,6 +365,7 @@ async function main(): Promise<void> {
     weatherFailures.length > 0 ||
     gaugeFailures.length > 0 ||
     regFeed.status !== "live" ||
+    unavailableUrls.length > 0 ||
     brokenUrls.length > 0
   ) {
     process.exit(1);
@@ -340,7 +373,7 @@ async function main(): Promise<void> {
   console.log("Live network verification PASSED.");
 }
 
-main().catch((err) => {
+if (import.meta.main) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

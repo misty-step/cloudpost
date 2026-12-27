@@ -7002,7 +7002,7 @@
           "docketOrPermitId": "HB-3546-2025",
           "date": "2025-06-16",
           "status": "Enacted Law",
-          "url": "https://olis.oregonlegislature.gov/liz/2025r1/Downloads/MeasureDocument/HB3546/Introduced"
+          "url": "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0323.pdf"
         },
         {
           "title": "OPUC Schedule 96 Data Center Rate Class Order",
@@ -7069,17 +7069,25 @@
         "id": "src-pge",
         "title": "PGE Secures Regulatory Approval for Schedule 96 Data Center Class",
         "publisher": "Portland General Electric",
-        "date": "2026-05-01",
+        "date": "2026-05-08",
         "kind": "utility_iso_record",
         "url": "https://portlandgeneral.com/news/2026-05-pge-secures-regulatory-approval-to-ensure-data-centers-pay-for-the-growth-they-drive"
       },
       {
         "id": "src-hb3546",
-        "title": "Oregon HB 3546 Measure Text (POWER Act)",
+        "title": "Oregon HB 3546 (POWER Act), 2025 Laws, chapter 323",
         "publisher": "Oregon Legislature",
         "date": "2025-06-16",
         "kind": "regulatory_filing",
-        "url": "https://olis.oregonlegislature.gov/liz/2025r1/Downloads/MeasureDocument/HB3546/Introduced"
+        "url": "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0323.pdf"
+      },
+      {
+        "id": "src-opuc-hb3546",
+        "title": "2025 Legislative Report, p. 9: POWER Act effective date and rate class",
+        "publisher": "Oregon Public Utility Commission",
+        "date": "2025-07-18",
+        "kind": "regulatory_filing",
+        "url": "https://www.oregon.gov/puc/Documents/2025-Legislative-Report.pdf#page=9"
       },
       {
         "id": "src-climatesol",
