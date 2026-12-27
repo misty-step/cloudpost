@@ -30,6 +30,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@actions/expressions": "0.3.62",
     "@cloudflare/workers-types": "^4.20250501.0",
     "@types/bun": "latest",
     "@types/geojson": "^7946.0.16",
