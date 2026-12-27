@@ -126,6 +126,12 @@ Apply local schema changes with
 | `bun run cli --help` | Query the catalog, sites and observations without a browser |
 | `bun run deploy` | Build and publish to Cloudflare using the existing account |
 
+Run `bun scripts/verify-data.ts --network` to check the sources alone. The
+verifier retries transport errors and missing pages in Chrome when available
+(`CHROME_PATH`, `google-chrome` or `chromium`). It disables page scripts and
+accepts only a direct 2xx response on retry. Both missing pages and unavailable
+publishers fail the check. A successful response establishes reachability only.
+
 ## Reader feedback
 
 Cloudpost emails each submission to the owner. Use Reply to reach the

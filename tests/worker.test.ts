@@ -19,7 +19,8 @@ import type {
 import { recordToIndexItem } from "../src/worker/dataset.ts";
 import { handleRequest, runScheduledIngest, type DatasetBundle } from "../src/worker/index.ts";
 import { stripHtmlTags } from "../src/worker/regulatory.ts";
-import { fetchTelemetrySummary } from "../src/worker/telemetry.ts";
+import { formatTimestamp } from "../src/client/lib/format.ts";
+import { fetchStationWeather, fetchBasinHydrology, fetchBatchedBasinHydrology, fetchTelemetrySummary } from "../src/worker/telemetry.ts";
 import { makeFixtureFacility, makeFixtureFootprint } from "./validate.test.ts";
 
 const MIGRATION_SQL = readFileSync(
@@ -462,6 +463,81 @@ describe("Worker API endpoints", () => {
     expect(status("2026-11-17T04:44:59Z")).toBe("stale");
     for (const time of [null, "not-a-date", "2026-11-17T05:45:01Z"]) {
       expect(status(time)).toBe("degraded");
+    }
+  });
+
+  test("old flows show their year and missing readings stay unavailable", async () => {
+    const observations = (properties?: object) => ({
+      refresh: true,
+      fetchFn: (async (_input: string | URL | Request) => Response.json({ features: properties ? [{ properties }] : [] })) as typeof fetch,
+    });
+    const old = await fetchBasinHydrology("02484650", observations({
+      time: "2002-05-08T04:00:00Z", value: "42600",
+    }));
+    expect(old.status).toBe("stale");
+    expect(formatTimestamp(old.observedAt)).toContain("2002");
+    const time = "2026-11-17T05:30:00Z";
+    for (const value of [null, " "]) {
+      const ice = await fetchBasinHydrology("12452990", observations({
+        time, value, qualifier: ["EQUIP", "ICE"],
+      }));
+      expect(ice).toMatchObject({
+        status: "degraded", observedAt: time, dischargeCfs: null,
+        error: "USGS flagged ice and equipment problems",
+      });
+    }
+    const zero = await fetchBasinHydrology("11102300", observations({ time, value: "0.00" }));
+    expect(zero).toMatchObject({ status: "live", dischargeCfs: 0 });
+    const empty = await fetchStationWeather("KDAW", observations());
+    expect(empty).toMatchObject({
+      status: "degraded", tempC: null, observedAt: null, error: "NOAA returned no observations",
+    });
+  });
+
+  test("verification batches every gauge and never borrows a missing site's flow", async () => {
+    const ids = Array.from({ length: 91 }, (_, i) => String(10000000 + i));
+    const requests: string[] = [];
+    let calls = 0;
+    const readings = await fetchBatchedBasinHydrology(ids, {
+      refresh: true,
+      fetchFn: (async (input: string | Request | URL) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        const sites = url.searchParams.get("monitoring_location_id")!.split(",");
+        calls++;
+        requests.push(...sites);
+        expect(sites.length).toBeLessThanOrEqual(25);
+        const features = sites.reverse().filter(id => id !== "USGS-" + ids[25]).map(id => ({
+          properties: {
+            monitoring_location_id: id, time: "2026-11-17T05:30:00Z", value: id.slice(-2),
+          },
+        }));
+        return Response.json({ features });
+      }) as typeof fetch,
+    });
+    expect(calls).toBe(4);
+    expect(requests).toEqual(ids.map(id => "USGS-" + id));
+    expect(Object.keys(readings)).toHaveLength(ids.length);
+    expect(readings[ids[25]]).toMatchObject({ status: "degraded", dischargeCfs: null });
+    expect(readings[ids[26]].dischargeCfs).toBe(26);
+    expect(readings[ids[90]].dischargeCfs).toBe(90);
+  });
+
+  test("a USGS rate limit stops further requests and leaves every gauge unavailable", async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => String(10000000 + i));
+    let calls = 0;
+    const readings = await fetchBatchedBasinHydrology(ids, {
+      refresh: true,
+      fetchFn: (async (_input: string | Request | URL) => {
+        calls++;
+        return new Response(null, { status: 429 });
+      }) as typeof fetch,
+    });
+    expect(calls).toBe(1);
+    expect(Object.keys(readings)).toHaveLength(ids.length);
+    for (const reading of Object.values(readings)) {
+      expect(reading.dischargeCfs).toBeNull();
+      expect(reading.status).toBe("degraded");
+      expect(reading.error).toContain("HTTP 429");
     }
   });
 
