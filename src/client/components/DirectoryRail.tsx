@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, Check, ChevronRight, Droplet, Plus, Search, Zap, SlidersHorizontal, X } from "lucide-react";
 import { hasPowerFigure, isProposalFacilityItem, classifyFacilityMwSplit, computeFleetSummary } from "@shared/fleet";
 import { localArea, placeName, STATE_NAMES } from "@shared/query";
 import type { FacilityIndexItem } from "@shared/types";
 import { ACTIVITY_WINDOW_OPTIONS, COOLING_ORDER, DEFAULT_FILTERS, ISO_ORDER, LIFECYCLE_ORDER, SORT_OPTIONS } from "../lib/constants";
-import { awaitingConnection, filterFacilities, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
+import { awaitingConnection, filterFacilities, filterParams, hasActiveFilters, isUndisclosedWater } from "../lib/filters";
 import { COOLING_LABELS, EPISTEMIC_LABELS, formatDate, formatMw, RATING_LABEL, LIFECYCLE_LABELS } from "../lib/format";
 import type { FilterState, SortKey } from "../lib/types";
 import { getResearch } from "../lib/api";
@@ -23,12 +23,18 @@ interface DirectoryProps {
 }
 
 export function DirectoryRail({ sites, filters, onFilter, onFilters, onCoverage, onSelect, pins, onPin }: DirectoryProps) {
-  const [limit, setLimit] = useState(50);
+  const [limit, setLimit] = useState(() => Math.max(50, history.state?.rows ?? 0));
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setLimit(50);
-    list.current?.scrollTo(0, 0);
-  }, [sites]);
+  // A new search starts at the top. Changing the lens or sort keeps the
+  // same results, including any extra pages the reader has opened.
+  const query = filterParams(filters).toString();
+  const previous = useRef(query);
+  useLayoutEffect(() => {
+    const changed = query !== previous.current;
+    previous.current = query;
+    if (changed) setLimit(50);
+    list.current?.scrollTo(0, changed ? 0 : history.state?.scroll ?? 0);
+  }, [query]);
   const power = sites.filter(hasPowerFigure).length;
   const water = sites.filter(s => !isUndisclosedWater(s)).length;
   const active = hasActiveFilters({ ...filters, q: "" });

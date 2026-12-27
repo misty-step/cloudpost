@@ -3,7 +3,18 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "immutable-assets",
+    // A wildcard also caches SPA fallback HTML for missing assets. Only
+    // grant a year to fingerprints actually emitted in this build.
+    generateBundle(_, bundle) {
+      const rules = Object.keys(bundle)
+        .filter(path => /^assets\/.+-[\w-]{8}\.(js|css|woff2)$/.test(path))
+        .sort()
+        .map(path => `/${path}\n  Cache-Control: public, max-age=31536000, immutable\n`);
+      this.emitFile({ type: "asset", fileName: "_headers", source: rules.join("") });
+    },
+  }],
   resolve: {
     alias: {
       "@shared": resolve(__dirname, "src/shared"),

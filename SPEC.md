@@ -161,7 +161,7 @@ are leads. Inspect the underlying source and match the specific site before
 publishing a fact. Preserve uncertainty and cite competing evidence. No mass
 date bumps. No silent replacement of an existing record after a failed fetch.
 
-Visual direction lives in [DESIGN.md](DESIGN.md).
+Visual direction lives in [the design contract](intent/design/DESIGN.md).
 
 ## Coverage and nightly review
 

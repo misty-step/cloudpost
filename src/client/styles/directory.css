@@ -105,3 +105,6 @@ dialog::backdrop {background:rgb(6 24 49 / 42%);backdrop-filter:blur(3px)}
   .mast .wordmark {font-size:25px;gap:4px}
   .mast .wordmark img {width:27px}
 }
+
+/* Reordering rows must not pull the previously visible site into view. */
+.directory .results {overflow-anchor:none}

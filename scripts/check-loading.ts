@@ -12,6 +12,16 @@ try {
     });
     const errors: string[] = [];
     const requests: string[] = [];
+    let documents = 0;
+    const assets = new Map<string, string>();
+    page.on("response", response => {
+      const path = new URL(response.url()).pathname;
+      if (path.startsWith("/assets/")) assets.set(path, response.headers()["cache-control"] ?? "");
+      if (response.request().resourceType() === "document") {
+        documents++;
+        if (response.headers()["cache-control"]?.includes("immutable")) errors.push("Immutable HTML");
+      }
+    });
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.on("request", request => {
@@ -50,10 +60,24 @@ try {
     });
     assert.ok(sizes.json > 0 && sizes.json < 500_000);
 
-    const [geography] = await Promise.all([
-      page.waitForResponse("**/data/us-map.geojson"),
-      page.goto(new URL("/?map=1", base).href),
-    ]);
+    // Hold the atlas chunk. Neither the index nor MapLibre may wait on it.
+    let releaseAtlas!: () => void;
+    const pending = new Promise<void>(resolve => { releaseAtlas = resolve; });
+    await page.route("**/assets/Atlas-*.js", async route => {
+      await pending;
+      await route.continue();
+    }, {times:1});
+    try {
+      await Promise.all([
+        page.waitForRequest("**/assets/Atlas-*.js"),
+        page.waitForRequest("**/assets/maplibre-*.js"),
+        page.waitForRequest("**/api/facilities?view=index"),
+        page.goto(new URL("/?map=1", base).href, { waitUntil: "domcontentloaded" }),
+      ]);
+    } finally {
+      releaseAtlas();
+    }
+    const geography = await page.waitForResponse("**/data/us-map.geojson");
     assert.ok(geography.ok());
     const canvas = await page.waitForSelector(".atlas-map canvas");
     const links = await page.locator(".mast .page-links a").evaluateAll(nodes => nodes.map(node => {
@@ -63,7 +87,12 @@ try {
     assert.equal(links.length, 2);
     assert.ok(links[1].left > links[0].right, "Map navigation links need space between them");
     assert.ok(links.every(link => link.decoration === "none"), "Map navigation should have no text underlines");
-    for (const name of ["Water", "Grid", "Updates", "Power"]) await button(name).click();
+    const results = page.locator(".results");
+    await results.evaluate(node => { node.scrollTop = 720; });
+    for (const name of ["Water", "Grid", "Updates", "Power"]) {
+      await button(name).click();
+      assert.equal(await results.evaluate(node => node.scrollTop), 720, name + " moved the list");
+    }
     await button("Filters").click();
     await page.getByRole("combobox", {name:"Water figures"}).selectOption("yes");
     await page.getByRole("button", {name:/^Show [\d,]+ sites/}).click();
@@ -81,6 +110,44 @@ try {
     await page.waitForTimeout(900); // allow the return flight and any replacement style requests to finish
     assert.ok(await canvas.evaluate(node => node === document.querySelector(".atlas-map canvas")));
     assert.equal(requests.filter(path => path === "/data/us-map.geojson").length, 1);
+    // The app scrolls its own panes, so window.scrollY alone misses jumps.
+    await results.evaluate(node => { node.scrollTop = 720; });
+    await page.getByRole("link", {name:"Community impact"}).click();
+    await page.locator(".q-change").waitFor();
+    const question = button("What did they promise?");
+    await question.evaluate(node => node.scrollIntoView({block:"center"}));
+    const reading = page.locator(".community");
+    const top = await reading.evaluate(node => node.scrollTop);
+    assert.ok(top > 0);
+    await question.click();
+    await page.locator(".q-menu").waitFor();
+    assert.equal(await reading.evaluate(node => node.scrollTop), top);
+    await page.getByRole("link", {name:"Site map", exact:true}).click();
+    await page.locator(".atlas-map canvas").waitFor();
+    await page.goBack();
+    await page.locator(".q-menu").waitFor();
+    assert.equal(await reading.evaluate(node => node.scrollTop), top);
+    await page.goBack();
+    await results.waitFor();
+    assert.equal(await results.evaluate(node => node.scrollTop), 720);
+    assert.equal(documents, 2, "Only the two explicit page.goto calls should fetch HTML");
+    assert.ok(assets.size > 0);
+    for (const [path, cache] of assets) {
+      assert.match(cache, /max-age=31536000/, path);
+      assert.match(cache, /immutable/, path);
+    }
+    await page.getByRole("link", {name:"Community impact"}).click();
+    await button("About").click();
+    await page.getByRole("link", {name:"Search source records"}).click();
+    await page.locator(".record-room").waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    // An HTML fallback in place of JSON must allow an in-place retry.
+    await page.route("**/api/facilities?view=index", route =>
+      route.fulfill({ contentType:"text/html", body:"<html></html>" }), {times:1});
+    await page.getByRole("link", {name:"Site map", exact:true}).click();
+    await button("Try again").click();
+    await results.waitFor();
+    assert.equal(documents, 2, "Retry replaced the document");
     assert.deepEqual(errors, []);
     console.log(width, "px passed, decoded homepage bytes", sizes);
     await page.close();

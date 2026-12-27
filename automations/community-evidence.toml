@@ -1,0 +1,5 @@
+id = "community-evidence"
+trigger = "37 14 * * *"
+action = "Compare the latest published /api/research, /api/local-evidence, /api/stories and /api/coverage receipts to the preceding successful editions. Trace a missing edition or lost observation to the existing GitHub workflow and its source under docs/research.md."
+fence = "Read public data only. Do not retrigger publication, change D1, infer a measurement, or count failed checks as new observations."
+proof = "Record run dates, places checked versus findings, water gaps and any lost IDs with their last citations. Distinguish a late run from a source failure."
